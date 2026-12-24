@@ -3,6 +3,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
 import { isLocationAllowed, watchPosition, type Position } from './location';
+import { rememberTestPosition } from './test-position';
 
 type State = {
   /** `null` mientras se averigua. */
@@ -55,6 +56,7 @@ async function start() {
   const unwatch = watchPosition((position) => {
     clearTimeout(deadline);
     update({ position, failed: false });
+    rememberTestPosition(position.coords);
   }, fail);
   stopWatching = () => {
     clearTimeout(deadline);
