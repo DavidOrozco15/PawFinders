@@ -2,7 +2,7 @@
 
 App para reportar y encontrar mascotas perdidas en Bucaramanga y su área metropolitana. Está hecha con React Native, Expo y Firebase, primero para Android.
 
-Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto, el reporte de una mascota perdida y la navegación de las 4 pestañas. Las demás pantallas dicen qué irá en ellas.
+Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto, el reporte de una mascota perdida, “Mis publicaciones” y la navegación de las 4 pestañas. Las demás pantallas dicen qué irá en ellas.
 
 ## Qué necesitas
 
@@ -40,7 +40,7 @@ Los emuladores no envían correos: cada enlace aparece en la terminal donde corr
 - **Confirmar el correo:** copia el enlace que sigue a `To verify the email address`, ábrelo en el navegador del computador y toca "Ya lo confirmé" en la app.
 - **Cambiar la contraseña:** copia el enlace que sigue a `To reset the password`, pégalo en el navegador y, antes de abrirlo, cambia `NEW_PASSWORD_HERE` del final por la contraseña nueva.
 
-Usa un correo y una contraseña inventados: los emuladores guardan la contraseña sin cifrar. Al apagarlos con `Ctrl + C`, las cuentas quedan en la carpeta `.emuladores`, que no se sube a GitHub; bórrala para empezar de cero. También puedes verlas en http://localhost:4000.
+Usa un correo y una contraseña inventados: los emuladores guardan la contraseña sin cifrar. Las cuentas, publicaciones y fotos se guardan solas cada 10 segundos en la carpeta `.emuladores`, que no se sube a GitHub, y vuelven al prender los emuladores otra vez. Para empezar de cero, apágalos y borra esa carpeta. También puedes verlas en http://localhost:4000.
 
 ## Fotos
 
@@ -53,6 +53,10 @@ En Expo Go, el permiso de la cámara es de Expo Go: para volver a activarlo, abr
 El mapa usa Google Maps. Expo Go ya trae la clave; la app instalada necesitará una propia. En el navegador solo se ve una cuadrícula que se arrastra, porque ese mapa no existe para la web.
 
 Cada persona puede publicar 2 reportes al día, y el día cambia a la medianoche de Colombia. El límite lo aplican las reglas de Firestore con `users/{uid}/limits/posts`, que guarda la hora de las dos últimas publicaciones. Para probarlo otra vez el mismo día, borra ese documento en http://localhost:4000/firestore.
+
+Un reporte propio se edita, se elimina o se cierra desde "Mis publicaciones". Al cerrarlo pasa de `perdida` a `en-casa`, y ya no se edita ni se reabre. Eliminarlo no devuelve el cupo del día.
+
+Sin internet, el reporte queda guardado en el teléfono y se envía solo cuando vuelve la red, con la app abierta. Para probarlo, activa el modo avión justo antes de tocar "Publicar ahora". No recargues la app mientras tanto: Expo Go la trae del computador por wifi.
 
 ## Pruebas
 
@@ -77,8 +81,10 @@ GitHub las corre todas en cada pull request.
 - `src/lib/profile.ts` y `src/lib/pets.ts`: perfil y fichas de mascotas. El teléfono va en un documento aparte que solo lee su dueño.
 - `src/lib/posts.ts`: publicaciones, que ve cualquier cuenta confirmada. Nunca llevan teléfonos.
 - `src/lib/post-draft.ts`: reporte sin publicar, guardado en el teléfono.
+- `src/lib/outbox.ts`: reportes por enviar. `src/lib/network.ts` avisa cuando vuelve la red.
 - `src/lib/location.ts`: ubicación y nombre del barrio.
 - `src/lib/photos.ts`: elegir, comprimir, subir y borrar fotos.
+- `scripts/emulators.mjs`: prende los emuladores y guarda sus datos.
 - `firebase`: reglas de seguridad y sus pruebas. Todo está cerrado hasta que un módulo abra lo que necesita.
 
 ## Ramas

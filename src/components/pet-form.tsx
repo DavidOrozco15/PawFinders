@@ -1,32 +1,24 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AccountScreen } from '@/components/account-screen';
 import { Button } from '@/components/button';
 import { Chips } from '@/components/chips';
+import { ConfirmDelete } from '@/components/confirm-delete';
 import { FieldError } from '@/components/field-error';
 import { Icon } from '@/components/icon';
 import { Photo } from '@/components/photo';
 import { PhotoSheet } from '@/components/photo-sheet';
 import { TextField } from '@/components/text-field';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
-import { getAge } from '@/lib/pet-text';
+import { colors, radius, spacing } from '@/constants/theme';
+import { getAge, sexOptions, speciesOptions } from '@/lib/pet-text';
 import { createPetId, deletePet, savePet, type Pet, type Sex, type Species } from '@/lib/pets';
 import type { PhotoDraft } from '@/lib/photos';
 import { getSaveErrorMessage } from '@/lib/saving';
 import { useSession } from '@/lib/session';
 import { getAgeError, getMicrochipError } from '@/lib/validation';
 
-const speciesOptions = [
-  { value: 'perro', label: 'Perro' },
-  { value: 'gato', label: 'Gato' },
-  { value: 'otra', label: 'Otra' },
-] as const;
-const sexOptions = [
-  { value: 'macho', label: 'Macho' },
-  { value: 'hembra', label: 'Hembra' },
-] as const;
 const yesNoOptions = [
   { value: true, label: 'Sí' },
   { value: false, label: 'No' },
@@ -119,30 +111,12 @@ export function PetForm({ pet }: { pet?: Pet }) {
         pet && confirmingDelete ? (
           <>
             {error ? <FieldError>{error}</FieldError> : null}
-            {/* Reemplaza los otros botones para que quepa sin bajar la pantalla. */}
-            <View style={styles.confirm}>
-              <Text accessibilityLiveRegion="polite" style={styles.confirmText}>
-                ¿Eliminar la ficha de {pet.name}? No se puede deshacer.
-              </Text>
-              <View style={styles.confirmButtons}>
-                <View style={styles.confirmButton}>
-                  <Button
-                    label="Conservar"
-                    variant="suave"
-                    onPress={() => setConfirmingDelete(false)}
-                    disabled={busy !== null}
-                  />
-                </View>
-                <View style={styles.confirmButton}>
-                  <Button
-                    label="Sí, eliminar"
-                    variant="peligro"
-                    onPress={remove}
-                    loading={busy === 'eliminar'}
-                  />
-                </View>
-              </View>
-            </View>
+            <ConfirmDelete
+              question={`¿Eliminar la ficha de ${pet.name}? No se puede deshacer.`}
+              onKeep={() => setConfirmingDelete(false)}
+              onDelete={remove}
+              deleting={busy === 'eliminar'}
+            />
           </>
         ) : (
           <>
@@ -281,18 +255,4 @@ export function PetForm({ pet }: { pet?: Pet }) {
 const styles = StyleSheet.create({
   photoRow: { gap: spacing.sm },
   photo: { height: 212, borderRadius: radius.bloque },
-  confirm: {
-    padding: spacing.md,
-    gap: spacing.sm,
-    borderRadius: radius.bloque,
-    backgroundColor: colors.errorClaro,
-  },
-  confirmButtons: { flexDirection: 'row', gap: spacing.sm },
-  confirmButton: { flex: 1 },
-  confirmText: {
-    fontFamily: fonts.textoFuerte,
-    fontSize: 16,
-    lineHeight: 22,
-    color: colors.errorOscuro,
-  },
 });

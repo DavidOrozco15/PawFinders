@@ -10,9 +10,10 @@ import { PetMissing } from '@/components/pet-missing';
 import { Photo } from '@/components/photo';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { describeAge, describeHealth, describePet, getPhotoLabel } from '@/lib/pet-text';
+import { usePendingPosts } from '@/lib/outbox';
 import { usePets } from '@/lib/pets';
 import { getNextStep, startDraft, usePostDraft } from '@/lib/post-draft';
-import { useMyPosts } from '@/lib/posts';
+import { findLostPost, useMyPosts } from '@/lib/posts';
 import { useSession } from '@/lib/session';
 
 /** PER-02: ficha de una mascota. */
@@ -22,12 +23,14 @@ export default function FichaScreen() {
   const uid = useSession().user?.uid ?? '';
   const { data: pets, failed } = usePets();
   const { data: posts } = useMyPosts();
+  const { pending } = usePendingPosts();
   const { draft } = usePostDraft();
   const [secretVisible, setSecretVisible] = useState(false);
   const pet = pets?.find((item) => item.id === id);
   if (!pet) return <PetMissing loaded={Boolean(pets)} failed={failed} />;
 
-  const post = posts?.find((item) => item.petId === pet.id);
+  const post = findLostPost(posts, pet.id);
+  const unsent = pending.find((item) => item.draft.petId === pet.id);
   const age = describeAge(pet);
   return (
     <AccountScreen
@@ -43,6 +46,13 @@ export default function FichaScreen() {
           <Button
             label="Ver su reporte"
             onPress={() => router.push({ pathname: '/publicacion/[id]', params: { id: post.id } })}
+          />
+        ) : unsent ? (
+          <Button
+            label="Ver su reporte por enviar"
+            onPress={() =>
+              router.push({ pathname: '/publicar/pendiente', params: { id: unsent.draft.id } })
+            }
           />
         ) : (
           <Button

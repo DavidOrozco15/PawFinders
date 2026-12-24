@@ -27,6 +27,7 @@ service firebase.storage {
     // PUB-02: la foto de una publicación la ve cualquier cuenta con el correo confirmado.
     match /posts/{uid}/{postId}/{photo} {
       allow get: if request.auth.token.email_verified == true;
+      allow delete: if isOwner(uid);
       allow create: if isOwner(uid) && isNewPhoto();
     }
 

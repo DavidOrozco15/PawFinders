@@ -20,14 +20,19 @@ const months = [
 
 export const isSameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 
+/** "8 de diciembre", con el año si es otro. */
+export function describeDate(date: Date, now = new Date()): string {
+  const text = `${date.getDate()} de ${months[date.getMonth()]}`;
+  return date.getFullYear() === now.getFullYear() ? text : `${text} de ${date.getFullYear()}`;
+}
+
 /** "Hoy", "Ayer" o "Lunes 21 de diciembre". */
 export function describeDay(date: Date, now = new Date()): string {
   if (isSameDay(date, now)) return 'Hoy';
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
   if (isSameDay(date, yesterday)) return 'Ayer';
   const weekday = weekdays[date.getDay()];
-  const text = `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${date.getDate()} de ${months[date.getMonth()]}`;
-  return date.getFullYear() === now.getFullYear() ? text : `${text} de ${date.getFullYear()}`;
+  return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${describeDate(date, now)}`;
 }
 
 /** "4:30 p. m.". */

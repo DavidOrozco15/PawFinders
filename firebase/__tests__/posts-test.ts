@@ -10,6 +10,7 @@ import {
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -113,12 +114,83 @@ describe('quién ve una publicación', () => {
       await assertFails(getDoc(doc(context.firestore(), 'posts/uno')));
     }
   });
+});
 
-  it('nadie la cambia ni la borra todavía', async () => {
-    for (const context of [ana(), luis()]) {
-      await assertFails(updateDoc(doc(context.firestore(), 'posts/uno'), { name: 'Otro' }));
-      await assertFails(deleteDoc(doc(context.firestore(), 'posts/uno')));
+describe('cambiar una publicación', () => {
+  const uno = (context = ana()) => doc(context.firestore(), 'posts/uno');
+  const edit = (changes = {}) => ({ updatedAt: serverTimestamp(), ...changes });
+  const closing = (changes = {}) => ({
+    status: 'en-casa',
+    closedAt: serverTimestamp(),
+    returnedBy: null,
+    ...changes,
+  });
+
+  beforeEach(async () => {
+    await assertSucceeds(publish('uno'));
+  });
+
+  it('su dueña la edita, la cierra y la borra', async () => {
+    await assertSucceeds(
+      updateDoc(
+        uno(),
+        edit({
+          name: 'Milú',
+          description: 'Collar rojo',
+          location: new GeoPoint(7.2, -73.2),
+          photoPath: 'posts/ana/uno/2.jpg',
+          lostAt: hoursAgo(5),
+        }),
+      ),
+    );
+    await assertSucceeds(updateDoc(uno(), closing({ returnedBy: 'aviso' })));
+    await assertSucceeds(deleteDoc(uno()));
+  });
+
+  it('nadie más la edita, la cierra ni la borra', async () => {
+    for (const context of [luis(), ...unconfirmed()]) {
+      await assertFails(updateDoc(uno(context), edit({ name: 'Otro' })));
+      await assertFails(updateDoc(uno(context), closing()));
+      await assertFails(deleteDoc(uno(context)));
     }
+  });
+
+  it.each([
+    ['dueño', { ownerId: 'luis' }],
+    ['ficha', { petId: 'otra' }],
+    ['fecha de publicación', { createdAt: serverTimestamp() }],
+    ['estado', { status: 'en-casa' }],
+    ['hora del cambio', { updatedAt: hoursAgo(1) }],
+    ['descripción con teléfono', { description: 'Llamar al 300 555 0142' }],
+    ['foto de otra carpeta', { photoPath: 'users/ana/pets/milo/1.jpg' }],
+    ['fecha futura', { lostAt: hoursAgo(-1) }],
+    ['campo de más', { phone: '3005550142' }],
+    ['campo borrado', { place: deleteField() }],
+  ])('al editar rechaza: %s', async (_, changes) => {
+    await assertFails(updateDoc(uno(), edit(changes)));
+  });
+
+  it.each([
+    ['otra hora', { closedAt: hoursAgo(1) }],
+    ['otra forma de volver', { returnedBy: 'Llamar al 3005550142' }],
+    ['otro cambio a la vez', { name: 'Otro' }],
+    ['otro estado', { status: 'encontrada' }],
+  ])('al cerrar rechaza: %s', async (_, changes) => {
+    await assertFails(updateDoc(uno(), closing(changes)));
+  });
+
+  it('cerrada ya no se edita ni se reabre', async () => {
+    await assertSucceeds(updateDoc(uno(), closing()));
+    await assertFails(updateDoc(uno(), edit({ name: 'Otro' })));
+    await assertFails(updateDoc(uno(), { status: 'perdida' }));
+    await assertFails(updateDoc(uno(), closing()));
+  });
+
+  it('borrarla no permite pasar el límite del día', async () => {
+    await assertSucceeds(publish('dos'));
+    await assertSucceeds(deleteDoc(uno()));
+    await assertFails(publish('tres'));
+    await assertFails(publish('uno'));
   });
 });
 
@@ -238,5 +310,7 @@ it('la foto la sube su dueña y la ve cualquier cuenta confirmada', async () => 
   );
   for (const context of unconfirmed()) {
     await assertFails(getBytes(ref(context.storage(), path)));
+    await assertFails(deleteObject(ref(context.storage(), path)));
   }
+  await assertSucceeds(deleteObject(ref(ana().storage(), path)));
 });

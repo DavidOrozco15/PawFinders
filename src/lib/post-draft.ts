@@ -1,11 +1,8 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useSyncExternalStore } from 'react';
-
 import type { Coords } from './location';
 import type { Pet, Sex, Species } from './pets';
 import type { PhotoDraft } from './photos';
-import { createPostId, type Behavior } from './posts';
-import { useSession } from './session';
+import { createPostId, type Behavior, type NewPost } from './posts';
+import { createStoredValue } from './stored-value';
 
 /** Reporte sin publicar. Se guarda en el teléfono para no perderlo si la app se cierra. */
 export type PostDraft = {
@@ -30,41 +27,7 @@ export type PostDraft = {
   behavior: Behavior | null;
 };
 
-type State = { uid: string | null; loaded: boolean; draft: PostDraft | null };
-
-let state: State = { uid: null, loaded: false, draft: null };
-const listeners = new Set<() => void>();
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
-
-function setState(next: State) {
-  state = next;
-  listeners.forEach((listener) => listener());
-}
-
-const getStorageKey = (uid: string) => `borrador:${uid}`;
-
-async function load(uid: string) {
-  if (state.uid === uid) return;
-  setState({ uid, loaded: false, draft: null });
-  const saved = await AsyncStorage.getItem(getStorageKey(uid)).catch(() => null);
-  if (state.uid !== uid || state.loaded) return;
-  setState({ uid, loaded: true, draft: saved ? (JSON.parse(saved) as PostDraft) : null });
-}
-
-function save(uid: string, draft: PostDraft | null) {
-  setState({ uid, loaded: true, draft });
-  const key = getStorageKey(uid);
-  const work = draft
-    ? AsyncStorage.setItem(key, JSON.stringify(draft))
-    : AsyncStorage.removeItem(key);
-  work.catch(() => {
-    // El reporte sigue en memoria mientras la app esté abierta.
-  });
-}
+const store = createStoredValue<PostDraft | null>('borrador', null);
 
 /** PUB-04: con una ficha, el borrador empieza con sus datos. La seña secreta nunca se copia. */
 export function startDraft(uid: string, pet?: Pet): PostDraft {
@@ -85,23 +48,27 @@ export function startDraft(uid: string, pet?: Pet): PostDraft {
     description: pet?.marks ?? '',
     behavior: null,
   };
-  save(uid, draft);
+  store.save(uid, draft);
   return draft;
 }
 
-export const clearDraft = (uid: string) => save(uid, null);
+export const clearDraft = (uid: string) => store.save(uid, null);
+
+/** Vuelve a abrir un reporte que estaba por enviarse. */
+export const restoreDraft = (uid: string, draft: PostDraft) => store.save(uid, draft);
 
 /** Cambia el borrador abierto. */
 export function updateDraft(changes: Partial<PostDraft>) {
-  if (state.uid && state.draft) save(state.uid, { ...state.draft, ...changes });
+  const { uid, value } = store.get();
+  if (uid && value) store.save(uid, { ...value, ...changes });
 }
 
 /** Lugar que encontró el teléfono. No reemplaza lo que la persona haya escrito mientras tanto. */
 export function suggestPlace(place: string) {
-  if (!state.draft?.placeEdited) updateDraft({ place });
+  if (!store.get().value?.placeEdited) updateDraft({ place });
 }
 
-export const hasPhoto = ({ photo }: PostDraft) => Boolean(photo.uri ?? photo.path);
+export const hasPhoto = ({ photo }: Pick<PostDraft, 'photo'>) => Boolean(photo.uri ?? photo.path);
 
 /** Paso donde quedó el borrador. */
 export function getNextStep(draft: PostDraft) {
@@ -109,12 +76,28 @@ export function getNextStep(draft: PostDraft) {
   return draft.location ? ('/publicar/detalles' as const) : ('/publicar/lugar' as const);
 }
 
+/** Datos para publicar, o `null` si falta alguno obligatorio. */
+export function toNewPost({ species, location, ...draft }: PostDraft): NewPost | null {
+  if (!species || !location || !hasPhoto(draft)) return null;
+  return {
+    id: draft.id,
+    petId: draft.petId,
+    photo: draft.photo,
+    name: draft.name.trim(),
+    species,
+    breed: draft.breed.trim(),
+    color: draft.color.trim(),
+    sex: draft.sex,
+    location,
+    place: draft.place.trim(),
+    lostAt: new Date(draft.lostAt),
+    description: draft.description.trim(),
+    behavior: draft.behavior,
+  };
+}
+
 /** `draft` es `null` si no hay un reporte empezado. */
-export function usePostDraft(): Pick<State, 'loaded' | 'draft'> {
-  const uid = useSession().user?.uid;
-  useEffect(() => {
-    if (uid) load(uid);
-  }, [uid]);
-  const current = useSyncExternalStore(subscribe, () => state);
-  return current.uid === uid ? current : { loaded: false, draft: null };
+export function usePostDraft() {
+  const { loaded, value: draft } = store.use();
+  return { loaded, draft };
 }

@@ -9,7 +9,7 @@ import { Photo } from '@/components/photo';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { getLostLabel, getPhotoLabel } from '@/lib/pet-text';
 import { usePets, type Pet } from '@/lib/pets';
-import { useMyPosts } from '@/lib/posts';
+import { findLostPost, useMyPosts } from '@/lib/posts';
 
 /** PER-02: mascotas registradas. */
 export default function MisMascotasScreen() {
@@ -34,7 +34,7 @@ export default function MisMascotasScreen() {
               key={pet.id}
               pet={pet}
               // Sin conexión no se sabe si hay un reporte, así que no se dice nada.
-              lost={posts?.some((post) => post.petId === pet.id)}
+              lost={posts && Boolean(findLostPost(posts, pet.id))}
               order={index}
               onPress={() => router.push({ pathname: '/mascota/[id]', params: { id: pet.id } })}
             />

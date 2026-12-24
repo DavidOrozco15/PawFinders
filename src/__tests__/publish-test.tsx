@@ -2,9 +2,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
+import { discardPending } from '@/lib/outbox';
 import { clearDraft } from '@/lib/post-draft';
 import { fakeData, fakePostsModule, milo, miloPost } from '@/test/fake-data';
 import { allConsents, fake } from '@/test/fake-firebase';
+import { network } from '@/test/fake-network';
 
 jest.mock('expo-font', () => ({
   ...jest.requireActual('expo-font'),
@@ -26,6 +28,7 @@ jest.mock('@react-native-community/datetimepicker', () => ({
   default: () => null,
   DateTimePickerAndroid: { open: jest.fn() },
 }));
+jest.mock('@/lib/network', () => jest.requireActual('@/test/fake-network').fakeNetworkModule);
 jest.mock('firebase/auth', () => jest.requireActual('@/test/fake-firebase').fakeAuthModule);
 jest.mock('@/lib/firebase', () => jest.requireActual('@/test/fake-firebase').fakeFirebaseModule);
 jest.mock('@/lib/profile', () => jest.requireActual('@/test/fake-data').fakeProfileModule);
@@ -72,6 +75,8 @@ beforeEach(async () => {
   jest.clearAllMocks();
   fake.reset();
   fakeData.reset();
+  network.reset();
+  await discardPending('ana', 'reporte-nuevo');
   clearDraft('ana');
   await AsyncStorage.clear();
 });
@@ -190,17 +195,99 @@ it('al llegar al límite avisa y guarda el borrador', async () => {
   await at('/publicar/detalles');
 });
 
-it('si falla la conexión conserva lo escrito', async () => {
-  fakePostsModule.publishPost.mockRejectedValueOnce({ code: 'unavailable' });
-  fakeData.set({ pets: { data: [miloWithPhoto], failed: false } });
-  await open('/publicar/mascota');
-  await press('Milo');
-  await moveMap(7.1, -73.1);
-  await press('Usar este lugar');
-  await write('Descripción', 'Collar verde');
-  await press('Publicar ahora');
-  expect(await screen.findByText(/Tu reporte sigue guardado aquí/)).toBeOnTheScreen();
-  expect(screen.getByLabelText('Descripción')).toHaveDisplayValue('Collar verde');
+describe('sin internet', () => {
+  const publishMilo = async () => {
+    fakeData.set({ pets: { data: [miloWithPhoto], failed: false } });
+    await open('/publicar/mascota');
+    await press('Milo');
+    await moveMap(7.1, -73.1);
+    await press('Usar este lugar');
+    await write('Descripción', 'Collar verde');
+    await press('Publicar ahora');
+    await at('/publicar/pendiente');
+    expect(await screen.findByText('Guardamos tu reporte en el teléfono')).toBeOnTheScreen();
+  };
+  const reconnect = () =>
+    act(async () => {
+      network.offline = false;
+      network.reconnect();
+    });
+
+  it('guarda el reporte y lo envía una sola vez al volver', async () => {
+    network.offline = true;
+    await publishMilo();
+    expect(fakePostsModule.publishPost).not.toHaveBeenCalled();
+    expect(await AsyncStorage.getItem('pendientes:ana')).toContain('Collar verde');
+    expect(await AsyncStorage.getItem('borrador:ana')).toBeNull();
+
+    await reconnect();
+    await at('/publicar/listo');
+    await reconnect();
+    expect(fakePostsModule.publishPost).toHaveBeenCalledTimes(1);
+    expect(fakePostsModule.publishPost.mock.calls[0][1]).toMatchObject({
+      id: 'reporte-nuevo',
+      petId: 'milo',
+      description: 'Collar verde',
+    });
+    expect(await AsyncStorage.getItem('pendientes:ana')).toBeNull();
+  });
+
+  it('también lo guarda si hay red, pero el servidor no responde', async () => {
+    // Falla al publicar y también en el primer reintento.
+    fakePostsModule.publishPost
+      .mockRejectedValueOnce({ code: 'unavailable' })
+      .mockRejectedValueOnce({ code: 'unavailable' });
+    await publishMilo();
+    expect(await AsyncStorage.getItem('pendientes:ana')).toContain('Collar verde');
+  });
+
+  it('lo envía al abrir la app otra vez', async () => {
+    network.offline = true;
+    await publishMilo();
+    await screen.unmount();
+    network.offline = false;
+    await open('/mis-publicaciones');
+    await waitFor(() => expect(fakePostsModule.publishPost).toHaveBeenCalledTimes(1));
+  });
+
+  it('aparece por enviar y no deja empezar otro de la misma mascota', async () => {
+    network.offline = true;
+    await publishMilo();
+    await press('Volver al inicio');
+    await act(async () => router.push('/mis-publicaciones'));
+    expect(screen.getByText('Por enviar')).toBeOnTheScreen();
+    await press('Publicar mascota perdida');
+    await press('Milo. Ver su reporte');
+    await at('/publicar/pendiente');
+  });
+
+  it('se puede corregir o eliminar antes de enviarlo', async () => {
+    network.offline = true;
+    await publishMilo();
+    await press('Corregir');
+    await at('/publicar/detalles');
+    expect(screen.getByLabelText('Descripción')).toHaveDisplayValue('Collar verde');
+    expect(await AsyncStorage.getItem('pendientes:ana')).toBeNull();
+    await press('Publicar ahora');
+    await at('/publicar/pendiente');
+    await press('Eliminar');
+    await press('Sí, eliminar');
+    await at('/');
+    await reconnect();
+    expect(fakePostsModule.publishPost).not.toHaveBeenCalled();
+  });
+
+  it('si ya van 2 ese día, no insiste y lo conserva', async () => {
+    network.offline = true;
+    await publishMilo();
+    fakePostsModule.publishPost.mockRejectedValueOnce(new fakePostsModule.PostLimitError());
+    await reconnect();
+    expect(await screen.findByText('Ya publicaste 2 mascotas hoy')).toBeOnTheScreen();
+    await reconnect();
+    expect(fakePostsModule.publishPost).toHaveBeenCalledTimes(1);
+    await press('Intentar ahora');
+    await at('/publicar/listo');
+  });
 });
 
 describe('usar mi ubicación', () => {
