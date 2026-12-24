@@ -26,6 +26,7 @@ import {
   type SharedPhone,
 } from './phone-share';
 import type { Post } from './posts';
+import { readProofs, type ProofPhoto, type ProofQuestion } from './proofs';
 import { UserError, withDeadline } from './saving';
 import type { Watched } from './use-watched';
 
@@ -51,6 +52,11 @@ export type Notice = {
   ownerContact: Contact | null;
   openedAt: Date | null;
   thankedAt: Date | null;
+  /** Cómo comprobó el dueño que de verdad la tiene. `null` si no lo ha pedido. */
+  question: ProofQuestion | null;
+  livePhoto: ProofPhoto | null;
+  /** Última vez que el dueño miró las respuestas a sus pruebas. */
+  ownerSeenAt: Date | null;
 };
 
 export type NewNotice = {
@@ -83,6 +89,7 @@ function readNotice(id: string, data: DocumentData): Notice {
     ownerContact: readContact(data.ownerContact),
     openedAt: data.openedAt?.toDate() ?? null,
     thankedAt: data.thankedAt?.toDate() ?? null,
+    ...readProofs(data),
   };
 }
 
@@ -220,10 +227,11 @@ export async function deleteNotice(notice: Notice) {
   if (notice.finderContact) withdrawShare(batch, notice.finderId, notice.finderContact);
   await withDeadline(batch.commit());
   deletePhoto(notice.photoPath);
+  deletePhoto(notice.livePhoto?.photoPath ?? null);
 }
 
 /** Marca un aviso como visto. Si falla, se intenta la próxima vez que se abra. */
-export const markNotice = (notice: Notice, field: 'openedAt' | 'finderSeenAt') =>
+export const markNotice = (notice: Notice, field: 'openedAt' | 'finderSeenAt' | 'ownerSeenAt') =>
   updateDoc(getNoticeRef(notice.id), { [field]: serverTimestamp() }).catch(() => {});
 
 /** Agradece a quienes avisaron. */

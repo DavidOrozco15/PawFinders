@@ -9,6 +9,7 @@ import { ConfirmDelete } from '@/components/confirm-delete';
 import { FieldError } from '@/components/field-error';
 import { Icon } from '@/components/icon';
 import { LoadState } from '@/components/load-state';
+import { MoneyButton, NoMoneyTip } from '@/components/money-alert';
 import { Photo } from '@/components/photo';
 import { Press } from '@/components/press';
 import { ReportButton } from '@/components/report-button';
@@ -92,6 +93,7 @@ function SentClaim({ claim }: { claim: Claim }) {
   const { answer, keeperContact } = claim;
   const keeper = getKeeperName(claim);
   const closed = post?.status === 'en-casa';
+  const target = { kind: 'reclamo', id: claim.id, personId: claim.keeperId } as const;
   const goHome = () => router.dismissTo('/');
   const state =
     answer === 'aceptado'
@@ -147,8 +149,9 @@ function SentClaim({ claim }: { claim: Claim }) {
                   onPress={() => setSharing(true)}
                 />
               )}
+              <MoneyButton target={target} name={capitalize(keeper)} />
               <ReportButton
-                target={{ kind: 'reclamo', id: claim.id, personId: claim.keeperId }}
+                target={target}
                 name={capitalize(keeper)}
                 label="Reportar a esta persona"
               />
@@ -197,9 +200,12 @@ function SentClaim({ claim }: { claim: Claim }) {
         </Tip>
       ) : null}
       {answer === 'aceptado' && !closed ? (
-        <Tip icon="escudo" color={colors.turquesaClaro}>
-          Para la entrega, queden en un lugar público y de día.
-        </Tip>
+        <>
+          <Tip icon="escudo" color={colors.turquesaClaro}>
+            Para la entrega, queden en un lugar público y de día.
+          </Tip>
+          <NoMoneyTip />
+        </>
       ) : null}
 
       <Press

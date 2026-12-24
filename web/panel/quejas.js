@@ -28,7 +28,12 @@ import { renderUserButtons } from './usuarios.js';
 
 const MAX_TEXT = 1000;
 const PAGE = 12;
-const types = { '': 'Todo', reporte: 'Reportes de abuso', mensaje: 'Mensajes' };
+const types = {
+  '': 'Todo',
+  dinero: 'Pidieron dinero',
+  reporte: 'Reportes de abuso',
+  mensaje: 'Mensajes',
+};
 const orders = {
   recientes: 'Más recientes primero',
   antiguos: 'Más antiguos primero',
@@ -48,6 +53,7 @@ const emptyColumns = {
 const filters = { type: '', order: 'recientes', search: '' };
 
 const isMessage = ({ type }) => type === 'mensaje';
+const asksMoney = ({ reasons }) => Boolean(reasons?.includes('dinero'));
 /** La publicación de un caso, si sigue en el panel. */
 const findCasePost = ({ id }) => findPost(id.replace('reporte_publicacion_', ''));
 
@@ -76,7 +82,7 @@ function listCases(status) {
   const found = data.cases.filter(
     (item) =>
       item.status === status &&
-      (!type || item.type === type) &&
+      (!type || item.type === type || (type === 'dinero' && asksMoney(item))) &&
       matches(
         search,
         getTitle(item),
@@ -141,7 +147,10 @@ function renderCard(item, { move, arrivedId }) {
                 ? `De ${item.person}`
                 : 'Sin nombre',
           })
-        : badge(item.amount > 1 ? 'suspendida' : '', count(item.amount, 'reporte', 'reportes')),
+        : badge(
+            item.amount > 1 || asksMoney(item) ? 'suspendida' : '',
+            count(item.amount, 'reporte', 'reportes'),
+          ),
       button(label, () => move(item.id, next)),
     ),
   );
@@ -346,6 +355,9 @@ function renderReasons({ reports }) {
         }),
       ),
     ),
+    reports
+      .filter(({ detail }) => detail)
+      .map(({ detail }) => element('p', { className: 'cita', text: detail })),
     element(
       'details',
       {},

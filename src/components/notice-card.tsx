@@ -6,8 +6,10 @@ import { Strong } from '@/components/account-screen';
 import { Button } from '@/components/button';
 import { FieldError } from '@/components/field-error';
 import { Icon } from '@/components/icon';
+import { MoneyButton, NoMoneyTip } from '@/components/money-alert';
 import { Photo } from '@/components/photo';
 import { PlaceMap } from '@/components/place-map';
+import { ProofRequest } from '@/components/proof-request';
 import { ReportButton } from '@/components/report-button';
 import { SharePhoneSheet } from '@/components/share-phone-sheet';
 import { Tip } from '@/components/tip';
@@ -20,13 +22,23 @@ import { describeElapsed } from '@/lib/time-text';
 import { useAction } from '@/lib/use-action';
 import { useNow } from '@/lib/use-now';
 
+type NoticeCardProps = {
+  notice: Notice;
+  /** El reporte sigue abierto. */
+  active: boolean;
+  /** Seña de la ficha de la mascota, para comparar. */
+  secretSign: string;
+  order: number;
+};
+
 /** CON-05: aviso que recibió el dueño. */
-export function NoticeCard({ notice, order }: { notice: Notice; order: number }) {
+export function NoticeCard({ notice, active, secretSign, order }: NoticeCardProps) {
   const now = useNow();
   const { busy, error, run } = useAction();
   const [sharing, setSharing] = useState(false);
   const who = getFinderName(notice);
   const { finderContact, ownerContact } = notice;
+  const target = { kind: 'aviso', id: notice.id, personId: notice.finderId } as const;
 
   return (
     <Animated.View entering={enterInOrder(order)} style={styles.card}>
@@ -53,6 +65,9 @@ export function NoticeCard({ notice, order }: { notice: Notice; order: number })
         label={`Mapa con el lugar que marcó ${who}`}
         style={styles.map}
       />
+
+      <NoMoneyTip />
+      <ProofRequest notice={notice} active={active} secretSign={secretSign} />
 
       {finderContact ? (
         <Button
@@ -81,10 +96,10 @@ export function NoticeCard({ notice, order }: { notice: Notice; order: number })
           <Button label="Compartir mi número" onPress={() => setSharing(true)} />
         </>
       )}
-      <ReportButton
-        target={{ kind: 'aviso', id: notice.id, personId: notice.finderId }}
-        name={capitalize(who)}
-      />
+      <View>
+        <MoneyButton target={target} name={capitalize(who)} />
+        <ReportButton target={target} name={capitalize(who)} />
+      </View>
       {error ? <FieldError>{error}</FieldError> : null}
 
       <SharePhoneSheet

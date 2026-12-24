@@ -7,6 +7,15 @@ export type HelpContact = { id: string; name: string; detail: string; phone: str
 /** Lo indica la Alcaldía de Bucaramanga para casos de maltrato o abandono. */
 export const EMERGENCY = '123';
 
+/** Línea del Gaula de la Policía contra la extorsión: https://www.policia.gov.co/denunciar-extorsion */
+export const EXTORTION = '165';
+
+export const extortionSteps = [
+  'Anota su teléfono y guarda los mensajes. La Policía te los puede pedir.',
+  'No aceptes encontrarte en un lugar solitario. Ve siempre con alguien más.',
+  `Si te amenaza o insiste, llama gratis al ${EXTORTION}, la línea de la Policía contra la extorsión.`,
+];
+
 export const helpContacts: HelpContact[] = [
   {
     id: 'veterinarias',
@@ -47,7 +56,12 @@ export const questions = [
   {
     question: 'Me piden dinero para devolver a mi mascota. ¿Qué hago?',
     answer:
-      'No envíes dinero. Reporta a esa persona desde su aviso y, si te amenaza, llama al 123.',
+      'No envíes dinero. Toca “Me pidió dinero” en su aviso para reportarla y, si te amenaza, llama al 165, la línea de la Policía contra la extorsión.',
+  },
+  {
+    question: '¿Cómo sé si de verdad tienen a mi mascota?',
+    answer:
+      'En su aviso, hazle una pregunta que solo sepa quien la tiene o pídele una foto de ahora. La foto debe mostrar a tu mascota junto a un número que le damos en ese momento. Ayuda a descubrir engaños, pero no es infalible.',
   },
   {
     question: '¿Dónde nos encontramos para la entrega?',

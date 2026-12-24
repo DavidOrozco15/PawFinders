@@ -327,14 +327,26 @@ service cloud.firestore {
         return data.diff(resource.data).affectedKeys().hasOnly(keys);
       }
 
-      // Agrega o retira su teléfono, o ve la respuesta.
+      // Agrega o retira su teléfono, ve la respuesta o contesta una prueba.
       function isFinderChange(data) {
         return (changesOnly(data, ['finderContact'])
             && isContact(data.finderContact, noticeId, data.finderId, data.ownerId))
-          || (changesOnly(data, ['finderSeenAt']) && data.finderSeenAt == request.time);
+          || (changesOnly(data, ['finderSeenAt']) && data.finderSeenAt == request.time)
+          || (changesOnly(data, ['question'])
+            && isAnswer(data.question, resource.data.get('question', null), 'answer')
+            && isPublicText(data.question.answer, 300)
+            && data.question.answer.size() > 0)
+          || (changesOnly(data, ['livePhoto'])
+            && isAnswer(data.livePhoto, resource.data.get('livePhoto', null), 'photoPath')
+            && data.livePhoto.photoPath != null
+            && isPhoto(
+              data.livePhoto.photoPath,
+              'notices/' + data.ownerId + '/' + data.finderId + '/' + data.postId
+            ));
       }
 
-      // Abre el aviso, comparte o retira su teléfono, o da las gracias. Su nombre va con el teléfono.
+      // Abre el aviso, comparte o retira su teléfono, da las gracias o pide una prueba. Su nombre va con
+      // el teléfono.
       function isOwnerChange(data) {
         return (changesOnly(data, ['openedAt'])
             && resource.data.openedAt == null
@@ -345,7 +357,41 @@ service cloud.firestore {
           || (changesOnly(data, ['ownerContact', 'ownerName'])
             && isContact(data.ownerContact, noticeId, data.ownerId, data.finderId)
             && isPublicText(data.ownerName, 60)
-            && (data.ownerContact != null || data.ownerName == ''));
+            && (data.ownerContact != null || data.ownerName == ''))
+          || (changesOnly(data, ['ownerSeenAt']) && data.ownerSeenAt == request.time)
+          || (changesOnly(data, ['question'])
+            && isNewProof(data.question, resource.data.get('question', null))
+            && data.question.keys().hasOnly(['text', 'askedAt', 'times', 'answer', 'answeredAt'])
+            && isPublicText(data.question.text, 200)
+            && data.question.text.size() > 0
+            && data.question.answer == '')
+          || (changesOnly(data, ['livePhoto'])
+            && isNewProof(data.livePhoto, resource.data.get('livePhoto', null))
+            && data.livePhoto.keys().hasOnly([
+              'code', 'askedAt', 'times', 'photoPath', 'answeredAt'
+            ])
+            && data.livePhoto.code.matches('[1-9][0-9]{2}')
+            && data.livePhoto.photoPath == null);
+      }
+
+      // Escudo contra estafas: el dueño hace hasta 3 preguntas y pide hasta 3 fotos. Para pedir otra
+      // espera la respuesta a la anterior.
+      function isNewProof(proof, previous) {
+        return proof.askedAt == request.time
+          && proof.answeredAt == null
+          && proof.times is int
+          && proof.times <= 3
+          && (previous == null
+            ? proof.times == 1
+            : previous.answeredAt != null && proof.times == previous.times + 1);
+      }
+
+      // Quien avisó responde una sola vez y no toca lo que le pidieron.
+      function isAnswer(proof, previous, field) {
+        return previous != null
+          && previous.answeredAt == null
+          && proof.diff(previous).affectedKeys().hasOnly([field, 'answeredAt'])
+          && proof.answeredAt == request.time;
       }
 
       // SEG-08: cada aviso se guarda junto con su anotación en el límite diario.
@@ -771,12 +817,14 @@ service cloud.firestore {
       function isReport(data) {
         return isOwner(data.reporterId)
           && data.keys().hasOnly([
-            'kind', 'targetId', 'reporterId', 'reportedId', 'reason', 'createdAt'
+            'kind', 'targetId', 'reporterId', 'reportedId', 'reason', 'detail', 'createdAt'
           ])
           && data.targetId is string
           && data.targetId.matches('[A-Za-z0-9_-]{1,200}')
           && reportId == data.reporterId + '_' + data.kind + '_' + data.targetId
           && data.reporterId != data.reportedId
+          && (!('detail' in data)
+            || (data.detail is string && data.detail.size() > 0 && data.detail.size() <= 300))
           && data.reason in ['falso', 'dinero', 'acoso', 'maltrato', 'otra']
           && data.createdAt == request.time
           && isTarget(data);

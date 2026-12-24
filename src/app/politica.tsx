@@ -41,8 +41,12 @@ export default function PoliticaScreen() {
               text: 'La dirección de tu teléfono para enviártelas. Si pides avisos por zona, también tu última ubicación o la zona que elijas, con unos 100 metros de margen, hasta que la borres.',
             },
             {
+              title: 'Si compruebas que tienen a tu mascota',
+              text: 'La pregunta, la respuesta y la foto del momento. Solo las ven quien avisó y el dueño, y se borran con el aviso.',
+            },
+            {
               title: 'Si reportas o bloqueas a alguien',
-              text: 'Qué reportaste, el motivo y quién lo hizo. Si bloqueas a alguien, guardamos a quién.',
+              text: 'Qué reportaste, el motivo, lo que nos cuentes y quién lo hizo. Si bloqueas a alguien, guardamos a quién.',
             },
             {
               title: 'Si nos escribes',

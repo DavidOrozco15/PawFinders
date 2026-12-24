@@ -17,7 +17,7 @@ import { usePostMatches } from '@/lib/match-list';
 import { describeMatches, getOpenMatches, isMatchUnread } from '@/lib/match-text';
 import { enterInOrder } from '@/lib/motion';
 import { usePostNotices } from '@/lib/notice-list';
-import { capitalize } from '@/lib/notice-text';
+import { capitalize, isNoticeUnread } from '@/lib/notice-text';
 import type { Notice } from '@/lib/notices';
 import { matchSex } from '@/lib/pet-text';
 import { usePost, type Post } from '@/lib/posts';
@@ -217,7 +217,7 @@ type NoticesTileProps = { postId: string; notices: Notice[] | undefined; sex: Po
 
 /** Avisos de quienes dicen tenerla. */
 function NoticesTile({ postId, notices, sex }: NoticesTileProps) {
-  const unread = notices?.filter(({ openedAt }) => !openedAt).length ?? 0;
+  const unread = notices?.filter(isNoticeUnread).length ?? 0;
   const amount = unread || (notices?.length ?? 0);
   const word = `aviso${amount === 1 ? '' : 's'}`;
   const label = unread > 0 ? `${word} nuevo${unread === 1 ? '' : 's'}` : word;

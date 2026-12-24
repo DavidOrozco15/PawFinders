@@ -11,6 +11,7 @@ import { Icon } from '@/components/icon';
 import { LoadState } from '@/components/load-state';
 import { Photo } from '@/components/photo';
 import { Press } from '@/components/press';
+import { ProofAnswer } from '@/components/proof-answer';
 import { ReportButton } from '@/components/report-button';
 import { SharePhoneSheet } from '@/components/share-phone-sheet';
 import { Tip } from '@/components/tip';
@@ -24,6 +25,7 @@ import {
   getPetName,
   getSharePermission,
   isAnswerUnread,
+  isProofPending,
 } from '@/lib/notice-text';
 import { deleteNotice, markNotice, sharePhone, withdrawPhone, type Notice } from '@/lib/notices';
 import { usePost } from '@/lib/posts';
@@ -65,6 +67,7 @@ function SentNotice({ notice }: { notice: Notice }) {
   const pet = getPetName(notice.petName);
   const owner = getOwnerName(notice);
   const closed = post?.status === 'en-casa';
+  const pending = isProofPending(notice);
   const goHome = () => router.dismissTo('/');
 
   const unread = isAnswerUnread(notice);
@@ -127,6 +130,7 @@ function SentNotice({ notice }: { notice: Notice }) {
           )}
         </>
       }>
+      {pending && !closed ? <ProofAnswer notice={notice} /> : null}
       <View style={styles.tiles}>
         {ownerContact ? (
           <Animated.View entering={enterFromBottom} style={[styles.hero, styles.answer]}>
@@ -174,6 +178,7 @@ function SentNotice({ notice }: { notice: Notice }) {
         </Press>
       </View>
 
+      {pending || closed ? null : <ProofAnswer notice={notice} />}
       {notice.thankedAt ? (
         <Tip icon="corazon">La familia de {pet} te da las gracias por tu ayuda.</Tip>
       ) : null}
