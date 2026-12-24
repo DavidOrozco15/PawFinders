@@ -53,7 +53,7 @@ jest.mock('@/lib/matches', () => jest.requireActual('@/test/fake-matches').fakeM
 jest.mock('@/lib/claims', () => jest.requireActual('@/test/fake-claims').fakeClaimsModule);
 jest.mock('@/lib/sightings', () => jest.requireActual('@/test/fake-sightings').fakeSightingsModule);
 jest.mock('@/lib/photos', () => ({
-  openPicker: jest.fn(async () => ({ uri: 'file:///original.heic' })),
+  openPicker: jest.fn(async () => ({ uris: ['file:///original.heic'] })),
   preparePhoto: jest.fn(async () => 'file:///lista.jpg'),
   getPhotoUrl: jest.fn(async () => 'http://fotos/guardada.jpg'),
 }));

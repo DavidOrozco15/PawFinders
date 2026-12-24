@@ -9,6 +9,7 @@ import { FieldError } from '@/components/field-error';
 import { IconButton } from '@/components/icon-button';
 import { LoadState } from '@/components/load-state';
 import { Intro, TextGroup } from '@/components/note';
+import { PhotoGallery } from '@/components/photo-gallery';
 import { PostMissing } from '@/components/post-missing';
 import { Press } from '@/components/press';
 import { ReportButton } from '@/components/report-button';
@@ -156,21 +157,30 @@ function Row({ point, sex, now, last, isNew, selected, onPress }: RowProps) {
         {last ? null : <View style={styles.stem} />}
       </View>
       <View style={styles.rowBody}>
-        <Press
-          accessibilityRole="button"
-          accessibilityLabel={`${place}, ${when}${isNew ? '. Nueva' : ''}`}
-          accessibilityState={{ selected, expanded: selected }}
-          onPress={onPress}
-          style={[styles.rowText, selected && styles.rowSelected]}>
-          <View style={styles.rowHeading}>
-            <Text style={styles.place}>
-              {place}, {when}
-            </Text>
-            {isNew ? <Text style={styles.new}>Nueva</Text> : null}
-          </View>
-          <Text style={styles.detail}>{describePoint(point, sex)}</Text>
-          {note ? <Text style={styles.detail}>“{note}”</Text> : null}
-        </Press>
+        <View style={styles.rowTop}>
+          <Press
+            accessibilityRole="button"
+            accessibilityLabel={`${place}, ${when}${isNew ? '. Nueva' : ''}`}
+            accessibilityState={{ selected, expanded: selected }}
+            onPress={onPress}
+            style={[styles.rowText, selected && styles.rowSelected]}>
+            <View style={styles.rowHeading}>
+              <Text style={styles.place}>
+                {place}, {when}
+              </Text>
+              {isNew ? <Text style={styles.new}>Nueva</Text> : null}
+            </View>
+            <Text style={styles.detail}>{describePoint(point, sex)}</Text>
+            {note ? <Text style={styles.detail}>“{note}”</Text> : null}
+          </Press>
+          {point.kind === 'pista' && point.sighting.photoPath ? (
+            <PhotoGallery
+              paths={[point.sighting.photoPath]}
+              label="Foto de la pista"
+              style={styles.photo}
+            />
+          ) : null}
+        </View>
         {selected && point.kind === 'aviso' ? (
           <Button
             label="Ver el aviso"
@@ -188,7 +198,7 @@ function Row({ point, sex, now, last, isNew, selected, onPress }: RowProps) {
             <ConfirmDelete
               question="¿Quitar esta pista del recorrido? No se puede deshacer."
               onKeep={() => setConfirming(false)}
-              onDelete={() => run(() => deleteSighting(point.sighting.id))}
+              onDelete={() => run(() => deleteSighting(point.sighting))}
               deleting={busy}
             />
           ) : (
@@ -235,7 +245,9 @@ const styles = StyleSheet.create({
   line: { paddingTop: 10, alignItems: 'center' },
   stem: { flex: 1, width: 2, marginBottom: -10, backgroundColor: colors.tintaSuave },
   rowBody: { flex: 1, paddingBottom: spacing.xs, gap: spacing.xs },
-  rowText: { minHeight: 48, padding: 8, gap: 2, borderRadius: 16 },
+  rowTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs },
+  photo: { width: 72, height: 72, borderRadius: 18 },
+  rowText: { flex: 1, minHeight: 48, padding: 8, gap: 2, borderRadius: 16 },
   rowSelected: { backgroundColor: colors.blanco },
   rowHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs },
   place: {

@@ -22,11 +22,11 @@ export default function PoliticaScreen() {
             },
             {
               title: 'Si publicas una mascota perdida',
-              text: 'Su foto, el punto del mapa, la fecha y lo que escribas.',
+              text: 'Sus fotos, 4 como máximo, el punto del mapa, la fecha y lo que escribas.',
             },
             {
               title: 'Si encontraste una mascota',
-              text: 'La foto, el lugar, la nota y, si lo autorizas, tu teléfono. Si la publicas, también la seña secreta.',
+              text: 'Las fotos, el lugar, la nota y, si lo autorizas, tu teléfono. Si la publicas, también la seña secreta.',
             },
             {
               title: 'Si reclamas una mascota',
@@ -34,7 +34,7 @@ export default function PoliticaScreen() {
             },
             {
               title: 'Si envías una pista',
-              text: 'El lugar, la hora, hacia dónde iba la mascota y la nota.',
+              text: 'El lugar, la hora, hacia dónde iba la mascota, la nota y, si la agregas, una foto. Solo las ven tú y el dueño.',
             },
             {
               title: 'Si activas las notificaciones',
@@ -102,7 +102,7 @@ export default function PoliticaScreen() {
             },
             {
               title: 'La página web de un reporte',
-              text: 'La abre sin cuenta quien reciba el enlace o escanee el cartel. Muestra la foto, el nombre, la raza, el color, la fecha y la zona, sin el punto del mapa ni la descripción. Cuando cierras el reporte, solo dice que ya está en casa.',
+              text: 'La abre sin cuenta quien reciba el enlace o escanee el cartel. Muestra la foto principal, el nombre, la raza, el color, la fecha y la zona, sin el punto del mapa ni la descripción. Cuando cierras el reporte, solo dice que ya está en casa.',
             },
             {
               title: 'Los avisos y las pistas',
@@ -137,7 +137,7 @@ export default function PoliticaScreen() {
             },
             {
               title: 'Cuando cierras un caso',
-              text: 'Se borran enseguida el lugar, la descripción y el comportamiento de la mascota. Solo queda el municipio, para saber cuántas vuelven a casa. A los 30 días se borran los avisos, las pistas y los reclamos de ese caso, con sus teléfonos, lugares y fotos.',
+              text: 'Se borran enseguida el lugar, la descripción, el comportamiento y las fotos de la mascota, menos la principal. Solo queda el municipio, para saber cuántas vuelven a casa. A los 30 días se borran los avisos, las pistas y los reclamos de ese caso, con sus teléfonos, lugares y fotos.',
             },
             {
               title: 'Cuando borras tu cuenta',

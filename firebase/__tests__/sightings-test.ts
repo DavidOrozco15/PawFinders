@@ -23,6 +23,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
+import { deleteObject, getBytes, listAll, ref, uploadBytes } from 'firebase/storage';
 
 let env: RulesTestEnvironment;
 
@@ -32,7 +33,10 @@ beforeAll(async () => {
     firestore: { rules: readFileSync(join(__dirname, '..', 'firestore.rules'), 'utf8') },
   });
 });
-afterAll(() => env.cleanup());
+afterAll(async () => {
+  await env.clearStorage();
+  await env.cleanup();
+});
 
 /** Ana busca a Milo, Luis lo vio y Eva no tiene nada que ver. */
 const ana = () => env.authenticatedContext('ana', { email_verified: true });
@@ -99,6 +103,11 @@ describe('enviar una pista', () => {
     await assertSucceeds(send('dos', { changes: { direction: null, note: '', place: '' } }));
   });
 
+  it('puede llevar una foto o ninguna', async () => {
+    await assertSucceeds(send('uno', { changes: { photoPath: 'sightings/ana/luis/uno/1.jpg' } }));
+    await assertSucceeds(send('dos', { changes: { photoPath: null } }));
+  });
+
   it.each([
     ['a nombre de otra persona', { spotterId: 'eva' }],
     ['para quien no es el dueño', { ownerId: 'eva' }],
@@ -113,6 +122,8 @@ describe('enviar una pista', () => {
     ['con otra fecha de envío', { createdAt: minutesAgo(60) }],
     ['ya vista', { openedAt: serverTimestamp() }],
     ['con el nombre de quien la envía', { spotterName: 'Luis' }],
+    ['con una foto de otra carpeta', { photoPath: 'sightings/ana/eva/uno/1.jpg' }],
+    ['con la foto de otra pista', { photoPath: 'sightings/ana/luis/dos/1.jpg' }],
   ])('rechaza una pista %s', async (_, changes) => {
     await assertFails(send('uno', { changes }));
   });
@@ -199,4 +210,23 @@ it('el dueño la marca como vista una sola vez y nadie la cambia', async () => {
   await assertFails(updateDoc(owner, { openedAt: minutesAgo(60) }));
   await assertSucceeds(updateDoc(owner, { openedAt: serverTimestamp() }));
   await assertFails(updateDoc(owner, { openedAt: serverTimestamp() }));
+});
+
+it('la foto la sube quien envía la pista y solo la ven esa persona y el dueño', async () => {
+  const jpg = { contentType: 'image/jpeg' };
+  const small = new Uint8Array(10);
+  const path = 'sightings/ana/luis/uno/1.jpg';
+  for (const context of [ana(), ...outsiders()]) {
+    await assertFails(uploadBytes(ref(context.storage(), path), small, jpg));
+  }
+  await assertSucceeds(uploadBytes(ref(luis().storage(), path), small, jpg));
+  for (const context of [ana(), luis()]) {
+    await assertSucceeds(getBytes(ref(context.storage(), path)));
+  }
+  for (const context of outsiders()) {
+    await assertFails(getBytes(ref(context.storage(), path)));
+    await assertFails(deleteObject(ref(context.storage(), path)));
+  }
+  await assertFails(listAll(ref(ana().storage(), 'sightings/ana')));
+  await assertSucceeds(deleteObject(ref(ana().storage(), path)));
 });

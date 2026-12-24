@@ -46,7 +46,7 @@ jest.mock('@/lib/matches', () => jest.requireActual('@/test/fake-matches').fakeM
 jest.mock('@/lib/claims', () => jest.requireActual('@/test/fake-claims').fakeClaimsModule);
 jest.mock('@/lib/sightings', () => jest.requireActual('@/test/fake-sightings').fakeSightingsModule);
 jest.mock('@/lib/photos', () => ({
-  openPicker: jest.fn(async () => ({ uri: 'file:///original.heic' })),
+  openPicker: jest.fn(async () => ({ uris: ['file:///original.heic'] })),
   preparePhoto: jest.fn(async () => 'file:///lista.jpg'),
   getPhotoUrl: jest.fn(async () => 'http://fotos/guardada.jpg'),
 }));
@@ -63,7 +63,11 @@ jest.mock('@/lib/consents', () => ({
 }));
 
 const { askForLocation, describeCoords } = jest.requireMock('@/lib/location');
-const miloWithPhoto = { ...milo, photoPath: 'users/ana/pets/milo/1.jpg' };
+const miloWithPhoto = {
+  ...milo,
+  photoPath: 'users/ana/pets/milo/1.jpg',
+  morePhotos: ['users/ana/pets/milo/2.jpg'],
+};
 
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 const write = (label: string, text: string) =>
@@ -132,13 +136,13 @@ it('publica en 3 pasos una mascota sin ficha', async () => {
       petId: null,
       name: 'Canela',
       species: 'perro',
-      photo: { path: null, uri: 'file:///lista.jpg' },
+      photos: [{ path: null, uri: 'file:///lista.jpg' }],
       location: { latitude: 7.1, longitude: -73.1 },
       place: 'Cañaveral, Floridablanca',
       description: 'Collar verde',
       behavior: 'mansa',
     }),
-    null,
+    [],
     expect.any(Function),
   );
   expect(screen.getByText('El reporte de Canela ya está publicado')).toBeOnTheScreen();
@@ -162,7 +166,7 @@ it('una mascota con ficha se salta el primer paso y no copia la seña secreta', 
   expect(post).toMatchObject({
     petId: 'milo',
     name: 'Milo',
-    photo: { path: miloWithPhoto.photoPath },
+    photos: [{ path: miloWithPhoto.photoPath }, { path: miloWithPhoto.morePhotos[0] }],
   });
   expect(JSON.stringify(post)).not.toContain(milo.secretSign);
 });
@@ -357,6 +361,17 @@ describe('una mascota ya reportada', () => {
     expect(screen.getByText('Perdido hace 2 horas')).toBeOnTheScreen();
     expect(screen.getByText('Es asustadizo')).toBeOnTheScreen();
     expect(screen.queryByText(/300/)).toBeNull();
+  });
+
+  it('con varias fotos, se pasan con el dedo y se abren en grande', async () => {
+    const morePhotos = ['posts/ana/reporte-milo/2.jpg', 'posts/ana/reporte-milo/3.jpg'];
+    fakeData.set({ posts: { data: [{ ...miloPost, morePhotos }], failed: false } });
+    await open('/publicacion/reporte-milo');
+    expect(screen.getByText('1 de 3')).toBeOnTheScreen();
+    await press('Foto 2 de 3 de Milo. Verla en grande');
+    expect(screen.getByText('2 de 3')).toBeOnTheScreen();
+    await press('Cerrar las fotos');
+    expect(screen.queryByText('2 de 3')).toBeNull();
   });
 
   it('no se vuelve a publicar', async () => {

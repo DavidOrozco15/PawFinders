@@ -345,3 +345,29 @@ it('la foto la sube su dueña y la ve cualquier cuenta confirmada', async () => 
   }
   await assertSucceeds(deleteObject(ref(ana().storage(), path)));
 });
+
+describe('más fotos', () => {
+  const paths = (amount: number, folder = 'posts/ana/uno') =>
+    Array.from({ length: amount }, (_, index) => `${folder}/${index + 2}.jpg`);
+
+  it('acepta hasta 4 en total, y al editar se cambian o se quitan', async () => {
+    await assertSucceeds(publish('uno', { morePhotos: paths(3) }));
+    const uno = doc(ana().firestore(), 'posts/uno');
+    const edit = (morePhotos: unknown) =>
+      updateDoc(uno, { morePhotos, updatedAt: serverTimestamp() });
+    await assertSucceeds(edit(paths(1)));
+    await assertSucceeds(edit([]));
+    await assertFails(edit(paths(4)));
+    await assertFails(edit(paths(1, 'posts/luis/uno')));
+  });
+
+  it.each([
+    ['más de 4', paths(4)],
+    ['una de otra carpeta', [...paths(2), 'users/ana/pets/milo/1.jpg']],
+    ['una vacía', [null]],
+    ['algo que no es una lista', paths(1)[0]],
+    ['un texto cualquiera', ['Llámame al 3005550142']],
+  ])('rechaza %s', async (_, morePhotos) => {
+    await assertFails(publish('uno', { morePhotos }));
+  });
+});

@@ -130,7 +130,7 @@ describe('perfil', () => {
 
 describe('mis mascotas', () => {
   it('registra una mascota con foto', async () => {
-    openPicker.mockResolvedValueOnce({ uri: 'file:///original.heic' });
+    openPicker.mockResolvedValueOnce({ uris: ['file:///original.heic'] });
     await open('/mis-mascotas');
     await press('Registrar mascota');
     expect(screen).toHavePathname('/mascota/nueva');
@@ -153,8 +153,8 @@ describe('mis mascotas', () => {
         birthYear: new Date().getFullYear() - 2,
         sex: null,
       }),
-      { path: null, uri: 'file:///lista.jpg' },
-      null,
+      [{ path: null, uri: 'file:///lista.jpg' }],
+      [],
     );
     expect(screen.getByText('Canela')).toBeOnTheScreen();
   });
@@ -212,8 +212,35 @@ describe('fotos', () => {
     expect(screen.getByLabelText('Nombre')).toHaveDisplayValue('Canela');
   });
 
+  it('agrega varias de una vez, cambia la principal y quita una', async () => {
+    const paths = ['a', 'b'].map((name) => `users/ana/pets/milo/${name}.jpg`);
+    const pet = { ...milo, photoPath: paths[0], morePhotos: [paths[1]] };
+    fakeData.set({ pets: { data: [pet], failed: false } });
+    openPicker.mockResolvedValueOnce({ uris: ['file:///1', 'file:///2'] });
+    preparePhoto.mockResolvedValueOnce('file:///c.jpg').mockResolvedValueOnce('file:///d.jpg');
+    await open('/mascota/milo/editar');
+    await press('Agregar más fotos');
+    await press('Elegir de la galería');
+    await press('Cambiar foto 4');
+    expect(openPicker).toHaveBeenCalledWith('galeria', 2);
+    // Ya están las 4.
+    expect(screen.queryByRole('button', { name: 'Agregar más fotos' })).toBeNull();
+    await press('Poner de principal');
+    await press('Cambiar foto 2');
+    await press('Quitar la foto');
+    await press('Guardar cambios');
+    await waitFor(() => expect(fakePetsModule.savePet).toHaveBeenCalled());
+    const [, , , photos, previous] = fakePetsModule.savePet.mock.calls[0] as unknown[];
+    expect(photos).toEqual([
+      { path: null, uri: 'file:///d.jpg' },
+      { path: paths[1], uri: null },
+      { path: null, uri: 'file:///c.jpg' },
+    ]);
+    expect(previous).toEqual(paths);
+  });
+
   it('explica por qué no sirve un archivo', async () => {
-    openPicker.mockResolvedValueOnce({ uri: 'file:///roto' });
+    openPicker.mockResolvedValueOnce({ uris: ['file:///roto'] });
     preparePhoto.mockRejectedValueOnce(new UserError('No pudimos abrir esa foto.'));
     await openSheet();
     await press('Elegir de la galería');

@@ -8,8 +8,7 @@ import { Chips } from '@/components/chips';
 import { ConfirmDelete } from '@/components/confirm-delete';
 import { FieldError } from '@/components/field-error';
 import { Icon } from '@/components/icon';
-import { Photo } from '@/components/photo';
-import { PhotoSheet } from '@/components/photo-sheet';
+import { PhotosField } from '@/components/photos-field';
 import { LastSeenSheet } from '@/components/last-seen-sheet';
 import type { LastSeen } from '@/components/place-fields';
 import { PlaceRow } from '@/components/place-row';
@@ -19,6 +18,7 @@ import { colors, spacing } from '@/constants/theme';
 import { discardPending } from '@/lib/outbox';
 import { behaviorOptions, sexOptions, speciesOptions } from '@/lib/pet-text';
 import type { Sex, Species } from '@/lib/pets';
+import { foundPhotoHint, toPhotoDrafts } from '@/lib/photo-list';
 import type { PhotoDraft } from '@/lib/photos';
 import { deletePost, updatePost, useSecretSign, type Behavior, type Post } from '@/lib/posts';
 import { getSaveErrorMessage } from '@/lib/saving';
@@ -27,7 +27,7 @@ import { getFoundTextError, getPublicTextError } from '@/lib/validation';
 
 export function PostForm({ post }: { post: Post }) {
   const router = useRouter();
-  const [photo, setPhoto] = useState<PhotoDraft>({ path: post.photoPath, uri: null });
+  const [photos, setPhotos] = useState<PhotoDraft[]>(() => toPhotoDrafts(post));
   const [name, setName] = useState(post.name);
   const [species, setSpecies] = useState<Species | null>(post.species);
   const [breed, setBreed] = useState(post.breed);
@@ -42,7 +42,7 @@ export function PostForm({ post }: { post: Post }) {
     lostAt: post.lostAt.getTime(),
   });
 
-  const [open, setOpen] = useState<'foto' | 'lugar' | null>(null);
+  const [open, setOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [busy, setBusy] = useState<'guardar' | 'eliminar' | null>(null);
@@ -81,7 +81,7 @@ export function PostForm({ post }: { post: Post }) {
           description: description.trim(),
           behavior,
         },
-        photo,
+        photos,
         found ? (sign ?? '').trim() : null,
       );
       router.back();
@@ -136,23 +136,14 @@ export function PostForm({ post }: { post: Post }) {
           )}
         </>
       }>
-      <View style={styles.photoRow}>
-        <Photo
-          path={photo.path}
-          uri={photo.uri}
-          label="Foto del reporte"
-          icon="huella"
-          style={styles.photo}
-        />
-        <View style={styles.photoButton}>
-          <Button
-            label="Cambiar foto"
-            variant="suave"
-            icon={<Icon name="camara" />}
-            onPress={() => setOpen('foto')}
-          />
-        </View>
-      </View>
+      <PhotosField
+        photos={photos}
+        onChange={setPhotos}
+        label="Foto del reporte"
+        reason="Una foto clara es lo que más ayuda a reconocer a una mascota."
+        hint={found ? foundPhotoHint : undefined}
+        required
+      />
       {found ? null : (
         <TextField
           label="Nombre (opcional)"
@@ -201,7 +192,7 @@ export function PostForm({ post }: { post: Post }) {
         ]}
         marked
         label={found ? 'Cambiar dónde la encontré' : 'Cambiar la última ubicación'}
-        onPress={() => setOpen('lugar')}
+        onPress={() => setOpen(true)}
       />
       <TextField
         label={found ? '¿Cómo está?' : 'Descripción'}
@@ -232,20 +223,14 @@ export function PostForm({ post }: { post: Post }) {
         />
       )}
 
-      <PhotoSheet
-        visible={open === 'foto'}
-        reason="Una foto clara es lo que más ayuda a reconocer a una mascota."
-        onClose={() => setOpen(null)}
-        onPick={(uri) => setPhoto({ path: null, uri })}
-      />
-      <Modal visible={open === 'lugar'} animationType="slide" onRequestClose={() => setOpen(null)}>
+      <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
         <LastSeenSheet
           found={found}
           value={lastSeen}
-          onClose={() => setOpen(null)}
+          onClose={() => setOpen(false)}
           onSave={(next) => {
             setLastSeen(next);
-            setOpen(null);
+            setOpen(false);
           }}
         />
       </Modal>
@@ -254,9 +239,6 @@ export function PostForm({ post }: { post: Post }) {
 }
 
 const styles = StyleSheet.create({
-  photoRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  photo: { width: 104, height: 104, borderRadius: 24 },
-  photoButton: { flex: 1 },
   row: { flexDirection: 'row', gap: spacing.sm },
   column: { flex: 1 },
 });

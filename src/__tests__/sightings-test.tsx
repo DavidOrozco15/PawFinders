@@ -45,7 +45,7 @@ jest.mock('@/lib/matches', () => jest.requireActual('@/test/fake-matches').fakeM
 jest.mock('@/lib/claims', () => jest.requireActual('@/test/fake-claims').fakeClaimsModule);
 jest.mock('@/lib/sightings', () => jest.requireActual('@/test/fake-sightings').fakeSightingsModule);
 jest.mock('@/lib/photos', () => ({
-  openPicker: jest.fn(async () => ({ uri: 'file:///original.heic' })),
+  openPicker: jest.fn(async () => ({ uris: ['file:///original.heic'] })),
   preparePhoto: jest.fn(async () => 'file:///lista.jpg'),
   getPhotoUrl: jest.fn(async () => 'http://fotos/guardada.jpg'),
 }));
@@ -121,10 +121,27 @@ describe('quien vio a la mascota', () => {
       place: 'Cañaveral, Floridablanca',
       direction: 'sur',
       note: 'Iba rápido',
+      photo: { path: null, uri: null },
     });
     const minutesAgo = (Date.now() - content.seenAt.getTime()) / 60_000;
     expect(minutesAgo).toBeCloseTo(60, 0);
     expect(screen.getByText('Tu pista ya está en su recorrido')).toBeOnTheScreen();
+  });
+
+  it('puede agregar una foto y la ve en su pista', async () => {
+    await open('/publicacion/canela/vi');
+    await markPlace();
+    await press('Agregar foto');
+    await press('Elegir de la galería');
+    expect(await screen.findByRole('button', { name: 'Cambiar foto' })).toBeOnTheScreen();
+    await press('Enviar pista');
+    await at('/pista/pista-nueva');
+    expect(fakeSightingsModule.sendSighting.mock.calls[0][2]).toMatchObject({
+      photo: { path: null, uri: 'file:///lista.jpg' },
+    });
+    expect(
+      screen.getByRole('button', { name: 'Foto de tu pista. Verla en grande' }),
+    ).toBeOnTheScreen();
   });
 
   it('pide el lugar y rechaza un teléfono en la nota', async () => {
@@ -176,7 +193,9 @@ describe('quien vio a la mascota', () => {
     await press('Eliminar esta pista');
     await press('Sí, eliminar');
     await at('/avisos');
-    expect(fakeSightingsModule.deleteSighting).toHaveBeenCalledWith('pista-uno');
+    expect(fakeSightingsModule.deleteSighting).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'pista-uno' }),
+    );
   });
 });
 
@@ -218,6 +237,13 @@ describe('el dueño que busca', () => {
     expect(screen.getByText('Todavía no hay pistas')).toBeOnTheScreen();
     await act(async () => fakeSightings.set([miloSighting]));
     expect(screen.getByText('Iba hacia el sur')).toBeOnTheScreen();
+  });
+
+  it('ve la foto de una pista en el recorrido', async () => {
+    const photoPath = 'sightings/ana/luis/pista-uno/1.jpg';
+    fakeSightings.set([{ ...miloSighting, photoPath }, older]);
+    await open(TRAIL);
+    expect(screen.getAllByRole('button', { name: /^Foto de la pista/ })).toHaveLength(1);
   });
 
   it('quita una pista que no le sirve', async () => {

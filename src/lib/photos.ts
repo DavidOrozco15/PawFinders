@@ -15,12 +15,13 @@ export type PhotoSource = 'camara' | 'galeria';
 export type PhotoDraft = { path: string | null; uri: string | null };
 
 /**
- * EST-01: devuelve la foto elegida, `null` si la persona no eligió o `sin-permiso`.
- * La galería no necesita permiso: Android e iOS solo entregan la foto elegida.
+ * EST-01: devuelve las fotos elegidas, `amount` como máximo, `null` si la persona no eligió o `sin-permiso`.
+ * La galería no necesita permiso: Android e iOS solo entregan lo que la persona elige.
  */
 export async function openPicker(
   source: PhotoSource,
-): Promise<{ uri: string } | null | 'sin-permiso'> {
+  amount = 1,
+): Promise<{ uris: string[] } | null | 'sin-permiso'> {
   if (source === 'camara') {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) return 'sin-permiso';
@@ -28,8 +29,16 @@ export async function openPicker(
   const result =
     source === 'camara'
       ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'] })
-      : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'] });
-  return result.canceled ? null : { uri: result.assets[0].uri };
+      : await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ['images'],
+          allowsMultipleSelection: amount > 1,
+          selectionLimit: amount,
+          orderedSelection: true,
+        });
+  // Los Android viejos no aplican el límite.
+  return result.canceled
+    ? null
+    : { uris: result.assets.slice(0, amount).map((asset) => asset.uri) };
 }
 
 export async function isCameraAllowed() {
@@ -71,15 +80,39 @@ export async function storePhoto(folder: string, { path, uri }: PhotoDraft) {
   const file = await readFile(uri);
   if (file.size >= MAX_BYTES) throw new UserError('La foto pesa más de 5 MB. Elige otra.');
   // Cada foto usa un nombre nuevo para que ningún teléfono muestre la anterior.
-  const newPath = `${folder}/${Date.now()}.jpg`;
+  const newPath = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
   await uploadBytes(ref(storage, newPath), file, { contentType: 'image/jpeg' });
   return newPath;
+}
+
+/**
+ * Sube, una por una, las fotos nuevas y devuelve todas las rutas en el mismo orden. `uploaded` son
+ * las primeras que ya subió un intento anterior.
+ */
+export async function storePhotos(
+  folder: string,
+  photos: PhotoDraft[],
+  uploaded: string[] = [],
+  onUploaded: (paths: string[]) => void = () => {},
+) {
+  const paths = [...uploaded];
+  for (const photo of photos.slice(uploaded.length)) {
+    const path = await storePhoto(folder, photo);
+    if (!path) continue;
+    paths.push(path);
+    onUploaded([...paths]);
+  }
+  return paths;
 }
 
 /** Si falla solo queda un archivo sin usar, que se irá al borrar la cuenta. */
 export function deletePhoto(path: string | null) {
   if (path) deleteObject(ref(storage, path)).catch(() => {});
 }
+
+/** Borra las que estaban guardadas y ya no se usan. */
+export const deleteUnused = (previous: string[], current: string[]) =>
+  previous.filter((path) => !current.includes(path)).forEach(deletePhoto);
 
 const urls = new Map<string, Promise<string>>();
 

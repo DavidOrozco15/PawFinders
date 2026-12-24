@@ -8,12 +8,15 @@ import { Chips } from '@/components/chips';
 import { DateTimeField } from '@/components/date-time-field';
 import { FieldError } from '@/components/field-error';
 import { Note } from '@/components/note';
+import { PhotoSheet } from '@/components/photo-sheet';
+import { PhotoTile } from '@/components/photo-tile';
 import { PlacePicker, type Place } from '@/components/place-picker';
 import { PostMissing } from '@/components/post-missing';
 import { TextField } from '@/components/text-field';
 import { colors, spacing } from '@/constants/theme';
 import { getPetName } from '@/lib/notice-text';
 import { matchSex } from '@/lib/pet-text';
+import type { PhotoDraft } from '@/lib/photos';
 import { usePost, type Post } from '@/lib/posts';
 import { getSaveErrorMessage } from '@/lib/saving';
 import { useSession } from '@/lib/session';
@@ -65,6 +68,8 @@ function SightingForm({ uid, post }: { uid: string; post: Post }) {
   const [chosen, setChosen] = useState(() => new Date());
   const [direction, setDirection] = useState<Direction | 'no-se'>('no-se');
   const [note, setNote] = useState('');
+  const [photo, setPhoto] = useState<PhotoDraft>({ path: null, uri: null });
+  const [photoOpen, setPhotoOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [sending, setSending] = useState(false);
   const [limited, setLimited] = useState(false);
@@ -97,14 +102,20 @@ function SightingForm({ uid, post }: { uid: string; post: Post }) {
     if (!place.location || problem || isFuture(seenAt)) return;
     setSending(true);
     try {
-      await sendSighting(uid, post, {
-        id: sightingId,
-        location: place.location,
-        place: place.place.trim(),
-        seenAt,
-        direction: direction === 'no-se' ? null : direction,
-        note: note.trim(),
-      });
+      await sendSighting(
+        uid,
+        post,
+        {
+          id: sightingId,
+          location: place.location,
+          place: place.place.trim(),
+          seenAt,
+          direction: direction === 'no-se' ? null : direction,
+          note: note.trim(),
+          photo,
+        },
+        (path) => setPhoto({ path, uri: null }),
+      );
       router.replace({ pathname: '/pista/[id]', params: { id: sightingId, nueva: '1' } });
     } catch (cause) {
       if (cause instanceof SightingLimitError) setLimited(true);
@@ -186,6 +197,13 @@ function SightingForm({ uid, post }: { uid: string; post: Post }) {
         required
       />
 
+      <PhotoTile
+        photo={photo}
+        label="Foto de la pista"
+        reason={`Si le tomaste una foto, agrégala: ayuda al dueño a saber si es ${name}. Es opcional.`}
+        onPress={() => setPhotoOpen(true)}
+      />
+
       <TextField
         label="Nota (opcional)"
         value={note}
@@ -195,6 +213,14 @@ function SightingForm({ uid, post }: { uid: string; post: Post }) {
         autoCapitalize="sentences"
         placeholder="Iba por el andén, cerca de la panadería."
         error={noteError}
+      />
+
+      <PhotoSheet
+        visible={photoOpen}
+        reason="Le ayuda al dueño a saber si es su mascota. No te acerques si se asusta."
+        onClose={() => setPhotoOpen(false)}
+        onPick={([uri]) => setPhoto({ path: null, uri })}
+        onRemove={(photo.uri ?? photo.path) ? () => setPhoto({ path: null, uri: null }) : undefined}
       />
     </AccountScreen>
   );

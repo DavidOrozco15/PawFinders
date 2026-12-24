@@ -107,7 +107,7 @@ const describeReceivedSighting = (sighting: Sighting): Item => ({
   detail: sighting.place || (sighting.note ? `“${sighting.note}”` : 'Mira el lugar en el mapa'),
   date: sighting.createdAt,
   unread: !sighting.openedAt,
-  photoPath: null,
+  photoPath: sighting.photoPath,
   icon: 'ojo',
   href: { pathname: '/publicacion/[id]/recorrido', params: { id: sighting.postId } },
 });
@@ -119,7 +119,7 @@ const describeSentSighting = (sighting: Sighting): Item => ({
   detail: sighting.openedAt ? 'El dueño ya la vio' : 'El dueño aún no la ha visto',
   date: sighting.createdAt,
   unread: false,
-  photoPath: null,
+  photoPath: sighting.photoPath,
   icon: 'ojo',
   href: { pathname: '/pista/[id]', params: { id: sighting.id } },
 });

@@ -11,6 +11,7 @@ import { Press } from '@/components/press';
 import { TextField } from '@/components/text-field';
 import { Tip } from '@/components/tip';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { getMainPhoto } from '@/lib/photo-list';
 import { behaviorOptions, describePet } from '@/lib/pet-text';
 import { getNextStep, updateDraft, usePostDraft } from '@/lib/post-draft';
 import { usePublish } from '@/lib/use-publish';
@@ -72,7 +73,7 @@ export default function DetallesScreen() {
         onChange={(behavior) => updateDraft({ behavior })}
       />
       <Tip icon="candado" color={colors.turquesaClaro}>
-        <Strong>Tu teléfono no se publica.</Strong> Otras personas con cuenta verán la foto, el
+        <Strong>Tu teléfono no se publica.</Strong> Otras personas con cuenta verán las fotos, el
         lugar y lo que escribiste.
       </Tip>
       <Press
@@ -82,8 +83,7 @@ export default function DetallesScreen() {
         onPress={() => router.push({ pathname: '/publicar/datos', params: { volver: '1' } })}
         style={styles.summary}>
         <Photo
-          path={draft.photo.path}
-          uri={draft.photo.uri}
+          {...getMainPhoto(draft.photos)}
           label="Foto de tu mascota"
           icon="huella"
           style={styles.photo}

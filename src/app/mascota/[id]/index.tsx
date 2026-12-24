@@ -7,11 +7,12 @@ import { AccountScreen } from '@/components/account-screen';
 import { Button } from '@/components/button';
 import { Icon, type IconName } from '@/components/icon';
 import { PetMissing } from '@/components/pet-missing';
-import { Photo } from '@/components/photo';
+import { PhotoGallery } from '@/components/photo-gallery';
 import { Press } from '@/components/press';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { enterInOrder } from '@/lib/motion';
 import { describeAge, describeHealth, describePet, getPhotoLabel } from '@/lib/pet-text';
+import { getPhotoPaths } from '@/lib/photo-list';
 import { usePendingPosts } from '@/lib/outbox';
 import { usePets } from '@/lib/pets';
 import { getNextStep, startDraft, usePostDraft } from '@/lib/post-draft';
@@ -70,10 +71,9 @@ export default function FichaScreen() {
       <View style={styles.grid}>
         <View style={styles.row}>
           <Block order={0} style={styles.photoBlock}>
-            <Photo
-              path={pet.photoPath}
+            <PhotoGallery
+              paths={getPhotoPaths(pet)}
               label={getPhotoLabel(pet)}
-              icon="huella"
               iconSize={64}
               style={styles.photo}
             />

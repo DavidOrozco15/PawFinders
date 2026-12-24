@@ -16,6 +16,7 @@ import {
   useSending,
   type PendingPost,
 } from '@/lib/outbox';
+import { getMainPhoto } from '@/lib/photo-list';
 import {
   isFoundDraft,
   isFoundStarted,
@@ -125,8 +126,7 @@ function Pending({ item, onLeave }: { item: PendingPost; onLeave: () => void }) 
       }>
       <View>
         <Photo
-          path={draft.photo.path}
-          uri={draft.photo.uri}
+          {...getMainPhoto(draft.photos)}
           label="Foto del reporte"
           icon="huella"
           iconSize={96}

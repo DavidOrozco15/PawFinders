@@ -122,7 +122,7 @@ it('edita un reporte y vuelve a la lista', async () => {
       location: { latitude: 7.2, longitude: -73.2 },
       lostAt: miloPost.lostAt,
     }),
-    { path: miloPost.photoPath, uri: null },
+    [{ path: miloPost.photoPath, uri: null }],
     null,
   );
 });

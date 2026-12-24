@@ -43,6 +43,12 @@ service firebase.storage {
       allow create: if isOwner(finderId) && isNewPhoto();
     }
 
+    // CON-02: la foto de una pista solo la ven quien la envió y el dueño de la mascota.
+    match /sightings/{ownerId}/{spotterId}/{sightingId}/{photo} {
+      allow get, delete: if isOwner(ownerId) || isOwner(spotterId);
+      allow create: if isOwner(spotterId) && isNewPhoto();
+    }
+
     // CON-06: la foto de un reclamo solo la ven quien lo envió y quien cuida a la mascota.
     match /claims/{keeperId}/{claimantId}/{postId}/{photo} {
       allow get, delete: if isOwner(keeperId) || isOwner(claimantId);

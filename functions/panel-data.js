@@ -174,6 +174,7 @@ export async function readPostDetail(id) {
   return {
     ...readPost(item),
     description: item.get('description') ?? '',
+    extraPhotos: (item.get('morePhotos') ?? []).length,
     alertKm: item.get('alertKm') ?? null,
     reports: reports.map(readReport).sort(byDate),
     actions: readActions(actions),
@@ -218,14 +219,17 @@ export async function readUserDetail(uid) {
 const photoPlaces = {
   publicacion: 'posts',
   aviso: 'notices',
+  pista: 'sightings',
   reclamo: 'claims',
   persona: 'users',
 };
 
-export async function getPanelPhoto(kind, id) {
+/** `index` es 0 para la foto principal y sigue con las demás. */
+export async function getPanelPhoto(kind, id, index = 0) {
   checkId(id);
   if (!Object.hasOwn(photoPlaces, kind)) throw new PanelError(404, 'no-existe');
-  const path = (await getFirestore().doc(`${photoPlaces[kind]}/${id}`).get()).get('photoPath');
+  const item = await getFirestore().doc(`${photoPlaces[kind]}/${id}`).get();
+  const path = [item.get('photoPath'), ...(item.get('morePhotos') ?? [])][index];
   if (!path) throw new PanelError(404, 'no-existe');
   return path;
 }

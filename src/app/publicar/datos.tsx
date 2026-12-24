@@ -6,11 +6,9 @@ import { AccountScreen } from '@/components/account-screen';
 import { Button } from '@/components/button';
 import { Chips } from '@/components/chips';
 import { FieldError } from '@/components/field-error';
-import { Icon } from '@/components/icon';
-import { Photo } from '@/components/photo';
-import { PhotoSheet } from '@/components/photo-sheet';
+import { PhotosField } from '@/components/photos-field';
 import { TextField } from '@/components/text-field';
-import { radius, spacing } from '@/constants/theme';
+import { spacing } from '@/constants/theme';
 import { sexOptions, speciesOptions } from '@/lib/pet-text';
 import { hasPhoto, updateDraft, usePostDraft } from '@/lib/post-draft';
 import { getPublicTextError } from '@/lib/validation';
@@ -21,7 +19,6 @@ export default function DatosScreen() {
   /** Con `volver`, la persona viene a corregir desde el paso 3. */
   const { volver } = useLocalSearchParams<{ volver?: string }>();
   const { loaded, draft } = usePostDraft();
-  const [photoOpen, setPhotoOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   if (!draft) return loaded ? <Redirect href="/publicar/mascota" /> : null;
 
@@ -53,23 +50,14 @@ export default function DatosScreen() {
           <Button label="Seguir" onPress={submit} />
         </>
       }>
-      <View style={styles.photoRow}>
-        <Photo
-          path={draft.photo.path}
-          uri={draft.photo.uri}
-          label="Foto de tu mascota"
-          icon="huella"
-          iconSize={64}
-          style={styles.photo}
-        />
-        {submitted && !withPhoto ? <FieldError>Agrega una foto de tu mascota</FieldError> : null}
-        <Button
-          label={withPhoto ? 'Cambiar foto' : 'Agregar foto'}
-          variant="suave"
-          icon={<Icon name="camara" />}
-          onPress={() => setPhotoOpen(true)}
-        />
-      </View>
+      <PhotosField
+        photos={draft.photos}
+        onChange={(photos) => updateDraft({ photos, uploadedPhotos: [] })}
+        label="Foto de tu mascota"
+        reason="Una foto clara es lo que más ayuda a reconocer a una mascota."
+        required
+        error={submitted && !withPhoto ? 'Agrega una foto de tu mascota' : null}
+      />
       <Chips
         label="Especie"
         options={speciesOptions}
@@ -115,20 +103,11 @@ export default function DatosScreen() {
         value={draft.sex}
         onChange={(sex) => updateDraft({ sex })}
       />
-
-      <PhotoSheet
-        visible={photoOpen}
-        reason="Una foto clara es lo que más ayuda a reconocer a una mascota."
-        onClose={() => setPhotoOpen(false)}
-        onPick={(uri) => updateDraft({ photo: { path: null, uri }, uploadedPhoto: null })}
-      />
     </AccountScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  photoRow: { gap: spacing.sm },
-  photo: { height: 212, borderRadius: radius.bloque },
   row: { flexDirection: 'row', gap: spacing.sm },
   column: { flex: 1 },
 });

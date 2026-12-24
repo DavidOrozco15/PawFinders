@@ -9,6 +9,7 @@ import { ConfirmDelete } from '@/components/confirm-delete';
 import { FieldError } from '@/components/field-error';
 import { LoadState } from '@/components/load-state';
 import { Logo } from '@/components/logo';
+import { PhotoGallery } from '@/components/photo-gallery';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { enterFromBottom } from '@/lib/motion';
 import { capitalize, getPetName } from '@/lib/notice-text';
@@ -52,7 +53,7 @@ function SentSighting({ sighting }: { sighting: Sighting }) {
   const closed = post?.status === 'en-casa';
 
   const remove = async () => {
-    if (await run(() => deleteSighting(sighting.id))) router.dismissTo('/avisos');
+    if (await run(() => deleteSighting(sighting))) router.dismissTo('/avisos');
   };
 
   return (
@@ -97,6 +98,9 @@ function SentSighting({ sighting }: { sighting: Sighting }) {
             : `El dueño de ${pet} ve el lugar y la hora, pero no tu nombre. Si vuelves a ${matchSex(post?.sex ?? null, 'verla')}, envía otra pista.`}
         </Text>
       </View>
+      {sighting.photoPath ? (
+        <PhotoGallery paths={[sighting.photoPath]} label="Foto de tu pista" style={styles.photo} />
+      ) : null}
       <View style={styles.summary}>
         <Text style={styles.strong}>{sighting.place || 'Punto marcado en el mapa'}</Text>
         <Text style={styles.small}>{capitalize(describeWhen(sighting.seenAt, now))}</Text>
@@ -120,6 +124,7 @@ const styles = StyleSheet.create({
   text: { gap: spacing.sm },
   title: { fontFamily: fonts.titulo, fontSize: 32, lineHeight: 36, color: colors.tinta },
   detail: { fontFamily: fonts.texto, fontSize: 17, lineHeight: 24, color: colors.tintaSuave },
+  photo: { height: 200, borderRadius: 24 },
   summary: { padding: spacing.md, gap: 4, borderRadius: 24, backgroundColor: colors.blanco },
   strong: { fontFamily: fonts.textoFuerte, fontSize: 16, lineHeight: 21, color: colors.tinta },
   small: { fontFamily: fonts.textoSemi, fontSize: 15, lineHeight: 20, color: colors.tintaSuave },

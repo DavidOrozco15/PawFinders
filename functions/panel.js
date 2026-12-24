@@ -154,7 +154,11 @@ async function describePerson(uid) {
 async function describeTarget(kind, targetId) {
   const data = (await getFirestore().doc(`${targets[kind]}/${targetId}`).get()).data();
   if (!data) return null;
-  const shared = { hasPhoto: Boolean(data.photoPath), createdAt: toTime(data.createdAt) };
+  const shared = {
+    hasPhoto: Boolean(data.photoPath),
+    extraPhotos: (data.morePhotos ?? []).length,
+    createdAt: toTime(data.createdAt),
+  };
   if (kind === 'publicacion') {
     const { name, species, breed, color, status, place, description } = data;
     return { ...shared, name, species, breed, color, status, place, text: description };

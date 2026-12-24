@@ -222,7 +222,7 @@ function NoticeForm({ uid, post, sending, onSending }: NoticeFormProps) {
         visible={open === 'foto'}
         reason="Muéstrale al dueño cómo está su mascota."
         onClose={() => setOpen(null)}
-        onPick={(uri) => setPhoto({ path: null, uri })}
+        onPick={([uri]) => setPhoto({ path: null, uri })}
         onRemove={hasPhoto ? () => setPhoto({ path: null, uri: null }) : undefined}
       />
       <Modal visible={open === 'lugar'} animationType="slide" onRequestClose={() => setOpen(null)}>

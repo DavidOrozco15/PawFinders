@@ -98,7 +98,7 @@ function LivePhoto({ notice, code }: { notice: Notice; code: string }) {
       });
       setDenied(picked === 'sin-permiso');
       if (!picked || picked === 'sin-permiso') return;
-      setPhoto({ path: null, uri: await preparePhoto(picked.uri) });
+      setPhoto({ path: null, uri: await preparePhoto(picked.uris[0]) });
     });
   const send = () =>
     run(() => sendLivePhoto(notice, photo, (path) => setPhoto({ path, uri: null })));
