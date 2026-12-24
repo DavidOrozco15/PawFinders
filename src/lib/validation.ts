@@ -30,3 +30,27 @@ export function getPasswordError(password: string): string | null {
   const failed = getPasswordChecks(password).find((check) => !check.met);
   return failed ? `A tu contraseña ${failed.missing}` : null;
 }
+
+/** PER-01: deja solo los 10 dígitos, sin espacios ni el +57. */
+export const cleanPhone = (value: string) =>
+  value.replace(/[\s().-]/g, '').replace(/^\+?57(?=\d{10}$)/, '');
+
+export function getPhoneError(value: string): string | null {
+  const phone = cleanPhone(value);
+  if (!phone || /^(3\d{9}|60\d{8})$/.test(phone)) return null;
+  return 'Escribe los 10 números del teléfono, por ejemplo 300 555 0142';
+}
+
+export const formatPhone = (phone: string) => phone.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1 $2 $3');
+
+export function getAgeError(value: string): string | null {
+  const age = value.trim();
+  if (!age || (/^\d+$/.test(age) && Number(age) <= 100)) return null;
+  return 'Escribe la edad en años, solo con números';
+}
+
+export function getMicrochipError(value: string): string | null {
+  const code = value.replace(/\s/g, '');
+  if (!code || /^\d{9,15}$/.test(code)) return null;
+  return 'El microchip tiene entre 9 y 15 números';
+}

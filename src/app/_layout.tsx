@@ -62,7 +62,13 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
       <Stack.Protected guard={status === 'lista'} redirectTo={entry}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="publicar" options={{ title: 'Publicar' }} />
-        <Stack.Screen name="mis-mascotas" options={{ title: 'Mis mascotas' }} />
+        <Stack.Screen name="editar-perfil" options={{ headerShown: false }} />
+        <Stack.Screen name="mis-mascotas" options={{ headerShown: false }} />
+        <Stack.Screen name="mascota/nueva" options={{ headerShown: false }} />
+        <Stack.Screen name="mascota/[id]/index" options={{ headerShown: false }} />
+        <Stack.Screen name="mascota/[id]/editar" options={{ headerShown: false }} />
+        <Stack.Screen name="mis-publicaciones" options={{ title: 'Mis publicaciones' }} />
+        <Stack.Screen name="mis-datos" options={{ title: 'Mis datos' }} />
         <Stack.Screen name="ayuda" options={{ title: 'Ayuda y emergencias' }} />
       </Stack.Protected>
       <Stack.Protected guard={status === 'sin-sesion'} redirectTo={entry}>

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
@@ -10,16 +11,21 @@ type TileProps = {
   label: string;
   color: string;
   iconBackground?: string;
+  /** Reemplaza el ícono, por ejemplo con fotos. */
+  media?: ReactNode;
+  detail?: string;
   style?: ViewStyle;
 };
 
-/** Bloque del panel de inicio. */
+/** Bloque de los paneles de Inicio y Perfil. */
 export function Tile({
   href,
   icon,
   label,
   color,
   iconBackground = colors.blanco,
+  media,
+  detail,
   style,
 }: TileProps) {
   return (
@@ -27,10 +33,15 @@ export function Tile({
       <Pressable
         accessibilityRole="link"
         style={StyleSheet.flatten([styles.tile, { backgroundColor: color }, style])}>
-        <View style={[styles.icon, { backgroundColor: iconBackground }]}>
-          <Icon name={icon} />
+        {media ?? (
+          <View style={[styles.icon, { backgroundColor: iconBackground }]}>
+            <Icon name={icon} />
+          </View>
+        )}
+        <View style={styles.text}>
+          <Text style={styles.label}>{label}</Text>
+          {detail ? <Text style={styles.detail}>{detail}</Text> : null}
         </View>
-        <Text style={styles.label}>{label}</Text>
       </Pressable>
     </Link>
   );
@@ -52,5 +63,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  text: { gap: 4 },
+  detail: { fontFamily: fonts.textoSemi, fontSize: 15, lineHeight: 20, color: colors.tinta },
   label: { fontFamily: fonts.titulo, fontSize: 21, lineHeight: 24, color: colors.tinta },
 });

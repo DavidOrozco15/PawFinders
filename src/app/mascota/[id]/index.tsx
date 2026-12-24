@@ -1,0 +1,149 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+
+import { AccountScreen } from '@/components/account-screen';
+import { Button } from '@/components/button';
+import { Icon, type IconName } from '@/components/icon';
+import { PetMissing } from '@/components/pet-missing';
+import { Photo } from '@/components/photo';
+import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { describeAge, describeHealth, describePet, getPhotoLabel } from '@/lib/pet-text';
+import { usePets } from '@/lib/pets';
+
+/** PER-02: ficha de una mascota. */
+export default function FichaScreen() {
+  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { data: pets, failed } = usePets();
+  const [secretVisible, setSecretVisible] = useState(false);
+  const pet = pets?.find((item) => item.id === id);
+  if (!pet) return <PetMissing loaded={Boolean(pets)} failed={failed} />;
+
+  const age = describeAge(pet);
+  return (
+    <AccountScreen
+      title={`Ficha de ${pet.name}`}
+      back={{ onPress: () => router.back() }}
+      action={{
+        icon: 'editar',
+        label: 'Editar ficha',
+        onPress: () => router.push({ pathname: '/mascota/[id]/editar', params: { id } }),
+      }}
+      footer={
+        <Button
+          label="Se perdió, publicarlo ya"
+          variant="urgente"
+          icon={<Icon name="alerta" />}
+          onPress={() => router.push('/publicar')}
+        />
+      }>
+      <View style={styles.grid}>
+        <View style={styles.row}>
+          <Block order={0} style={styles.photoBlock}>
+            <Photo
+              path={pet.photoPath}
+              label={getPhotoLabel(pet)}
+              icon="huella"
+              iconSize={64}
+              style={styles.photo}
+            />
+          </Block>
+          <Block order={1}>
+            <Text style={styles.main}>{describePet(pet)}</Text>
+            {age ? <Text style={styles.detail}>{age}</Text> : null}
+            <Text style={[styles.title, styles.bottom]}>Señas</Text>
+            <Text style={styles.detail}>{pet.marks || 'Sin registrar'}</Text>
+          </Block>
+        </View>
+        <View style={styles.row}>
+          <Block order={2}>
+            <BlockIcon name="escudo" />
+            <Text style={[styles.title, styles.bottom]}>Microchip</Text>
+            <Text style={styles.detail}>{pet.microchip || 'Sin registrar'}</Text>
+          </Block>
+          <Block order={3}>
+            <BlockIcon name="ayuda" />
+            <Text style={[styles.title, styles.bottom]}>Salud</Text>
+            <Text style={styles.detail}>{describeHealth(pet) || 'Sin registrar'}</Text>
+          </Block>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={secretVisible ? 'Ocultar seña secreta' : 'Ver seña secreta'}
+          disabled={!pet.secretSign}
+          onPress={() => setSecretVisible(!secretVisible)}
+          style={styles.secret}>
+          <BlockIcon name="ojo" color={colors.amarilloClaro} />
+          <View style={styles.secretText}>
+            <Text style={styles.main}>Seña secreta</Text>
+            <Text style={styles.detail}>
+              {!pet.secretSign
+                ? 'Sin registrar. Sirve para probar que es tu mascota.'
+                : secretVisible
+                  ? pet.secretSign
+                  : 'Solo tú la ves. Toca para mostrarla.'}
+            </Text>
+          </View>
+        </Pressable>
+      </View>
+    </AccountScreen>
+  );
+}
+
+type BlockProps = { order: number; style?: ViewStyle; children: ReactNode };
+
+function Block({ order, style, children }: BlockProps) {
+  return (
+    <Animated.View
+      entering={FadeInDown.duration(340).delay(order * 45)}
+      style={[styles.block, style]}>
+      {children}
+    </Animated.View>
+  );
+}
+
+function BlockIcon({ name, color = colors.turquesaClaro }: { name: IconName; color?: string }) {
+  return (
+    <View style={[styles.icon, { backgroundColor: color }]}>
+      <Icon name={name} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  grid: { gap: spacing.sm },
+  row: { flexDirection: 'row', gap: spacing.sm },
+  block: {
+    flex: 1,
+    minHeight: 136,
+    padding: spacing.md,
+    gap: spacing.xs,
+    borderRadius: radius.bloque,
+    backgroundColor: colors.blanco,
+    overflow: 'hidden',
+  },
+  photoBlock: { minHeight: 200, padding: 0 },
+  photo: { flex: 1 },
+  icon: {
+    width: 44,
+    height: 44,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  main: { fontFamily: fonts.textoSemi, fontSize: 16, lineHeight: 22, color: colors.tinta },
+  title: { fontFamily: fonts.titulo, fontSize: 19, color: colors.tinta },
+  bottom: { marginTop: 'auto' },
+  detail: { fontFamily: fonts.textoSemi, fontSize: 15, lineHeight: 20, color: colors.tintaSuave },
+  secret: {
+    padding: spacing.md,
+    gap: 14,
+    borderRadius: radius.bloque,
+    backgroundColor: colors.blanco,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  secretText: { flex: 1 },
+});

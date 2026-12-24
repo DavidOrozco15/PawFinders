@@ -9,13 +9,15 @@ import { colors, fonts, radius, spacing } from '@/constants/theme';
 type AccountScreenProps = {
   title?: string;
   back?: { label?: string; onPress: () => void };
+  /** Botón a la derecha del título. */
+  action?: { icon: IconName; label: string; onPress: () => void };
   children: ReactNode;
   /** Botones al final de la pantalla. */
   footer?: ReactNode;
 };
 
-/** Marco de las pantallas de cuenta: encabezado, contenido y botones abajo. */
-export function AccountScreen({ title, back, children, footer }: AccountScreenProps) {
+/** Marco de las pantallas de cuenta, perfil y mascotas: encabezado, contenido y botones abajo. */
+export function AccountScreen({ title, back, action, children, footer }: AccountScreenProps) {
   const insets = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.root}>
@@ -31,7 +33,7 @@ export function AccountScreen({ title, back, children, footer }: AccountScreenPr
               accessibilityRole="button"
               accessibilityLabel={back.label ?? 'Volver'}
               onPress={back.onPress}
-              style={styles.back}>
+              style={styles.headerButton}>
               <Icon name="volver" />
             </Pressable>
           ) : null}
@@ -39,6 +41,15 @@ export function AccountScreen({ title, back, children, footer }: AccountScreenPr
             <Text accessibilityRole="header" style={styles.title}>
               {title}
             </Text>
+          ) : null}
+          {action ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={action.label}
+              onPress={action.onPress}
+              style={styles.headerButton}>
+              <Icon name={action.icon} />
+            </Pressable>
           ) : null}
         </View>
         <View style={styles.body}>{children}</View>
@@ -49,10 +60,12 @@ export function AccountScreen({ title, back, children, footer }: AccountScreenPr
 }
 
 /** Mensaje grande con ícono: "Confirma tu correo", "Revisa tu correo". */
-export function Hero({ icon, title, children }: HeroProps) {
+export function Hero({ icon, title, color = colors.turquesa, children }: HeroProps) {
   return (
     <>
-      <Animated.View entering={FadeInDown.duration(340)} style={styles.hero}>
+      <Animated.View
+        entering={FadeInDown.duration(340)}
+        style={[styles.hero, { backgroundColor: color }]}>
         <Icon name={icon} size={96} strokeWidth={1.6} />
       </Animated.View>
       <Text accessibilityRole="header" style={styles.heroTitle}>
@@ -63,7 +76,7 @@ export function Hero({ icon, title, children }: HeroProps) {
   );
 }
 
-type HeroProps = { icon: IconName; title: string; children: ReactNode };
+type HeroProps = { icon: IconName; title: string; color?: string; children: ReactNode };
 
 /** Parte destacada de un texto, como el correo de la persona. */
 export function Strong({ children }: { children: ReactNode }) {
@@ -80,7 +93,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
   },
-  back: {
+  headerButton: {
     width: 48,
     height: 48,
     borderRadius: radius.boton,
@@ -94,7 +107,6 @@ const styles = StyleSheet.create({
   hero: {
     height: 260,
     borderRadius: 32,
-    backgroundColor: colors.turquesa,
     alignItems: 'center',
     justifyContent: 'center',
   },
