@@ -1,7 +1,7 @@
 // Pone en los emuladores reportes, avisos, pistas y reclamos de personas inventadas, para probar con una sola
 // cuenta. Uso: npm run demo, y demo:nuevo, demo:en-casa, demo:aviso, demo:responde, demo:mira,
-// demo:pista, demo:ve-pista, demo:reclamo, demo:acepta, demo:rechaza, demo:secreto, demo:cupo o
-// demo:borrar
+// demo:pista, demo:ve-pista, demo:reclamo, demo:acepta, demo:rechaza, demo:secreto, demo:cupo,
+// demo:enlace o demo:borrar
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,6 +10,7 @@ const PROJECT = 'demo-pawfinders';
 const BUCKET = `${PROJECT}.appspot.com`;
 const FIRESTORE = `http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents`;
 const STORAGE = 'http://127.0.0.1:9199';
+const WEB = 'http://127.0.0.1:5000';
 /** Solo los emuladores aceptan esta clave, que se salta las reglas de seguridad. */
 const headers = { Authorization: 'Bearer owner' };
 
@@ -563,6 +564,34 @@ const commands = {
       const answer = claim.answer ? `lo respondiste: ${claim.answer}` : 'aún no lo respondes';
       console.log(`Teléfono de ${claim.claimantName} (${answer}):`);
       console.log(`  Tú ${seen} lo puedes leer.`);
+    }
+  },
+  async enlace(saved) {
+    const active = saved.filter(({ status }) => status !== 'en-casa');
+    const post = active.find(({ demo }) => !demo) ?? active[0];
+    if (!post) throw new Error('Primero publica una mascota en la app o corre: npm run demo');
+    const url = `${WEB}/p/${post.id}`;
+    const page = await fetch(url);
+    const html = await page.text();
+    if (!page.ok) throw new Error(`La página respondió ${page.status}.`);
+    const { fields } = await request(`${FIRESTORE}/posts/${post.id}`);
+    const readOwner = async (document, field) => {
+      const response = await fetch(`${FIRESTORE}/users/${post.ownerId}/${document}`, { headers });
+      return response.ok ? (await response.json()).fields[field].stringValue : '';
+    };
+    const hidden = {
+      'Tu teléfono': await readOwner('private/contact', 'phone'),
+      'El punto exacto del mapa': String(post.location.latitude),
+      'La descripción': fields.description.stringValue,
+      'La seña secreta': await readOwner(`secretSigns/${post.id}`, 'text'),
+      'El código de tu cuenta': post.ownerId,
+    };
+    console.log(`Página de ${post.name || 'la mascota'}. Ábrela en este computador, sin cuenta:`);
+    console.log(`  ${url}`);
+    console.log('Lo que no debe llevar:');
+    for (const [name, value] of Object.entries(hidden)) {
+      const answer = !value ? 'no hay' : html.includes(value) ? 'SÍ aparece' : 'no aparece';
+      console.log(`  ${name}: ${answer}.`);
     }
   },
   async cupo() {

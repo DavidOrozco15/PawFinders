@@ -1,10 +1,9 @@
+import { describePet, getSpeciesName, matchSex } from '../../functions/public-post.js';
+
 import type { Pet, PetData } from './pets';
 import type { Behavior, Post } from './posts';
 
-const speciesNames = {
-  perro: { macho: 'Perro', hembra: 'Perra' },
-  gato: { macho: 'Gato', hembra: 'Gata' },
-} as const;
+export { describePet, getSpeciesName, matchSex };
 
 export const speciesOptions = [
   { value: 'perro', label: 'Perro' },
@@ -16,25 +15,6 @@ export const sexOptions = [
   { value: 'macho', label: 'Macho' },
   { value: 'hembra', label: 'Hembra' },
 ] as const;
-
-/** "Perra", "Gato" u "Otra". */
-export const getSpeciesName = ({ species, sex }: Pick<PetData, 'species' | 'sex'>) =>
-  species === 'otra' ? 'Otra' : speciesNames[species][sex ?? 'macho'];
-
-/** "Gata criolla, naranja". */
-export function describePet({
-  species,
-  sex,
-  breed,
-  color,
-}: Pick<PetData, 'species' | 'sex' | 'breed' | 'color'>): string {
-  const details = breed.toLocaleLowerCase('es');
-  const kind =
-    species === 'otra'
-      ? breed || 'Otra especie'
-      : [speciesNames[species][sex ?? 'macho'], details].filter(Boolean).join(' ');
-  return [kind, color.toLocaleLowerCase('es')].filter(Boolean).join(', ');
-}
 
 /** "Perdido" o "Perdida": sin el sexo se habla de la mascota. */
 export const getLostLabel = (sex: PetData['sex']) => (sex === 'macho' ? 'Perdido' : 'Perdida');
@@ -48,10 +28,6 @@ export const getStatusLabel = ({ status, sex }: Pick<Post, 'status' | 'sex'>) =>
 /** Nombre de una publicación. Una encontrada no lo tiene: pregunta por su familia. */
 export const getPostTitle = ({ name, status, sex }: Pick<Post, 'name' | 'status' | 'sex'>) =>
   name || (status === 'encontrada' ? `¿Es ${matchSex(sex, 'tuya')}?` : 'Sin nombre');
-
-/** Termina una palabra según el sexo: "lo" o "la", "solo" o "sola". */
-export const matchSex = (sex: PetData['sex'], word: string) =>
-  sex === 'macho' ? word.replace(/a$/, 'o') : word;
 
 /** "3 años, macho". */
 export function describeAge({ birthYear, sex }: PetData, year = new Date().getFullYear()): string {

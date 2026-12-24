@@ -3,6 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 
 import { AccountScreen } from '@/components/account-screen';
+import { Button } from '@/components/button';
+import { Icon } from '@/components/icon';
 import { StepCheckbox } from '@/components/step-checkbox';
 import { PostMissing } from '@/components/post-missing';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
@@ -30,7 +32,15 @@ export default function PasosScreen() {
   return (
     <AccountScreen
       title="Primeros pasos"
-      back={{ onPress: () => (router.canGoBack() ? router.back() : router.replace('/')) }}>
+      back={{ onPress: () => (router.canGoBack() ? router.back() : router.replace('/')) }}
+      footer={
+        <Button
+          label="Hacer el cartel"
+          variant="urgente"
+          icon={<Icon name="cartel" />}
+          onPress={() => router.push({ pathname: '/publicacion/[id]/cartel', params: { id } })}
+        />
+      }>
       <View style={styles.list}>
         <View style={styles.progress}>
           <Text accessibilityLiveRegion="polite" style={styles.count}>
