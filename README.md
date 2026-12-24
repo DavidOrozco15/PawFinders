@@ -2,7 +2,7 @@
 
 App para reportar y encontrar mascotas perdidas en Bucaramanga y su área metropolitana. Está hecha con React Native, Expo y Firebase, primero para Android.
 
-Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto, el reporte de una mascota perdida, “Mis publicaciones”, el panel de inicio, el mapa en vivo con filtros y su lista, y los avisos de quien encuentra una mascota y la navegación de las 4 pestañas. Las demás pantallas dicen qué irá en ellas.
+Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto, el reporte de una mascota perdida, “Mis publicaciones”, el panel de inicio, el mapa en vivo con filtros y su lista, los avisos de quien encuentra una mascota y la navegación de las 4 pestañas. Las demás pantallas dicen qué irá en ellas.
 
 ## Qué necesitas
 
