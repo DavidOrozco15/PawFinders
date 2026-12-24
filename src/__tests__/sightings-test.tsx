@@ -83,6 +83,7 @@ const canela = {
 } as const;
 const PANEL = '/publicacion/reporte-milo/busqueda';
 const TRAIL = '/publicacion/reporte-milo/recorrido';
+const PASOS = '/publicacion/reporte-milo/pasos';
 
 const markPlace = async () => {
   await act(async () =>
@@ -216,7 +217,7 @@ describe('el dueño que busca', () => {
     expect(screen.getByText('Buscas a Milo')).toBeOnTheScreen();
     expect(screen.getByRole('link', { name: '1 aviso nuevo' })).toBeOnTheScreen();
     expect(screen.getByRole('link', { name: 'Recorrido: 2 pistas, 1 nueva' })).toBeOnTheScreen();
-    expect(screen.getByText('1 de 6 listos')).toBeOnTheScreen();
+    expect(screen.getByText('1 de 8 listos')).toBeOnTheScreen();
   });
 
   it('ve las pistas en orden, de la más nueva a donde se perdió, y quedan vistas', async () => {
@@ -267,13 +268,47 @@ describe('el dueño que busca', () => {
     await open(PANEL);
     await follow(/Primeros pasos/);
     await at('/publicacion/reporte-milo/pasos');
-    expect(screen.getByText('1 de 6')).toBeOnTheScreen();
-    const step = () => screen.getByRole('checkbox', { name: /Avisa en tu cuadra/ });
+    expect(screen.getByText('1 de 8')).toBeOnTheScreen();
+    const step = () => screen.getByRole('checkbox', { name: /Pide revisar garajes/ });
     await fireEvent.press(step());
     expect(step()).toBeChecked();
-    expect(screen.getByText('2 de 6')).toBeOnTheScreen();
+    expect(screen.getByText('2 de 8')).toBeOnTheScreen();
     await act(async () => router.back());
-    expect(screen.getByText('2 de 6 listos')).toBeOnTheScreen();
+    expect(screen.getByText('2 de 8 listos')).toBeOnTheScreen();
+  });
+
+  it('la guía cambia al decir cómo vive el gato, y lo recuerda', async () => {
+    await open(PASOS);
+    expect(screen.getByText('Guía para gatos asustadizos')).toBeOnTheScreen();
+    expect(screen.getByText(/a 50 metros o menos/)).toBeOnTheScreen();
+    await press('¿Cómo vive?: Vive adentro');
+    expect(screen.getByText(/a menos de 40 metros/)).toBeOnTheScreen();
+    await press('¿Cómo vive?: Sale a la calle');
+    expect(screen.getByText(/a menos de 300 metros/)).toBeOnTheScreen();
+    expect(JSON.parse((await AsyncStorage.getItem('vida-del-gato:ana'))!)).toEqual({
+      'reporte-milo': 'sale',
+    });
+    await press('¿Cómo vive?: Sale a la calle');
+    expect(screen.getByText(/a 50 metros o menos/)).toBeOnTheScreen();
+  });
+
+  it('al corregir la especie cambia la guía y conserva los pasos que siguen valiendo', async () => {
+    // Otro reporte: los pasos marcados en las demás pruebas siguen en memoria.
+    const cat = { ...miloPost, id: 'reporte-dos' };
+    fakeData.set({ posts: { data: [cat], failed: false } });
+    await open('/publicacion/reporte-dos/pasos');
+    await fireEvent.press(screen.getByRole('checkbox', { name: /Pide revisar garajes/ }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: /Vuelve de noche/ }));
+    expect(screen.getByText('3 de 8')).toBeOnTheScreen();
+    const dog = { ...cat, species: 'perro' as const, behavior: null };
+    await act(async () => fakeData.set({ posts: { data: [dog], failed: false } }));
+    expect(screen.getByText('Guía para perros')).toBeOnTheScreen();
+    expect(screen.queryByText('¿Cómo vive?')).toBeNull();
+    // La de la noche no está en esta guía, así que no cuenta.
+    expect(screen.getByText('2 de 6')).toBeOnTheScreen();
+    expect(screen.getByRole('checkbox', { name: /Avisa en tu cuadra/ })).toBeChecked();
+    await follow(/Se asusta con facilidad/);
+    await at('/publicacion/reporte-dos/editar');
   });
 
   it('recibe la pista en Avisos y desde ahí abre el recorrido', async () => {
