@@ -149,17 +149,19 @@ function SearchPanel({ post }: { post: Post }) {
           </Block>
         </View>
 
-        {/* El radio de avisos llega con el módulo 10. */}
         <Block order={5}>
-          <View style={styles.radius}>
-            <View style={styles.icon}>
-              <Icon name="avisos" />
-            </View>
-            <View style={styles.radiusText}>
-              <Text style={styles.radiusTitle}>Avisar a quienes estén cerca</Text>
-              <Text style={styles.tileText}>Muy pronto</Text>
-            </View>
-          </View>
+          <Link href={{ pathname: '/publicacion/[id]/radio', params }} asChild>
+            <Pressable accessibilityRole="link" style={styles.radius}>
+              <View style={styles.icon}>
+                <Icon name="avisos" />
+              </View>
+              <View style={styles.radiusText}>
+                <Text style={styles.radiusTitle}>Avisar a quienes estén cerca</Text>
+                <Text style={styles.tileText}>Hasta {post.alertKm} km a la redonda</Text>
+              </View>
+              <Icon name="flecha" size={20} />
+            </Pressable>
+          </Link>
         </Block>
       </View>
     </AccountScreen>

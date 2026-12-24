@@ -1,0 +1,11 @@
+{
+  "cli": { "version": ">=28.0.0", "appVersionSource": "local" },
+  "build": {
+    "prueba": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "node": "24.12.0",
+      "android": { "buildType": "apk" }
+    }
+  }
+}

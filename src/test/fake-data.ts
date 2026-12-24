@@ -98,6 +98,7 @@ export const miloPost: Post = {
   createdAt: new Date(Date.now() - 60 * 60 * 1000),
   closedAt: null,
   returnedBy: null,
+  alertKm: 5,
 };
 
 const changePost = (id: string, changes: Partial<Post>) =>
@@ -144,6 +145,7 @@ export const fakePostsModule = {
       createdAt: new Date(),
       closedAt: null,
       returnedBy: null,
+      alertKm: 5,
     };
     if (secretSign) secretSigns = { ...secretSigns, [post.id]: secretSign };
     fakeData.set({ posts: { data: [...(data.posts.data ?? []), post], failed: false } });
@@ -155,6 +157,9 @@ export const fakePostsModule = {
   }),
   closePost: jest.fn(async (id: string, returnedBy: Return | null) => {
     changePost(id, { status: 'en-casa', closedAt: new Date(), returnedBy });
+  }),
+  changeReach: jest.fn(async (id: string, alertKm: number) => {
+    changePost(id, { alertKm });
   }),
   deletePost: jest.fn(async ({ id }: Pick<Post, 'id'>) => {
     const others = (data.posts.data ?? []).filter((post) => post.id !== id);

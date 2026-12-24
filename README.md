@@ -2,15 +2,15 @@
 
 App para reportar y encontrar mascotas perdidas en Bucaramanga y su área metropolitana. Está hecha con React Native, Expo y Firebase, primero para Android.
 
-Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto, el reporte de una mascota perdida, “Mis publicaciones”, el panel de inicio, el mapa en vivo con filtros y su lista, los avisos de quien encuentra una mascota, las pistas de quien la vio, el panel de búsqueda, las mascotas encontradas sin reporte, los reclamos de su familia, compartir una publicación con su página web y su cartel, y la navegación de las 4 pestañas. Las demás pantallas dicen qué irá en ellas.
+Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto, el reporte de una mascota perdida, “Mis publicaciones”, el panel de inicio, el mapa en vivo con filtros y su lista, los avisos de quien encuentra una mascota, las pistas de quien la vio, el panel de búsqueda, las mascotas encontradas sin reporte, los reclamos de su familia, compartir una publicación con su página web y su cartel, las notificaciones por zona, y la navegación de las 4 pestañas. Las demás pantallas dicen qué irá en ellas.
 
 ## Qué necesitas
 
 - [Node.js 24](https://nodejs.org/) (24.12 o más nuevo)
 - [Java 25](https://adoptium.net/) para los emuladores de Firebase
-- [Expo Go](https://expo.dev/go) en tu teléfono Android, compatible con el SDK 58
+- La app de prueba instalada en tu teléfono Android (ver [Notificaciones](#notificaciones-y-app-instalada)) o [Expo Go](https://expo.dev/go), compatible con el SDK 58, que sirve para todo menos las notificaciones
 
-No necesitas una cuenta de Firebase ni una tarjeta.
+Con Expo Go no necesitas ninguna cuenta. Las notificaciones piden una de Expo y un proyecto gratis de Firebase, los dos sin tarjeta.
 
 ## Abrir la app
 
@@ -29,7 +29,7 @@ En la segunda, abre la app:
 npm start
 ```
 
-Escanea el código QR con Expo Go. El teléfono y el computador deben estar en la misma red wifi. Si Windows pregunta si Node.js o Java pueden usar la red, permite las redes privadas.
+Escanea el código QR con la cámara para abrirla en la app instalada. Para usar Expo Go, corre `npm run start:go`. El teléfono y el computador deben estar en la misma red wifi. Si Windows pregunta si Node.js o Java pueden usar la red, permite las redes privadas.
 
 Los emuladores aceptan conexiones de tu red para que el teléfono pueda usarlos. Préndelos solo en redes de confianza.
 
@@ -50,7 +50,7 @@ En Expo Go, el permiso de la cámara es de Expo Go: para volver a activarlo, abr
 
 ## Publicaciones
 
-El mapa usa Google Maps. Expo Go ya trae la clave; la app instalada necesitará una propia. En el navegador solo se ve una cuadrícula que se arrastra, porque ese mapa no existe para la web.
+El mapa usa Google Maps. Expo Go ya trae la clave; la app instalada usa la de `claves/google-maps.txt` y, sin ella, muestra el mapa vacío. En el navegador solo se ve una cuadrícula que se arrastra, porque ese mapa no existe para la web.
 
 Cada persona puede publicar 2 reportes al día, y el día cambia a la medianoche de Colombia. El límite lo aplican las reglas de Firestore con `users/{uid}/limits/posts`, que guarda la hora de las dos últimas publicaciones. Para probarlo otra vez el mismo día, corre `npm run demo:cupo`.
 
@@ -71,7 +71,7 @@ El mapa muestra en vivo los reportes activos de todas las cuentas. Con una sola 
 
 El centro es tu último reporte o, si no tienes, el centro de Bucaramanga. Para usar otro punto, escríbelo: `npm run demo "7.0622, -73.0864"`.
 
-La ubicación se lee solo con la app abierta en Inicio, Mapa o la lista, y no se guarda en Firebase.
+La ubicación se lee solo con la app abierta en Inicio, Mapa o la lista, y no se guarda en Firebase, salvo que la persona la elija como zona de sus avisos.
 
 ## Buscar un lugar
 
@@ -128,7 +128,7 @@ Cada publicación activa tiene una página web que abre sin cuenta, en `/p/{id}`
 
 La arma una función del servidor, en `functions`, y sale por Firebase Hosting. Las reglas de Firestore y Storage siguen cerradas para quien no tiene cuenta. A la zona se le quita el número de la casa: "Calle 105 # 23-45, Provenza" queda en "Calle 105, Provenza".
 
-Con los emuladores prendidos, la página sale del computador por el puerto 5000: el enlace y el código QR solo abren en la misma red wifi. El botón "Abrir en la app" abre Expo Go. Para probar la app publicada hará falta la dirección de Google Play en `functions/.env`.
+Con los emuladores prendidos, la página sale del computador por el puerto 5000: el enlace y el código QR solo abren en la misma red wifi. El botón "Abrir en la app" abre la app instalada. Para probar la app publicada hará falta la dirección de Google Play en `functions/.env`.
 
 | Comando               | Qué hace                                                                                                 |
 | --------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -136,15 +136,48 @@ Con los emuladores prendidos, la página sale del computador por el puerto 5000:
 
 "Enviar por WhatsApp", en el cartel, abre la lista de apps del teléfono, porque Android no deja mandarle una imagen a una sola app desde Expo Go. "Guardar PDF para imprimir" abre la pantalla de impresión, donde se elige "Guardar como PDF" o una impresora.
 
+## Notificaciones y app instalada
+
+Una función del servidor avisa cuando se pierde una mascota en la zona que la persona eligió, y cuando alguien le escribe, responde o deja una pista. Los avisos de cercanía no suenan de 10 p. m. a 6 a. m.; los de la propia mascota suenan siempre. Los textos están en `functions/messages.js` y no llevan teléfonos, notas ni direcciones con número.
+
+Expo Go no recibe notificaciones en Android, así que hace falta instalar una app de prueba. Primero guarda en la carpeta `claves`, que no se sube a GitHub:
+
+| Archivo                | De dónde sale                                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| `google-services.json` | Consola de Firebase, al agregar una app Android con el paquete `co.pawfinders.app`                      |
+| `notificaciones.json`  | Consola de Firebase, Configuración del proyecto, Cuentas de servicio, "Generar nueva clave privada"     |
+| `google-maps.txt`      | Opcional: una clave de Google Maps. Sin ella todo funciona, pero el mapa de la app instalada sale vacío |
+
+`notificaciones.json` permite enviar notificaciones a nombre del proyecto: no la compartas. Se queda en el computador, y los emuladores la usan para enviar notificaciones de verdad. Sin ella, cada notificación solo se escribe en la terminal.
+
+| Comando               | Qué hace                                                                |
+| --------------------- | ----------------------------------------------------------------------- |
+| `npm run app:revisar` | Dice si los archivos de `claves` están bien, sin mostrar su contenido   |
+| `npm run app:crear`   | Crea la app en los servidores de Expo y da un código QR para instalarla |
+
+La app se crea una sola vez: los cambios de código le llegan por `npm start`. Solo hay que crearla de nuevo si cambian `app.json`, las claves o una librería con código nativo.
+
+Con los avisos activados y una zona elegida en la app, estos comandos hacen de otra persona:
+
+| Comando                    | Qué hace                                                         |
+| -------------------------- | ---------------------------------------------------------------- |
+| `npm run demo:cerca`       | Una mascota se pierde dentro de tu zona, de día: suena           |
+| `npm run demo:cerca-noche` | Lo mismo de noche: llega sin sonido si tienes activo el silencio |
+| `npm run demo:lejos`       | Una mascota se pierde fuera de tu zona: no llega nada            |
+
+`demo:aviso`, `demo:pista`, `demo:responde`, `demo:reclamo` y `demo:acepta` también envían su notificación.
+
+La zona va en `alertSettings/{uid}`, redondeada a unos 100 metros, y su autorización en `users/{uid}/zoneConsents`, que nadie puede borrar. Al dejar de avisar, la zona se borra.
+
 ## Pruebas
 
-| Comando                | Qué revisa                                           |
-| ---------------------- | ---------------------------------------------------- |
-| `npm test`             | Componentes, navegación y funciones                  |
-| `npm run test:rules`   | Reglas de seguridad y página pública (necesita Java) |
-| `npm run typecheck`    | Tipos de TypeScript                                  |
-| `npm run lint`         | Errores comunes en el código                         |
-| `npm run format:check` | Formato; `npm run format` lo corrige                 |
+| Comando                | Qué revisa                                                      |
+| ---------------------- | --------------------------------------------------------------- |
+| `npm test`             | Componentes, navegación y funciones                             |
+| `npm run test:rules`   | Reglas de seguridad, funciones y página pública (necesita Java) |
+| `npm run typecheck`    | Tipos de TypeScript                                             |
+| `npm run lint`         | Errores comunes en el código                                    |
+| `npm run format:check` | Formato; `npm run format` lo corrige                            |
 
 GitHub las corre todas en cada pull request.
 
@@ -163,13 +196,16 @@ GitHub las corre todas en cada pull request.
 - `src/lib/sightings.ts`: pistas. `src/lib/sighting-list.tsx` es su conexión en vivo y `src/lib/trail.ts` las ordena en el recorrido.
 - `src/lib/claims.ts`: reclamos de mascotas encontradas. `src/lib/claim-list.tsx` es su conexión en vivo.
 - `src/lib/phone-share.ts`: autorización para compartir un teléfono, en avisos y reclamos.
-- `functions`: página pública. `public-post.js` arma los textos que salen de la app, y también lo usan el cartel y los mensajes.
+- `src/lib/alert-settings.ts`: zona, distancia, especies y silencio de cada persona. `src/lib/near-alerts.ts` son sus avisos de cercanía.
+- `src/lib/push.ts` y `src/lib/use-push.ts`: permiso, registro del teléfono y qué pantalla abre cada notificación.
+- `plugins/claves.js` y `scripts/app.mjs`: claves y creación de la app instalada.
+- `functions`: página pública y notificaciones. `alerts.js` decide a quién avisar, `messages.js` escribe los textos, `push.js` los envía y `zone.js` calcula distancias y horario. `public-post.js` arma los textos que salen de la app, y también lo usan el cartel y los mensajes.
 - `web`: archivos fijos del sitio, como las letras.
 - `src/lib/share.ts`: compartir por WhatsApp, otras apps o enlace.
 - `src/lib/print-poster.ts` y `src/lib/poster-html.ts`: cartel para imprimir. `src/components/poster.tsx` es el que se envía como imagen.
 - `src/lib/first-steps.ts`: primeros pasos de cada reporte.
-- `src/lib/nearby.ts`: distancias, filtros, búsqueda y grupos de marcadores.
-- `src/lib/user-position.ts`: ubicación de la persona, solo en las pantallas que la usan.
+- `src/lib/nearby.ts`: filtros, búsqueda y grupos de marcadores.
+- `src/lib/user-position.ts`: ubicación de la persona, solo con la app abierta.
 - `src/lib/post-draft.ts`: reporte sin publicar, guardado en el teléfono.
 - `src/lib/outbox.ts`: reportes por enviar. `src/lib/network.ts` avisa cuando vuelve la red.
 - `src/lib/location.ts`: ubicación y nombre del barrio.

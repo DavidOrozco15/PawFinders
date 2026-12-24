@@ -1,0 +1,100 @@
+import {
+  describeClaimChange,
+  describeNearby,
+  describeNotice,
+  describeNoticeChange,
+} from '../../../functions/messages.js';
+import { getCell, getCellsAround, getDistance, isNight } from '../../../functions/zone.js';
+
+const notice = {
+  postId: 'toby',
+  petName: 'Toby',
+  ownerId: 'julian',
+  finderId: 'ana',
+  finderName: 'Ana',
+  place: 'Calle 48 # 23-45',
+  note: 'La tengo en la portería',
+  finderContact: null,
+  ownerName: '',
+  ownerContact: null,
+  thankedAt: null,
+};
+const contact = { phone: '3005550178' };
+
+describe('NOT-02: textos de las notificaciones', () => {
+  it('le cuenta al dueño quién la tiene, sin la nota ni el lugar', () => {
+    const message = describeNotice(notice);
+    expect(message.title).toBe('Ana tiene a Toby');
+    expect(message.path).toBe('/publicacion/toby/avisos');
+    expect(JSON.stringify(message)).not.toMatch(/Calle|portería/);
+  });
+
+  it('le cuenta a quien avisó que el dueño compartió su número, sin el número', () => {
+    const after = { ...notice, ownerName: 'Julián', ownerContact: contact };
+    const [change, ...others] = describeNoticeChange('toby_ana', notice, after);
+    expect(others).toHaveLength(0);
+    expect(change.to).toBe('ana');
+    expect(change.message.title).toBe('Julián compartió su número');
+    expect(change.message.path).toBe('/aviso/toby_ana');
+    expect(JSON.stringify(change)).not.toContain(contact.phone);
+  });
+
+  it('abrir el aviso o dejar de compartir el número no avisa nada', () => {
+    const shared = { ...notice, ownerName: 'Julián', ownerContact: contact };
+    expect(describeNoticeChange('a', notice, { ...notice, openedAt: 1 })).toEqual([]);
+    expect(describeNoticeChange('a', shared, notice)).toEqual([]);
+  });
+
+  it('aceptar un reclamo y compartir el número a la vez es una sola notificación', () => {
+    const before = { answer: null, keeperContact: null };
+    const accepted = { answer: 'aceptado', keeperContact: null };
+    const shared = { answer: 'aceptado', keeperName: 'Julián', keeperContact: contact };
+    expect(describeClaimChange('a', before, shared)?.title).toBe('Julián compartió su número');
+    expect(describeClaimChange('a', before, accepted)?.title).toBe('Tu seña coincide');
+    expect(describeClaimChange('a', accepted, { ...accepted, keeperSeenAt: 1 })).toBeNull();
+  });
+
+  it('la de cercanía dice la zona sin el número de la casa', () => {
+    const post = {
+      name: 'Misu',
+      species: 'gato',
+      sex: 'hembra',
+      breed: 'Criolla',
+      color: 'Gris',
+      place: 'Calle 105 # 23-45, Provenza',
+      location: { latitude: 7.09, longitude: -73.11 },
+    };
+    expect(describeNearby('misu', post, 912)).toEqual({
+      title: 'Misu se perdió cerca de ti',
+      message: 'Gata criolla, gris. A unos 900 m, por Calle 105, Provenza.',
+      path: '/publicacion/misu',
+      channel: 'cerca',
+    });
+  });
+});
+
+describe('zonas y horario', () => {
+  it('es de noche de 10 p. m. a 6 a. m. en Colombia', () => {
+    const at = (time: string) => isNight(new Date(`2026-12-24T${time}:00-05:00`));
+    expect([at('21:59'), at('22:00'), at('00:30'), at('05:59'), at('06:00')]).toEqual([
+      false,
+      true,
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  it('las celdas vecinas cubren 10 km en cualquier dirección', () => {
+    const zone = { latitude: 7.1001, longitude: -73.1001 };
+    for (let angle = 0; angle < 360; angle += 15) {
+      const radians = (angle * Math.PI) / 180;
+      const post = {
+        latitude: zone.latitude + 0.0895 * Math.sin(radians),
+        longitude: zone.longitude + 0.0895 * Math.cos(radians),
+      };
+      expect(getDistance(zone, post)).toBeGreaterThan(9_800);
+      expect(getCellsAround(post)).toContain(getCell(zone));
+    }
+  });
+});

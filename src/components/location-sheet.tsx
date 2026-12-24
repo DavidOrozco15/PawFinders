@@ -37,6 +37,13 @@ const texts = {
       'No hace falta para enviar la pista: mueve el mapa con el dedo hasta el lugar. Si prefieres usar tu ubicación, actívala en los ajustes del teléfono y vuelve aquí.',
     skip: 'Marcar el lugar a mano',
   },
+  zona: {
+    title: 'Entérate de las que se pierden cerca',
+    text: 'Usamos tu ubicación para saber cuáles se pierden cerca de donde estés. Solo la leemos con la app abierta.',
+    denied:
+      'También puedes elegir una zona fija en el mapa. Si prefieres usar tu ubicación, actívala en los ajustes del teléfono y vuelve aquí.',
+    skip: 'Elegir una zona fija',
+  },
   cerca: {
     title: 'Mira qué mascotas se perdieron cerca',
     text: 'Usamos tu ubicación para centrar el mapa y medir distancias. Solo la leemos con la app abierta y los demás usuarios no la ven.',

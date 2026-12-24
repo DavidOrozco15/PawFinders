@@ -1,7 +1,7 @@
 // Pone en los emuladores reportes, avisos, pistas y reclamos de personas inventadas, para probar con una sola
 // cuenta. Uso: npm run demo, y demo:nuevo, demo:en-casa, demo:aviso, demo:responde, demo:mira,
 // demo:pista, demo:ve-pista, demo:reclamo, demo:acepta, demo:rechaza, demo:secreto, demo:cupo,
-// demo:enlace o demo:borrar
+// demo:enlace, demo:cerca, demo:cerca-noche, demo:lejos o demo:borrar
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -149,7 +149,8 @@ const savePhoto = (photoPath, photo) =>
     },
   );
 
-async function savePost(id, item, center) {
+/** `extra` son campos que se agregan o reemplazan. */
+async function savePost(id, item, center, extra = {}) {
   const [petName, species, breed, color, sex, photo] = pets[item.pet];
   const [latitude, longitude] = item.base ?? center;
   const now = Date.now();
@@ -174,6 +175,7 @@ async function savePost(id, item, center) {
       description: text('Reporte de prueba: esta mascota no existe.'),
       behavior: item.behavior ? text(item.behavior) : { nullValue: null },
       createdAt: time(now - Math.floor(item.hours) * HOUR),
+      ...extra,
     },
   });
   if (item.status !== 'encontrada') return;
@@ -325,12 +327,51 @@ async function answerLastClaim(answer) {
   return claim;
 }
 
+/**
+ * Se pierde una mascota a esos metros al norte de la zona que elegiste para tus avisos. `hour` es la
+ * hora de Colombia con la que queda publicada: decide si el aviso suena.
+ */
+async function loseNearZone(north, hour) {
+  const [zone] = (await readDocuments('alertSettings')).filter(
+    ({ document }) => document.fields.cell.stringValue,
+  );
+  if (!zone) {
+    throw new Error('Primero elige tu zona en la app: Avisos, Ajustar avisos, Elegir la zona.');
+  }
+  const { latitude, longitude } = zone.document.fields.location.geoPointValue;
+  const createdAt = new Date();
+  createdAt.setUTCHours(hour + 5, 0, 0, 0);
+  if (createdAt > new Date()) createdAt.setUTCDate(createdAt.getUTCDate() - 1);
+  const pet = { pet: 'misu', name: 'Pelusa', base: null, north, east: 0, hours: 1 };
+  await savePost(`prueba-zona-${Date.now()}`, pet, [latitude, longitude], {
+    createdAt: time(createdAt),
+    lostAt: time(createdAt.getTime() - HOUR),
+  });
+}
+
 const commands = {
+  async cerca() {
+    await loseNearZone(800, 12);
+    console.log('Listo: Pelusa, una gata, se perdió a 800 m de tu zona. Debe sonar.');
+  },
+  async 'cerca-noche'() {
+    await loseNearZone(800, 2);
+    console.log(
+      'Listo: Pelusa se perdió a 800 m de tu zona, a las 2 a. m. Con el silencio prendido no debe sonar.',
+    );
+  },
+  async lejos() {
+    await loseNearZone(12_000, 12);
+    console.log('Listo: Pelusa se perdió a 12 km de tu zona. No debe llegar ningún aviso.');
+  },
   async poner(saved, args) {
     const { center, source } = getCenter(saved, args);
     await removeDemo(saved);
     for (const [index, item] of posts.entries()) {
-      await savePost(`prueba-${String(index + 1).padStart(2, '0')}`, item, center);
+      // Radio 0: son muchos a la vez y no deben llenar el teléfono de notificaciones.
+      await savePost(`prueba-${String(index + 1).padStart(2, '0')}`, item, center, {
+        alertKm: { integerValue: '0' },
+      });
     }
     console.log(`Listo: ${posts.length} reportes de prueba. Centro: ${source}.`);
   },

@@ -10,6 +10,7 @@
     "backgroundColor": "#F1EDE2",
     "platforms": ["android", "ios", "web"],
     "android": {
+      "package": "co.pawfinders.app",
       "adaptiveIcon": {
         "backgroundColor": "#19887F",
         "foregroundImage": "./assets/images/icon-foreground.png",
@@ -39,6 +40,15 @@
           "microphonePermission": false
         }
       ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notificacion.png",
+          "color": "#0E6B64",
+          "defaultChannel": "mascota"
+        }
+      ],
+      "./plugins/claves",
       [
         "expo-location",
         {

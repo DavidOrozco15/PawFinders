@@ -45,6 +45,10 @@ service cloud.firestore {
         && share.withdrawnAt == null;
     }
 
+    function isKm(value) {
+      return value is int && value >= 1 && value <= 10;
+    }
+
     // PER-01: datos del perfil. El teléfono no va aquí.
     match /users/{uid} {
       allow read: if isOwner(uid);
@@ -110,7 +114,9 @@ service cloud.firestore {
       // SEG-05: solo su dueño lo cambia o lo borra. Cerrado, ya no se edita ni se reabre.
       allow update: if isOwner(resource.data.ownerId)
         && resource.data.status in ['perdida', 'encontrada']
-        && (isEdit(request.resource.data) || isClosing(request.resource.data));
+        && (isEdit(request.resource.data)
+          || isClosing(request.resource.data)
+          || isReach(request.resource.data));
       allow delete: if isOwner(resource.data.ownerId);
 
       // Lo que la persona escribe al publicar y puede corregir después.
@@ -163,6 +169,13 @@ service cloud.firestore {
           ])
           && isContent(data, resource.data.ownerId)
           && data.updatedAt == request.time;
+      }
+
+      // BUS-04: hasta cuántos kilómetros se avisa. Sin este dato son 5.
+      function isReach(data) {
+        return changesOnly(data, ['alertKm'])
+          && resource.data.status == 'perdida'
+          && isKm(data.alertKm);
       }
 
       // PUB-07: la mascota ya está en casa. `returnedBy` es cómo volvió, si la persona lo dijo, o
@@ -525,6 +538,83 @@ service cloud.firestore {
           && data.acceptedAt == request.time
           && data.withdrawnAt == null;
       }
+    }
+
+    // NOT-01 y NOT-03: qué avisos quiere cada persona y en qué zona. Solo ella los ve.
+    match /alertSettings/{uid} {
+      allow get: if isOwner(uid);
+      allow create, update: if isOwner(uid) && isSettings(request.resource.data);
+
+      function isSettings(data) {
+        return data.keys().hasOnly([
+            'source', 'location', 'cell', 'place', 'zoneConsentId', 'km', 'species', 'sightings',
+            'reunions', 'quiet', 'updatedAt'
+          ])
+          && isKm(data.km)
+          && data.species is list
+          && data.species.size() > 0
+          && data.species.toSet().hasOnly(['perro', 'gato', 'otra'])
+          && data.sightings is bool
+          && data.reunions is bool
+          && data.quiet is bool
+          && data.updatedAt == request.time
+          && (data.source == null ? hasNoZone(data) : hasZone(data));
+      }
+
+      // PRI-02: sin zona no queda guardada ninguna ubicación.
+      function hasNoZone(data) {
+        return data.location == null
+          && data.cell == null
+          && data.place == ''
+          && data.zoneConsentId == null;
+      }
+
+      function hasZone(data) {
+        return data.source in ['ubicacion', 'zona']
+          && data.location is latlng
+          && data.cell is string
+          && data.cell.matches('-?[0-9]{1,4}_-?[0-9]{1,4}')
+          && data.place is string
+          && data.place.size() <= 100
+          && data.zoneConsentId is string
+          && getAfter(
+            /databases/$(database)/documents/users/$(uid)/zoneConsents/$(data.zoneConsentId)
+          ).data.withdrawnAt == null;
+      }
+    }
+
+    // PRI-02: prueba de cada autorización para guardar una zona y de cuándo se retiró.
+    match /users/{uid}/zoneConsents/{consentId} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['version', 'text', 'acceptedAt', 'withdrawnAt'])
+        && request.resource.data.version is int
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.acceptedAt == request.time
+        && request.resource.data.withdrawnAt == null;
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['withdrawnAt'])
+        && resource.data.withdrawnAt == null
+        && request.resource.data.withdrawnAt == request.time;
+    }
+
+    // NOT-01: mascotas que se perdieron en la zona de la persona. Las guarda el servidor.
+    match /users/{uid}/nearby/{postId} {
+      allow read, delete: if isOwner(uid);
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['openedAt'])
+        && request.resource.data.openedAt == request.time;
+    }
+
+    // Teléfonos que reciben notificaciones. El id es la dirección secreta que Google le da a cada
+    // instalación: si otra cuenta entra en el mismo teléfono, pasa a ser suya.
+    match /devices/{token} {
+      allow create, update: if isOwner(request.resource.data.uid)
+        && request.resource.data.keys().hasOnly(['uid', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if resource == null || isOwner(resource.data.uid);
     }
 
     // PRI-02: prueba de cada permiso. Solo su dueño la crea y la lee; nadie la cambia ni la borra.
