@@ -1,6 +1,6 @@
 import { Redirect, useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { AccountScreen, Hero } from '@/components/account-screen';
 import { Button } from '@/components/button';
@@ -8,9 +8,11 @@ import { FieldError } from '@/components/field-error';
 import { LoadState } from '@/components/load-state';
 import { Intro } from '@/components/note';
 import { Photo } from '@/components/photo';
+import { Press } from '@/components/press';
 import { Tip } from '@/components/tip';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { useActivePosts } from '@/lib/active-posts';
+import { enterInOrder } from '@/lib/motion';
 import {
   describeDistance,
   describeKind,
@@ -99,10 +101,8 @@ function SimilarCard({ post, order }: { post: NearbyPost; order: number }) {
     .filter(Boolean)
     .join(', ');
   return (
-    <Animated.View
-      entering={FadeInDown.duration(340).delay(Math.min(order, 6) * 45)}
-      style={styles.card}>
-      <Pressable
+    <Animated.View entering={enterInOrder(order)} style={styles.card}>
+      <Press
         accessibilityRole="button"
         accessibilityLabel={`Ver el reporte de ${post.name || 'una mascota sin nombre'}`}
         onPress={() => router.push({ pathname: '/publicacion/[id]', params: { id: post.id } })}
@@ -117,7 +117,7 @@ function SimilarCard({ post, order }: { post: NearbyPost; order: number }) {
         <Text style={styles.name}>{name}</Text>
         <Text style={styles.detail}>{capitalize(detail)}</Text>
         <Text style={styles.detail}>Se perdió {describeElapsed(post.lostAt)}</Text>
-      </Pressable>
+      </Press>
     </Animated.View>
   );
 }

@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { Link, type Href } from 'expo-router';
-import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
+import { Press } from '@/components/press';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 
 type TileProps = {
@@ -30,7 +31,7 @@ export function Tile({
 }: TileProps) {
   return (
     <Link href={href} asChild>
-      <Pressable
+      <Press
         accessibilityRole="link"
         style={StyleSheet.flatten([styles.tile, { backgroundColor: color }, style])}>
         {media ?? (
@@ -42,7 +43,7 @@ export function Tile({
           <Text style={styles.label}>{label}</Text>
           {detail ? <Text style={styles.detail}>{detail}</Text> : null}
         </View>
-      </Pressable>
+      </Press>
     </Link>
   );
 }

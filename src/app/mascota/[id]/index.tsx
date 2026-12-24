@@ -1,14 +1,16 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { AccountScreen } from '@/components/account-screen';
 import { Button } from '@/components/button';
 import { Icon, type IconName } from '@/components/icon';
 import { PetMissing } from '@/components/pet-missing';
 import { Photo } from '@/components/photo';
+import { Press } from '@/components/press';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { enterInOrder } from '@/lib/motion';
 import { describeAge, describeHealth, describePet, getPhotoLabel } from '@/lib/pet-text';
 import { usePendingPosts } from '@/lib/outbox';
 import { usePets } from '@/lib/pets';
@@ -95,7 +97,7 @@ export default function FichaScreen() {
             <Text style={styles.detail}>{describeHealth(pet) || 'Sin registrar'}</Text>
           </Block>
         </View>
-        <Pressable
+        <Press
           accessibilityRole="button"
           accessibilityLabel={secretVisible ? 'Ocultar seña secreta' : 'Ver seña secreta'}
           disabled={!pet.secretSign}
@@ -112,7 +114,7 @@ export default function FichaScreen() {
                   : 'Solo tú la ves. Toca para mostrarla.'}
             </Text>
           </View>
-        </Pressable>
+        </Press>
       </View>
     </AccountScreen>
   );
@@ -122,9 +124,7 @@ type BlockProps = { order: number; style?: ViewStyle; children: ReactNode };
 
 function Block({ order, style, children }: BlockProps) {
   return (
-    <Animated.View
-      entering={FadeInDown.duration(340).delay(order * 45)}
-      style={[styles.block, style]}>
+    <Animated.View entering={enterInOrder(order)} style={[styles.block, style]}>
       {children}
     </Animated.View>
   );

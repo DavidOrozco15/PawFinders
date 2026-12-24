@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
@@ -19,10 +19,12 @@ import {
 } from '@/components/map-messages';
 import { Photo } from '@/components/photo';
 import { PostsMap } from '@/components/posts-map';
+import { Press } from '@/components/press';
 import { StatusBadge } from '@/components/status-badge';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { BUCARAMANGA, type Position } from '@/lib/location';
 import { setMapFilters } from '@/lib/map-filters';
+import { enterFromBottom, enterFromTop, leaveToBottom, leaveToTop } from '@/lib/motion';
 import {
   areTogether,
   defaultFilters,
@@ -276,7 +278,7 @@ type FilterButtonProps = { icon?: boolean; label: string; active: boolean; onPre
 function FilterButton({ icon = false, label, active, onPress }: FilterButtonProps) {
   const color = active ? colors.blanco : colors.tinta;
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={`Filtros: ${label}`}
       onPress={onPress}
@@ -285,7 +287,7 @@ function FilterButton({ icon = false, label, active, onPress }: FilterButtonProp
       <Text numberOfLines={1} style={[styles.filterText, { color }]}>
         {label}
       </Text>
-    </Pressable>
+    </Press>
   );
 }
 
@@ -317,13 +319,13 @@ function NewPostNotice({ posts, onOpen }: { posts: NearbyPost[]; onOpen: () => v
   const [{ distance }] = posts;
   const place = distance === null ? '' : ` a ${describeDistance(distance)}`;
   return (
-    <Animated.View entering={FadeInUp.duration(300)} accessibilityLiveRegion="polite">
-      <Pressable accessibilityRole="button" onPress={onOpen} style={styles.news}>
+    <Animated.View entering={enterFromTop} exiting={leaveToTop} accessibilityLiveRegion="polite">
+      <Press accessibilityRole="button" onPress={onOpen} style={styles.news}>
         <Text style={styles.newsText}>
           {posts.length === 1 ? `Nuevo reporte${place}` : `${posts.length} reportes nuevos`}
         </Text>
         <Text style={[styles.newsText, styles.newsAction]}>Ver</Text>
-      </Pressable>
+      </Press>
     </Animated.View>
   );
 }
@@ -355,7 +357,7 @@ function PostCard({ post, own, onClose }: { post: NearbyPost; own: boolean; onCl
   const now = useNow();
   const distance = post.distance === null ? '' : ` A ${describeDistance(post.distance)} de ti.`;
   return (
-    <Animated.View entering={FadeInDown.duration(280)} style={styles.card}>
+    <Animated.View entering={enterFromBottom} exiting={leaveToBottom} style={styles.card}>
       <View style={styles.cardRow}>
         <Photo
           path={post.photoPath}

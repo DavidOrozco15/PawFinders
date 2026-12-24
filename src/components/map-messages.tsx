@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 
 import { Hero } from '@/components/account-screen';
 import { Button } from '@/components/button';
 import { Icon, type IconName } from '@/components/icon';
 import { IconButton } from '@/components/icon-button';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { enterFromBottom, enterFromTop, leaveToBottom, leaveToTop } from '@/lib/motion';
 import {
   defaultFilters,
   describeDistance,
@@ -27,7 +28,8 @@ export function Notice({ icon, dark = false, onClose, children }: NoticeProps) {
   const color = dark ? colors.blanco : colors.tinta;
   return (
     <Animated.View
-      entering={FadeInUp.duration(300)}
+      entering={enterFromTop}
+      exiting={leaveToTop}
       accessibilityLiveRegion="polite"
       style={[styles.notice, dark && styles.noticeDark]}>
       <Icon name={icon} size={22} color={color} />
@@ -66,7 +68,8 @@ export function MessageCard({
 }) {
   return (
     <Animated.View
-      entering={FadeInDown.duration(300)}
+      entering={enterFromBottom}
+      exiting={leaveToBottom}
       accessibilityLiveRegion="polite"
       style={styles.card}>
       <Text accessibilityRole="header" style={styles.title}>

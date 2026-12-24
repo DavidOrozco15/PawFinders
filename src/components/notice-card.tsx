@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 
 import { Strong } from '@/components/account-screen';
 import { Button } from '@/components/button';
@@ -13,6 +13,7 @@ import { SharePhoneSheet } from '@/components/share-phone-sheet';
 import { Tip } from '@/components/tip';
 import { colors, fonts, spacing } from '@/constants/theme';
 import { callPhone } from '@/lib/call';
+import { enterInOrder } from '@/lib/motion';
 import { capitalize, getFinderName, getSharePermission } from '@/lib/notice-text';
 import { sharePhone, withdrawPhone, type Notice } from '@/lib/notices';
 import { describeElapsed } from '@/lib/time-text';
@@ -28,9 +29,7 @@ export function NoticeCard({ notice, order }: { notice: Notice; order: number })
   const { finderContact, ownerContact } = notice;
 
   return (
-    <Animated.View
-      entering={FadeInDown.duration(340).delay(Math.min(order, 6) * 45)}
-      style={styles.card}>
+    <Animated.View entering={enterInOrder(order)} style={styles.card}>
       <View style={styles.summary}>
         <Photo
           path={notice.photoPath}

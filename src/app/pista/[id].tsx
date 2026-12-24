@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 
 import { AccountScreen, Hero } from '@/components/account-screen';
 import { Button } from '@/components/button';
@@ -10,6 +10,7 @@ import { FieldError } from '@/components/field-error';
 import { LoadState } from '@/components/load-state';
 import { Logo } from '@/components/logo';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { enterFromBottom } from '@/lib/motion';
 import { capitalize, getPetName } from '@/lib/notice-text';
 import { matchSex } from '@/lib/pet-text';
 import { usePost } from '@/lib/posts';
@@ -83,7 +84,7 @@ function SentSighting({ sighting }: { sighting: Sighting }) {
           )}
         </>
       }>
-      <Animated.View entering={FadeInDown.duration(340)} style={styles.hero}>
+      <Animated.View entering={enterFromBottom} style={styles.hero}>
         <Logo height={150} color={colors.verdeProfundo} />
       </Animated.View>
       <View style={styles.text}>

@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { AccountScreen } from '@/components/account-screen';
 import { FieldError } from '@/components/field-error';
 import { Icon, type IconName } from '@/components/icon';
+import { Press } from '@/components/press';
 import { Row, RowGroup } from '@/components/row';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { callPhone, callShortNumber } from '@/lib/call';
@@ -20,7 +21,7 @@ export default function AyudaScreen() {
     <AccountScreen
       title="Ayuda y emergencias"
       back={{ onPress: () => (router.canGoBack() ? router.back() : router.replace('/perfil')) }}>
-      <Pressable
+      <Press
         accessibilityRole="button"
         accessibilityLabel={`Llamar al ${EMERGENCY}, Policía`}
         onPress={() => run(() => callShortNumber(EMERGENCY))}
@@ -30,7 +31,7 @@ export default function AyudaScreen() {
           <Text style={styles.detail}>Policía: maltrato o animal en peligro</Text>
         </View>
         <Icon name="telefono" size={34} />
-      </Pressable>
+      </Press>
       {error ? <FieldError>{error}</FieldError> : null}
 
       <RowGroup title="A quién llamar">
@@ -88,7 +89,7 @@ function Expandable({ icon, title, children }: ExpandableProps) {
   const [open, setOpen] = useState(false);
   return (
     <View style={styles.box}>
-      <Pressable
+      <Press
         accessibilityRole="button"
         accessibilityLabel={title}
         accessibilityState={{ expanded: open }}
@@ -100,7 +101,7 @@ function Expandable({ icon, title, children }: ExpandableProps) {
         <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
           <Icon name="flecha" size={20} />
         </View>
-      </Pressable>
+      </Press>
       {open ? <View style={styles.boxBody}>{children}</View> : null}
     </View>
   );

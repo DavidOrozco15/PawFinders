@@ -1,6 +1,7 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Press } from '@/components/press';
 import { colors, fonts, spacing } from '@/constants/theme';
 
 type PlaceRowProps = {
@@ -36,13 +37,13 @@ export function PlaceRow({
           </Text>
         ))}
       </View>
-      <Pressable
+      <Press
         accessibilityRole="button"
         accessibilityLabel={label}
         onPress={onPress}
         style={styles.change}>
         <Text style={styles.changeText}>{marked ? 'Cambiar' : 'Marcar'}</Text>
-      </Pressable>
+      </Press>
     </View>
   );
 }

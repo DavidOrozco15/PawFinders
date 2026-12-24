@@ -1,7 +1,7 @@
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { AccountScreen, Hero } from '@/components/account-screen';
 import { Button } from '@/components/button';
@@ -10,11 +10,13 @@ import { FieldError } from '@/components/field-error';
 import { Icon } from '@/components/icon';
 import { LoadState } from '@/components/load-state';
 import { Photo } from '@/components/photo';
+import { Press } from '@/components/press';
 import { ReportButton } from '@/components/report-button';
 import { SharePhoneSheet } from '@/components/share-phone-sheet';
 import { Tip } from '@/components/tip';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { callPhone } from '@/lib/call';
+import { enterFromBottom } from '@/lib/motion';
 import { useNotices } from '@/lib/notice-list';
 import {
   capitalize,
@@ -127,7 +129,7 @@ function SentNotice({ notice }: { notice: Notice }) {
       }>
       <View style={styles.tiles}>
         {ownerContact ? (
-          <Animated.View entering={FadeInDown.duration(340)} style={[styles.hero, styles.answer]}>
+          <Animated.View entering={enterFromBottom} style={[styles.hero, styles.answer]}>
             <Text style={styles.answerText}>{capitalize(owner)} compartió su número contigo</Text>
             <Text selectable style={styles.phone}>
               {formatPhone(ownerContact.phone)}
@@ -140,7 +142,7 @@ function SentNotice({ notice }: { notice: Notice }) {
             />
           </Animated.View>
         ) : (
-          <Animated.View entering={FadeInDown.duration(340)} style={styles.hero}>
+          <Animated.View entering={enterFromBottom} style={styles.hero}>
             <View style={styles.check}>
               <Icon name={closed ? 'corazon' : 'listo'} size={35} color={colors.verdeProfundo} />
             </View>
@@ -149,7 +151,7 @@ function SentNotice({ notice }: { notice: Notice }) {
             </Text>
           </Animated.View>
         )}
-        <Pressable
+        <Press
           accessibilityRole="button"
           accessibilityLabel={`Ver el reporte de ${pet}`}
           onPress={() =>
@@ -169,7 +171,7 @@ function SentNotice({ notice }: { notice: Notice }) {
             </Text>
           </View>
           <Icon name="flecha" size={20} />
-        </Pressable>
+        </Press>
       </View>
 
       {notice.thankedAt ? (
