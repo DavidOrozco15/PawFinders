@@ -2,7 +2,7 @@
 
 App para reportar y encontrar mascotas perdidas en Bucaramanga y su área metropolitana. Está hecha con React Native, Expo y Firebase, primero para Android.
 
-Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto, el reporte de una mascota perdida, “Mis publicaciones”, el panel de inicio, el mapa en vivo con filtros y su lista, los avisos de quien encuentra una mascota, las pistas de quien la vio, el panel de búsqueda, las mascotas encontradas sin reporte, los reclamos de su familia, compartir una publicación con su página web y su cartel, las notificaciones por zona, y la navegación de las 4 pestañas. Las demás pantallas dicen qué irá en ellas.
+Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto, el reporte de una mascota perdida, “Mis publicaciones”, el panel de inicio, el mapa en vivo con filtros y su lista, los avisos de quien encuentra una mascota, las pistas de quien la vio, el panel de búsqueda, las mascotas encontradas sin reporte, los reclamos de su familia, compartir una publicación con su página web y su cartel, las notificaciones por zona, reportar y bloquear, “Mis datos”, borrar la cuenta, la ayuda y los ajustes.
 
 ## Qué necesitas
 
@@ -54,7 +54,7 @@ El mapa usa Google Maps. Expo Go ya trae la clave; la app instalada usa la de `c
 
 Cada persona puede publicar 2 reportes al día, y el día cambia a la medianoche de Colombia. El límite lo aplican las reglas de Firestore con `users/{uid}/limits/posts`, que guarda la hora de las dos últimas publicaciones. Para probarlo otra vez el mismo día, corre `npm run demo:cupo`.
 
-Un reporte propio se edita, se elimina o se cierra desde "Mis publicaciones". Al cerrarlo pasa de `perdida` a `en-casa`, y ya no se edita ni se reabre. Eliminarlo no devuelve el cupo del día.
+Un reporte propio se edita, se elimina o se cierra desde "Mis publicaciones". Al cerrarlo pasa de `perdida` a `en-casa`, y ya no se edita ni se reabre. El servidor borra enseguida su lugar y sus detalles. Eliminarlo no devuelve el cupo del día.
 
 Sin internet, el reporte queda guardado en el teléfono y se envía solo cuando vuelve la red, con la app abierta. Para probarlo, activa el modo avión justo antes de tocar "Publicar ahora". No recargues la app mientras tanto: Expo Go la trae del computador por wifi.
 
@@ -171,6 +171,24 @@ Con los avisos activados y una zona elegida en la app, estos comandos hacen de o
 
 La zona va en `alertSettings/{uid}`, redondeada a unos 100 metros, y su autorización en `users/{uid}/zoneConsents`, que nadie puede borrar. Al dejar de avisar, la zona se borra.
 
+## Seguridad, privacidad y ayuda
+
+**Reportar y bloquear.** Se puede reportar una publicación, un aviso, una pista o un reclamo. El reporte queda en `reports`, que nadie puede leer desde la app: se ve en la consola de Firebase. **Falta definir quién los revisa.** El bloqueo queda en `users/{uid}/blocks`. Quien bloquea deja de ver las publicaciones, los avisos, las pistas, los reclamos y las notificaciones de esa persona, y le retira su teléfono. A la persona bloqueada no se le avisa.
+
+**Borrar la cuenta.** Se pide en Mis datos o, sin la app, en la página `/borrar-cuenta`. Con los emuladores está en http://localhost:5000/borrar-cuenta. Las dos piden la contraseña y llaman a la función `borrarCuenta`, que borra la cuenta, los datos, las publicaciones, las fotos y lo que la persona envió o recibió. En `deletedAccounts/{uid}` queda solo la prueba de los permisos, con una huella del correo. Los reportes de abuso también se conservan.
+
+**Casos cerrados.** A los 30 días, la función `limpiarCasosCerrados` borra los avisos, las pistas y los reclamos del caso, con sus teléfonos, lugares y fotos. Corre cada madrugada en Firebase. Los emuladores no tienen reloj: allí se prueba con `npm run demo:limpieza`.
+
+**Ayuda.** Los teléfonos están en `src/lib/help.ts`. Uno en `null` sale como "Teléfono por confirmar" y no se puede marcar. Hay que llamar a cada uno antes de escribirlo. En ese archivo también va el correo para consultas y reclamos.
+
+| Comando                 | Qué hace                                                                                 |
+| ----------------------- | ---------------------------------------------------------------------------------------- |
+| `npm run demo:reportes` | Muestra los reportes de abuso y los bloqueos, y si la persona reportada se puede enterar |
+| `npm run demo:limpieza` | Limpia tus casos cerrados como si ya hubieran pasado 30 días, y cuenta qué queda         |
+| `npm run demo:rastro`   | Después de borrar una cuenta, busca si quedó algún dato o foto suya                      |
+
+Antes del lanzamiento faltan el responsable de los datos, su correo, quién revisa los reportes, los teléfonos del directorio, cuánto tiempo se guardan las pruebas y los reportes, y la revisión de un abogado y de un veterinario.
+
 ## Pruebas
 
 | Comando                | Qué revisa                                                      |
@@ -201,8 +219,11 @@ GitHub las corre todas en cada pull request.
 - `src/lib/alert-settings.ts`: zona, distancia, especies y silencio de cada persona. `src/lib/near-alerts.ts` son sus avisos de cercanía.
 - `src/lib/push.ts` y `src/lib/use-push.ts`: permiso, registro del teléfono y qué pantalla abre cada notificación.
 - `plugins/claves.js` y `scripts/app.mjs`: claves y creación de la app instalada.
-- `functions`: página pública y notificaciones. `alerts.js` decide a quién avisar, `messages.js` escribe los textos, `push.js` los envía y `zone.js` calcula distancias y horario. `public-post.js` arma los textos que salen de la app, y también lo usan el cartel y los mensajes.
-- `web`: archivos fijos del sitio, como las letras.
+- `src/lib/reports.ts`: reportes de abuso. `src/lib/blocked-people.ts` guarda los bloqueos y `src/lib/blocks.tsx` los aplica a todas las listas.
+- `src/lib/account.ts`: borrar la cuenta desde la app. `src/lib/shared-phones.ts` junta con quién se comparte el teléfono.
+- `src/lib/help.ts`: directorio, preguntas frecuentes y correo de privacidad.
+- `functions`: página pública, notificaciones y borrado de datos. `account.js` borra una cuenta y `cleanup.js`, los casos cerrados. `alerts.js` decide a quién avisar, `messages.js` escribe los textos, `push.js` los envía y `zone.js` calcula distancias y horario. `public-post.js` arma los textos que salen de la app, y también lo usan el cartel y los mensajes.
+- `web`: archivos fijos del sitio, como las letras y la página para borrar la cuenta.
 - `src/lib/share.ts`: compartir por WhatsApp, otras apps o enlace.
 - `src/lib/print-poster.ts` y `src/lib/poster-html.ts`: cartel para imprimir. `src/components/poster.tsx` es el que se envía como imagen.
 - `src/lib/first-steps.ts`: primeros pasos de cada reporte.

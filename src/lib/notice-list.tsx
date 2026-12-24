@@ -1,5 +1,6 @@
 import { createContext, use, type PropsWithChildren } from 'react';
 
+import { useBlocks } from './blocks';
 import { useClaims } from './claim-list';
 import { isClaimAnswerUnread } from './claim-text';
 import { useNearAlerts } from './near-alert-list';
@@ -18,9 +19,10 @@ const watchSent = (uid: string, onChange: OnChange) => watchNotices('finderId', 
 
 /** Una sola conexión para las pestañas, los reportes y los avisos. */
 export function NoticesProvider({ uid, children }: PropsWithChildren<{ uid: string | null }>) {
-  return (
-    <NoticesContext value={useMailbox(uid, watchReceived, watchSent)}>{children}</NoticesContext>
-  );
+  const { hide } = useBlocks();
+  const { received, sent } = useMailbox(uid, watchReceived, watchSent);
+  const visible = { ...received, data: hide(received.data, ({ finderId }) => finderId) };
+  return <NoticesContext value={{ received: visible, sent }}>{children}</NoticesContext>;
 }
 
 export function useNotices() {

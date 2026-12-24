@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Borrar mi cuenta | PawFinders</title>
+    <link rel="stylesheet" href="/borrar-cuenta/estilo.css" />
+    <script type="module" src="/borrar-cuenta/borrar.js"></script>
+  </head>
+  <body>
+    <main>
+      <p class="marca">PawFinders</p>
+      <section id="pedir">
+        <h1>Borrar mi cuenta</h1>
+        <p>Usa el correo y la contraseña de tu cuenta de PawFinders. No necesitas tener la app.</p>
+        <div class="aviso">
+          <h2>Esto no se puede deshacer</h2>
+          <p>
+            <strong>Se borra:</strong> tu perfil, tus mascotas, tus publicaciones, tus fotos y los
+            avisos, pistas y reclamos que enviaste o recibiste.
+          </p>
+          <p>
+            <strong>Se guarda:</strong> solo la prueba de los permisos que diste, como pide la ley,
+            y los reportes de abuso. No llevan tu nombre, tu correo ni tu teléfono.
+          </p>
+        </div>
+        <form id="formulario">
+          <label for="correo">Correo electrónico</label>
+          <input id="correo" type="email" autocomplete="email" required />
+          <label for="clave">Contraseña</label>
+          <input id="clave" type="password" autocomplete="current-password" required />
+          <label class="casilla">
+            <input id="acepto" type="checkbox" required />
+            Entiendo que voy a perder mi cuenta y mis datos
+          </label>
+          <p id="mensaje" role="alert" hidden></p>
+          <button id="borrar" type="submit">Borrar mi cuenta</button>
+          <button id="olvide" type="button" class="texto">Olvidé mi contraseña</button>
+        </form>
+        <noscript><p>Para borrar la cuenta, activa JavaScript en tu navegador.</p></noscript>
+      </section>
+      <section id="listo" hidden>
+        <h1 tabindex="-1">Tu cuenta ya se borró</h1>
+        <p>También se borraron tus datos, tus publicaciones y tus fotos.</p>
+      </section>
+    </main>
+  </body>
+</html>

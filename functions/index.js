@@ -2,8 +2,12 @@ import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { logger } from 'firebase-functions';
+import { onDocumentUpdated } from 'firebase-functions/firestore';
 import { onRequest } from 'firebase-functions/https';
+import { onSchedule } from 'firebase-functions/scheduler';
 
+import { deleteAccount, readRequester } from './account.js';
+import { cleanClosedCases, clearClosedPost } from './cleanup.js';
 import { renderClosed, renderError, renderMissing, renderPost } from './page.js';
 
 initializeApp();
@@ -81,5 +85,57 @@ export const publicacion = onRequest(
       logger.error('No se pudo mostrar la publicación', { id, error });
       response.set('Cache-Control', 'no-store').status(500).send(renderError());
     }
+  },
+);
+
+/**
+ * PER-04: borra la cuenta que hace la petición, desde la app o desde la página `/borrar-cuenta`. Pide una
+ * sesión recién iniciada: así, un teléfono prestado o una sesión robada no bastan para borrarla.
+ */
+export const borrarCuenta = onRequest(
+  // Hosting espera 60 segundos. En los emuladores también la llama la app abierta en el navegador.
+  {
+    region: 'us-central1',
+    maxInstances: 5,
+    invoker: 'public',
+    timeoutSeconds: 60,
+    cors: isEmulator,
+  },
+  async (request, response) => {
+    response.set('Cache-Control', 'no-store');
+    if (request.method !== 'POST') {
+      response.status(405).json({ error: 'metodo' });
+      return;
+    }
+    const requester = await readRequester(request.headers.authorization);
+    if (!requester) {
+      response.status(401).json({ error: 'sesion' });
+      return;
+    }
+    try {
+      await deleteAccount(requester, request.body?.from === 'web' ? 'web' : 'app');
+      response.json({ deleted: true });
+    } catch (error) {
+      logger.error('No se pudo borrar una cuenta', { uid: requester.uid, message: error.message });
+      response.status(500).json({ error: 'servidor' });
+    }
+  },
+);
+
+/** PRI-03: apenas se cierra un caso, borra su lugar y sus detalles. */
+export const limpiarAlCerrar = onDocumentUpdated(
+  { region: 'us-central1', maxInstances: 5, document: 'posts/{postId}', retry: true },
+  async ({ data }) => {
+    const [before, after] = [data.before.data(), data.after.data()];
+    if (before.status === 'en-casa' || after.status !== 'en-casa') return;
+    await clearClosedPost(data.after.ref, after.closedAt);
+  },
+);
+
+/** PRI-03: cada madrugada borra los avisos, las pistas y los reclamos de los casos con 30 días. */
+export const limpiarCasosCerrados = onSchedule(
+  { schedule: '0 3 * * *', timeZone: 'America/Bogota', region: 'us-central1', maxInstances: 1 },
+  async () => {
+    logger.info('Casos cerrados sin teléfonos ni lugares', { cases: await cleanClosedCases() });
   },
 );

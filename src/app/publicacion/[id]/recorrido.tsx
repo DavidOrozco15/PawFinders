@@ -9,6 +9,7 @@ import { FieldError } from '@/components/field-error';
 import { IconButton } from '@/components/icon-button';
 import { LoadState } from '@/components/load-state';
 import { PostMissing } from '@/components/post-missing';
+import { ReportButton } from '@/components/report-button';
 import { TrailDot } from '@/components/trail-dot';
 import { TrailMap } from '@/components/trail-map';
 import { colors, fonts, spacing } from '@/constants/theme';
@@ -189,11 +190,22 @@ function Row({ point, sex, now, last, isNew, selected, onPress }: RowProps) {
               deleting={busy}
             />
           ) : (
-            <Button
-              label="Quitar esta pista"
-              variant="peligro"
-              onPress={() => setConfirming(true)}
-            />
+            <>
+              <Button
+                label="Quitar esta pista"
+                variant="peligro"
+                onPress={() => setConfirming(true)}
+              />
+              <ReportButton
+                target={{
+                  kind: 'pista',
+                  id: point.sighting.id,
+                  personId: point.sighting.spotterId,
+                }}
+                name={`Quien envió una pista de ${point.sighting.petName || 'tu mascota'}`}
+                label="Reportar esta pista"
+              />
+            </>
           )
         ) : null}
         {error ? <FieldError>{error}</FieldError> : null}

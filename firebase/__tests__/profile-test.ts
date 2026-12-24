@@ -28,7 +28,6 @@ beforeAll(async () => {
     // Otro proyecto: las pruebas de Firestore corren en paralelo y limpian sus datos.
     projectId: 'demo-pawfinders-perfil',
     firestore: { rules: readRules('firestore.rules') },
-    storage: { rules: readRules('storage.rules') },
   });
 });
 

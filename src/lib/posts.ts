@@ -21,7 +21,7 @@ import { DEFAULT_KM } from '../../functions/zone.js';
 
 import { getErrorCode } from './auth-errors';
 import { db } from './firebase';
-import type { Coords } from './location';
+import { BUCARAMANGA, type Coords } from './location';
 import type { Sex, Species } from './pets';
 import { requireNetwork } from './network';
 import { deletePhoto, getPhotoUrl, storePhoto, type PhotoDraft } from './photos';
@@ -94,7 +94,10 @@ function readPost(id: string, data: DocumentData): Post {
   return {
     ...(rest as Omit<Post, 'id' | 'location' | 'lostAt' | 'createdAt' | 'closedAt' | 'returnedBy'>),
     id,
-    location: { latitude: location.latitude, longitude: location.longitude },
+    // PRI-03: un caso cerrado ya no guarda su lugar, y ninguna pantalla lo muestra.
+    location: location
+      ? { latitude: location.latitude, longitude: location.longitude }
+      : BUCARAMANGA,
     lostAt: lostAt.toDate(),
     createdAt: createdAt.toDate(),
     closedAt: closedAt?.toDate() ?? null,

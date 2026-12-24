@@ -1,5 +1,6 @@
 import { createContext, use, useEffect, useState, type PropsWithChildren } from 'react';
 
+import { useBlocks } from './blocks';
 import { markNearAlert, watchNearAlerts, type NearAlert } from './near-alerts';
 import { useSession } from './session';
 import type { Watched } from './use-watched';
@@ -14,7 +15,9 @@ export function NearAlertsProvider({ uid, children }: PropsWithChildren<{ uid: s
     return watchNearAlerts(uid, (state) => setSaved({ uid, state }));
   }, [uid]);
   const state = saved && saved.uid === uid ? saved.state : { failed: false };
-  return <NearAlertsContext value={state}>{children}</NearAlertsContext>;
+  const { hide } = useBlocks();
+  const visible = { ...state, data: hide(state.data, ({ ownerId }) => ownerId) };
+  return <NearAlertsContext value={visible}>{children}</NearAlertsContext>;
 }
 
 export function useNearAlerts() {

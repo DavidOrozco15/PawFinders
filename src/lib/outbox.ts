@@ -80,6 +80,12 @@ export async function queueDraft(uid: string, draft: PostDraft) {
   ]);
 }
 
+/** Reportes por enviar de una cuenta. */
+export async function getPendingIds(uid: string) {
+  await store.load(uid);
+  return getItems(uid).map(({ draft }) => draft.id);
+}
+
 export async function discardPending(uid: string, id: string) {
   await removeItem(uid, id);
   dropPhoto(id);

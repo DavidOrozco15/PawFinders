@@ -1,4 +1,5 @@
 import type { ConsentState } from '@/lib/consents';
+import type { Watched } from '@/lib/use-watched';
 
 type FakeUser = {
   uid: string;
@@ -68,6 +69,8 @@ export const fakeAuthModule = {
   signInWithEmailAndPassword: jest.fn(async (_: unknown, email: string) => {
     fake.setUser(email, true);
   }),
+  EmailAuthProvider: { credential: (email: string, password: string) => ({ email, password }) },
+  reauthenticateWithCredential: jest.fn(async () => {}),
   signOut: jest.fn(async () => fake.setUser(null)),
   sendEmailVerification: jest.fn(async () => {}),
   sendPasswordResetEmail: jest.fn(async () => {}),
@@ -77,6 +80,10 @@ export const fakeConsentsModule = {
   watchConsents: (_: string, listener: Listener<ConsentState>) => {
     fake.consentListener = listener;
     listener(fake.consents);
+    return () => {};
+  },
+  watchConsentDates: (_: string, onChange: Listener<Watched<{ datos: Date }>>) => {
+    onChange({ data: { datos: new Date(2026, 1, 3) }, failed: false });
     return () => {};
   },
   acceptConsents: jest.fn(async (_: string, types: string[]) => {

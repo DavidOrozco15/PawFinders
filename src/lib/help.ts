@@ -1,0 +1,70 @@
+/**
+ * PER-05: directorio de ayuda. `phone` en `null` es un teléfono que nadie ha comprobado: la app lo muestra
+ * como pendiente y no deja llamar. Antes de publicar la app hay que llamar a cada uno.
+ */
+export type HelpContact = { id: string; name: string; detail: string; phone: string | null };
+
+/** Lo indica la Alcaldía de Bucaramanga para casos de maltrato o abandono. */
+export const EMERGENCY = '123';
+
+export const helpContacts: HelpContact[] = [
+  {
+    id: 'veterinarias',
+    name: 'Veterinarias 24 horas',
+    detail: 'Para una urgencia de tu mascota o de una que encontraste',
+    phone: null,
+  },
+  {
+    id: 'bienestar',
+    name: 'Bienestar Animal, Alcaldía',
+    detail: 'Maltrato, abandono y animales de la calle',
+    phone: null,
+  },
+  {
+    id: 'refugios',
+    name: 'Refugios y fundaciones',
+    detail: 'Para preguntar si recibieron a tu mascota',
+    phone: null,
+  },
+];
+
+/** Un veterinario debe revisar estos pasos antes de publicar la app. */
+export const injuredSteps = [
+  'Acércate despacio y sin ruido. Con dolor, hasta un animal manso puede morder.',
+  'Si está en la calle, cuida primero tu seguridad y pide que los carros paren.',
+  'Muévelo lo menos posible. Si tienes que levantarlo, usa una manta o una tabla.',
+  'No le des comida ni medicinas para personas.',
+  'Llévalo a una veterinaria o pide ayuda al 123 si hay peligro o maltrato.',
+  'Cuando esté a salvo, publícalo en la app para que su familia lo encuentre.',
+];
+
+export const questions = [
+  {
+    question: '¿Quién ve mi teléfono?',
+    answer:
+      'Nadie, hasta que tú lo compartes con una persona. Puedes retirarlo cuando quieras en Mis datos. Esa persona pudo haberlo anotado.',
+  },
+  {
+    question: 'Me piden dinero para devolver a mi mascota. ¿Qué hago?',
+    answer:
+      'No envíes dinero. Reporta a esa persona desde su aviso y, si te amenaza, llama al 123.',
+  },
+  {
+    question: '¿Dónde nos encontramos para la entrega?',
+    answer:
+      'En un lugar público y de día. Ve con alguien más y lleva fotos o el carné de vacunas para probar que es tuya.',
+  },
+  {
+    question: '¿Qué pasa cuando bloqueo a alguien?',
+    answer:
+      'Dejas de ver sus publicaciones, avisos, pistas y reclamos, y deja de ver tu teléfono. No le avisamos. Puedes desbloquearla en Ajustes.',
+  },
+  {
+    question: '¿Cuánto tiempo guardan los avisos?',
+    answer:
+      'Hasta 30 días después de que cierras el caso. Luego se borran con sus teléfonos, lugares y fotos.',
+  },
+];
+
+/** PRI-04: a dónde se escriben las consultas y los reclamos. Falta definirlo con el responsable. */
+export const PRIVACY_EMAIL: string | null = null;

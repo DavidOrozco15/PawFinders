@@ -635,6 +635,59 @@ service cloud.firestore {
       }
     }
 
+    // CON-08: personas que esta persona bloqueó. Nadie más se entera. `label` es cómo las reconoce.
+    match /users/{uid}/blocks/{blockedId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && blockedId != uid
+        && request.resource.data.keys().hasOnly(['label', 'createdAt'])
+        && isPublicText(request.resource.data.label, 80)
+        && request.resource.data.label.size() > 0
+        && request.resource.data.createdAt == request.time;
+    }
+
+    // CON-08: reporte de abuso. Hay uno por persona y cosa reportada, y repetirlo cambia el motivo.
+    // Desde la app nadie los lee: ni quien lo envió ni la persona reportada.
+    match /reports/{reportId} {
+      allow create, update: if isReport(request.resource.data);
+
+      function isReport(data) {
+        return isOwner(data.reporterId)
+          && data.keys().hasOnly([
+            'kind', 'targetId', 'reporterId', 'reportedId', 'reason', 'createdAt'
+          ])
+          && data.targetId is string
+          && data.targetId.matches('[A-Za-z0-9_-]{1,200}')
+          && reportId == data.reporterId + '_' + data.kind + '_' + data.targetId
+          && data.reporterId != data.reportedId
+          && data.reason in ['falso', 'dinero', 'acoso', 'maltrato', 'otra']
+          && data.createdAt == request.time
+          && isTarget(data);
+      }
+
+      // Lo reportado existe, es de esa persona y quien reporta lo puede ver.
+      function isTarget(data) {
+        return data.kind == 'publicacion'
+          ? getTarget('posts', data).ownerId == data.reportedId
+          : data.kind == 'aviso'
+            ? isPair(data, getTarget('notices', data).ownerId, getTarget('notices', data).finderId)
+            : data.kind == 'reclamo'
+              ? isPair(data, getTarget('claims', data).keeperId, getTarget('claims', data).claimantId)
+              : data.kind == 'pista'
+                && getTarget('sightings', data).ownerId == data.reporterId
+                && getTarget('sightings', data).spotterId == data.reportedId;
+      }
+
+      function getTarget(name, data) {
+        return get(/databases/$(database)/documents/$(name)/$(data.targetId)).data;
+      }
+
+      function isPair(data, one, other) {
+        return (data.reporterId == one && data.reportedId == other)
+          || (data.reporterId == other && data.reportedId == one);
+      }
+    }
+
     // Todo empieza cerrado. Cada módulo abre solo lo que necesita y agrega su prueba.
     match /{document=**} {
       allow read, write: if false;

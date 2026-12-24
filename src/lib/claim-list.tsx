@@ -1,5 +1,6 @@
 import { createContext, use, type PropsWithChildren } from 'react';
 
+import { useBlocks } from './blocks';
 import { getClaimId, watchClaims, type Claim } from './claims';
 import { useSession } from './session';
 import { useMailbox, type Mailbox } from './use-mailbox';
@@ -13,9 +14,10 @@ const watchSent = (uid: string, onChange: OnChange) => watchClaims('claimantId',
 
 /** Una sola conexión para las pestañas, los reportes y los reclamos. */
 export function ClaimsProvider({ uid, children }: PropsWithChildren<{ uid: string | null }>) {
-  return (
-    <ClaimsContext value={useMailbox(uid, watchReceived, watchSent)}>{children}</ClaimsContext>
-  );
+  const { hide } = useBlocks();
+  const { received, sent } = useMailbox(uid, watchReceived, watchSent);
+  const visible = { ...received, data: hide(received.data, ({ claimantId }) => claimantId) };
+  return <ClaimsContext value={{ received: visible, sent }}>{children}</ClaimsContext>;
 }
 
 export function useClaims() {

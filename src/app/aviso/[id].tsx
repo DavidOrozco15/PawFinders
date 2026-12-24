@@ -10,6 +10,7 @@ import { FieldError } from '@/components/field-error';
 import { Icon } from '@/components/icon';
 import { LoadState } from '@/components/load-state';
 import { Photo } from '@/components/photo';
+import { ReportButton } from '@/components/report-button';
 import { SharePhoneSheet } from '@/components/share-phone-sheet';
 import { Tip } from '@/components/tip';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
@@ -109,6 +110,11 @@ function SentNotice({ notice }: { notice: Notice }) {
                   onPress={() => setSharing(true)}
                 />
               )}
+              <ReportButton
+                target={{ kind: 'aviso', id: notice.id, personId: notice.ownerId }}
+                name={capitalize(owner)}
+                label="Reportar a esta persona"
+              />
               <Button
                 label="Eliminar mi aviso"
                 variant="peligro"

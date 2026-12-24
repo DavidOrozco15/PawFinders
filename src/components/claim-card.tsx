@@ -7,6 +7,7 @@ import { Button } from '@/components/button';
 import { FieldError } from '@/components/field-error';
 import { Icon } from '@/components/icon';
 import { Photo } from '@/components/photo';
+import { ReportButton } from '@/components/report-button';
 import { SharePhoneSheet } from '@/components/share-phone-sheet';
 import { Tip } from '@/components/tip';
 import { colors, fonts, spacing } from '@/constants/theme';
@@ -155,6 +156,10 @@ export function ClaimCard({ claim, secretSign, active, order }: ClaimCardProps) 
           </View>
         </>
       ) : null}
+      <ReportButton
+        target={{ kind: 'reclamo', id: claim.id, personId: claim.claimantId }}
+        name={capitalize(who)}
+      />
       {error ? <FieldError>{error}</FieldError> : null}
 
       <SharePhoneSheet

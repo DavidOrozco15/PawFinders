@@ -10,6 +10,7 @@ import { FieldError } from '@/components/field-error';
 import { Icon } from '@/components/icon';
 import { LoadState } from '@/components/load-state';
 import { Photo } from '@/components/photo';
+import { ReportButton } from '@/components/report-button';
 import { SharePhoneSheet } from '@/components/share-phone-sheet';
 import { Tip } from '@/components/tip';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
@@ -144,6 +145,11 @@ function SentClaim({ claim }: { claim: Claim }) {
                   onPress={() => setSharing(true)}
                 />
               )}
+              <ReportButton
+                target={{ kind: 'reclamo', id: claim.id, personId: claim.keeperId }}
+                name={capitalize(keeper)}
+                label="Reportar a esta persona"
+              />
               {answer === 'rechazado' ? null : (
                 <Button
                   label="Retirar mi reclamo"

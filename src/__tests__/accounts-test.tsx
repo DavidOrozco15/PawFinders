@@ -29,6 +29,7 @@ jest.mock(
   '@/lib/alert-settings',
   () => jest.requireActual('@/test/fake-alerts').fakeSettingsModule,
 );
+jest.mock('@/lib/blocked-people', () => jest.requireActual('@/test/fake-blocks').fakeBlocksModule);
 jest.mock('@/lib/near-alerts', () => jest.requireActual('@/test/fake-alerts').fakeNearModule);
 jest.mock('@/lib/claims', () => jest.requireActual('@/test/fake-claims').fakeClaimsModule);
 jest.mock('@/lib/sightings', () => jest.requireActual('@/test/fake-sightings').fakeSightingsModule);
@@ -180,11 +181,12 @@ describe('contraseña olvidada', () => {
 describe('sesión guardada', () => {
   beforeEach(() => fake.setUser('ana@correo.com', true));
 
-  it('abre Inicio sin volver a entrar, y se puede cerrar desde Perfil', async () => {
+  it('abre Inicio sin volver a entrar, y se puede cerrar desde Ajustes', async () => {
     fake.setConsents(allConsents);
     await openApp('/');
     await fireEvent.press(screen.getByRole('tab', { name: 'Perfil' }));
     expect(screen.getByText(/ana@correo.com/)).toBeOnTheScreen();
+    await press('Ajustes');
     await press('Cerrar sesión');
     await waitFor(() => expect(screen).toHavePathname('/bienvenida'));
   });

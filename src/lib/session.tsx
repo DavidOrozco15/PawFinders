@@ -54,6 +54,10 @@ type Session = {
   /** Pregunta a Firebase si el correo ya se confirmó. */
   checkVerification: () => Promise<boolean>;
   acceptMissingConsents: () => Promise<void>;
+  /** PER-04: cierra la sesión cuando `erase` termina de borrar la cuenta. */
+  leaveAfter: (erase: () => Promise<void>) => Promise<void>;
+  /** La cuenta se acaba de borrar. */
+  accountDeleted: boolean;
 };
 
 export const SessionContext = createContext<Session | null>(null);
@@ -95,6 +99,9 @@ export function SessionProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<SessionUser | null | undefined>(undefined);
   const [consents, setConsents] = useState<{ uid: string; state: ConsentState } | null>(null);
   const [verificationFailed, setVerificationFailed] = useState(false);
+  /** El servidor borra los permisos antes que la cuenta: sin esto, la app los volvería a pedir. */
+  const [deleting, setDeleting] = useState(false);
+  const [accountDeleted, setAccountDeleted] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -133,6 +140,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
   }, [uid]);
 
   const signUp = async (email: string, password: string) => {
+    setAccountDeleted(false);
     setVerificationFailed(false);
     const { user: created } = await createUserWithEmailAndPassword(auth, email.trim(), password);
     // La cuenta ya existe y la app pasa a "Confirma tu correo". Si los permisos no se
@@ -147,18 +155,32 @@ export function SessionProvider({ children }: PropsWithChildren) {
     setVerificationFailed(false);
   };
 
+  const leaveAfter = async (erase: () => Promise<void>) => {
+    setDeleting(true);
+    try {
+      await erase();
+      setAccountDeleted(true);
+      await signOut();
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const consentState = consents?.uid === uid ? (consents?.state ?? null) : null;
   const missingConsents = getMissingConsents(consentState?.accepted ?? []);
 
   return (
     <SessionContext
       value={{
-        status: getSessionStatus(user, consentState),
+        status: deleting && user ? 'lista' : getSessionStatus(user, consentState),
         user: user ?? null,
         missingConsents,
         verificationFailed,
         signUp,
-        signIn,
+        signIn: async (email, password) => {
+          await signIn(email, password);
+          setAccountDeleted(false);
+        },
         signOut,
         resetPassword,
         resendVerification,
@@ -166,6 +188,8 @@ export function SessionProvider({ children }: PropsWithChildren) {
         acceptMissingConsents: async () => {
           if (uid) await acceptConsents(uid, missingConsents);
         },
+        leaveAfter,
+        accountDeleted,
       }}>
       {children}
     </SessionContext>

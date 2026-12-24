@@ -8,6 +8,8 @@ const variants = {
   suave: { background: colors.turquesaClaro, text: colors.tinta },
   texto: { background: 'transparent', text: colors.verdeProfundo },
   urgente: { background: colors.amarillo, text: colors.tinta },
+  /** Lo que no se puede deshacer o es grave. */
+  alerta: { background: colors.error, text: colors.blanco },
   peligro: { background: 'transparent', text: colors.error },
 } as const;
 

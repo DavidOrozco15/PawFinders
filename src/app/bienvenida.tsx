@@ -6,11 +6,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { Logo } from '@/components/logo';
+import { Tip } from '@/components/tip';
 import { colors, fonts, spacing } from '@/constants/theme';
+import { useSession } from '@/lib/session';
 
 export default function BienvenidaScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { accountDeleted } = useSession();
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
       <StatusBar style="light" />
@@ -21,6 +24,11 @@ export default function BienvenidaScreen() {
         <Text style={styles.name}>PawFinders</Text>
       </Animated.View>
       <View style={[styles.panel, { paddingBottom: insets.bottom + spacing.lg }]}>
+        {accountDeleted ? (
+          <Tip icon="listo" color={colors.turquesaClaro}>
+            Tu cuenta y tus datos ya se borraron. Puedes volver cuando quieras.
+          </Tip>
+        ) : null}
         <Text accessibilityRole="header" style={styles.title}>
           Que vuelva a casa
         </Text>
