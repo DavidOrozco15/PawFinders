@@ -45,3 +45,6 @@ yarn-error.*
 .firebase/
 .emuladores/
 *-debug.log
+
+# Claves de Firebase y Google Maps: nunca se suben
+/claves/

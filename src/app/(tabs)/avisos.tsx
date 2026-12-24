@@ -1,14 +1,20 @@
 import { useRouter, type Href } from 'expo-router';
+import { Fragment, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Button } from '@/components/button';
 import { Icon, type IconName } from '@/components/icon';
+import { IconButton } from '@/components/icon-button';
 import { LoadState } from '@/components/load-state';
 import { Photo } from '@/components/photo';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { useClaims } from '@/lib/claim-list';
 import { getClaimNewsDate, getKeeperName, isClaimAnswerUnread } from '@/lib/claim-text';
 import type { Claim } from '@/lib/claims';
+import { useNearAlerts } from '@/lib/near-alert-list';
+import type { NearAlert } from '@/lib/near-alerts';
+import { describeDistance } from '@/lib/nearby';
 import { useNotices } from '@/lib/notice-list';
 import {
   capitalize,
@@ -19,13 +25,20 @@ import {
   isAnswerUnread,
 } from '@/lib/notice-text';
 import type { Notice } from '@/lib/notices';
+import { describePet } from '@/lib/pet-text';
+import { isPushAvailable } from '@/lib/push';
 import { useSightings } from '@/lib/sighting-list';
 import type { Sighting } from '@/lib/sightings';
-import { describeElapsed } from '@/lib/time-text';
+import { describeElapsed, isSameDay } from '@/lib/time-text';
 import { useNow } from '@/lib/use-now';
+import { usePushPermission } from '@/lib/use-push';
+
+/** `busqueda`: sobre la mascota propia. `cerca`: se perdió en la zona de la persona. */
+type Group = 'busqueda' | 'cerca' | 'otros';
 
 type Item = {
   key: string;
+  group: Group;
   title: string;
   detail: string;
   date: Date;
@@ -37,6 +50,7 @@ type Item = {
 
 const describeReceived = (notice: Notice): Item => ({
   key: `recibido-${notice.id}`,
+  group: 'busqueda',
   title: `${capitalize(getFinderName(notice))} tiene a ${getPetName(notice.petName)}`,
   detail: notice.note ? `“${notice.note}”` : notice.place || 'Mira el lugar en el mapa',
   date: notice.createdAt,
@@ -58,6 +72,7 @@ function describeSent(notice: Notice): Item {
         ];
   return {
     key: `enviado-${notice.id}`,
+    group: 'otros',
     title,
     detail,
     date: getAnswerDate(notice) ?? notice.createdAt,
@@ -70,6 +85,7 @@ function describeSent(notice: Notice): Item {
 
 const describeReceivedSighting = (sighting: Sighting): Item => ({
   key: `pista-recibida-${sighting.id}`,
+  group: 'busqueda',
   title: `Alguien vio a ${getPetName(sighting.petName)}`,
   detail: sighting.place || (sighting.note ? `“${sighting.note}”` : 'Mira el lugar en el mapa'),
   date: sighting.createdAt,
@@ -81,6 +97,7 @@ const describeReceivedSighting = (sighting: Sighting): Item => ({
 
 const describeSentSighting = (sighting: Sighting): Item => ({
   key: `pista-enviada-${sighting.id}`,
+  group: 'otros',
   title: `Enviaste una pista de ${getPetName(sighting.petName)}`,
   detail: sighting.openedAt ? 'El dueño ya la vio' : 'El dueño aún no la ha visto',
   date: sighting.createdAt,
@@ -92,6 +109,7 @@ const describeSentSighting = (sighting: Sighting): Item => ({
 
 const describeReceivedClaim = (claim: Claim): Item => ({
   key: `reclamo-recibido-${claim.id}`,
+  group: 'otros',
   title: `${capitalize(claim.claimantName || 'alguien')} dice que es su mascota`,
   detail: `“${claim.sign}”`,
   date: claim.createdAt,
@@ -114,6 +132,7 @@ function describeSentClaim(claim: Claim): Item {
           ];
   return {
     key: `reclamo-enviado-${claim.id}`,
+    group: 'otros',
     title,
     detail,
     date: getClaimNewsDate(claim) ?? claim.createdAt,
@@ -124,13 +143,63 @@ function describeSentClaim(claim: Claim): Item {
   };
 }
 
-/** NOT-02 dentro de la app. Los reportes cercanos y los filtros llegan con el módulo 10. */
+const describeNear = (alert: NearAlert): Item => ({
+  key: `cerca-${alert.postId}`,
+  group: 'cerca',
+  ...(alert.homeAt
+    ? {
+        title: `${capitalize(getPetName(alert.petName))} ya está en casa`,
+        detail: 'Se había perdido cerca de ti',
+      }
+    : {
+        title: `${alert.petName || 'Una mascota'} se perdió cerca de ti`,
+        detail: `${describePet(alert)}, a unos ${describeDistance(alert.distance).replace('menos de ', '')}`,
+      }),
+  date: alert.homeAt ?? alert.createdAt,
+  unread: !alert.openedAt,
+  photoPath: alert.photoPath,
+  icon: 'marcador',
+  href: { pathname: '/publicacion/[id]', params: { id: alert.postId } },
+});
+
+const filters = [
+  { value: 'todos', label: 'Todos' },
+  { value: 'busqueda', label: 'Mi búsqueda' },
+  { value: 'cerca', label: 'Cerca' },
+] as const;
+
+const emptyTexts = {
+  todos: 'Te avisaremos si se pierde una mascota cerca o si alguien responde a tus publicaciones.',
+  busqueda: 'Aquí verás los avisos y las pistas de la mascota que buscas.',
+  cerca: 'Aquí verás las mascotas que se pierdan en la zona que elijas.',
+};
+
+function getSection(date: Date, now: Date) {
+  if (isSameDay(date, now)) return 'Hoy';
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  return isSameDay(date, yesterday) ? 'Ayer' : 'Antes';
+}
+
+/** NOT-01 y NOT-02 dentro de la app: todo lo que también llega como notificación. */
 export default function AvisosScreen() {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
+  const now = useNow();
+  const [filter, setFilter] = useState<(typeof filters)[number]['value']>('todos');
+  const { permission } = usePushPermission();
   const { received, sent } = useNotices();
   const sightings = useSightings();
   const claims = useClaims();
-  const lists = [received, sent, sightings.received, sightings.sent, claims.received, claims.sent];
+  const near = useNearAlerts();
+  const lists = [
+    received,
+    sent,
+    sightings.received,
+    sightings.sent,
+    claims.received,
+    claims.sent,
+    near,
+  ];
   const loaded = lists.every(({ data }) => data);
   const items = [
     ...(received.data ?? []).map(describeReceived),
@@ -139,28 +208,82 @@ export default function AvisosScreen() {
     ...(sightings.sent.data ?? []).map(describeSentSighting),
     ...(claims.received.data ?? []).map(describeReceivedClaim),
     ...(claims.sent.data ?? []).map(describeSentClaim),
-  ].sort((a, b) => b.date.getTime() - a.date.getTime());
+    ...(near.data ?? []).map(describeNear),
+  ]
+    .filter(({ group }) => filter === 'todos' || group === filter)
+    .sort((a, b) => b.date.getTime() - a.date.getTime());
 
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.lg }]}>
-      <Text accessibilityRole="header" style={styles.title}>
-        Avisos
-      </Text>
-      {items.map((item) => (
-        <Row key={item.key} item={item} />
-      ))}
+      <View style={styles.header}>
+        <Text accessibilityRole="header" style={styles.title}>
+          Avisos
+        </Text>
+        <IconButton
+          icon="filtros"
+          label="Ajustar avisos"
+          onPress={() => router.push('/ajustar-avisos')}
+        />
+      </View>
+      {isPushAvailable && permission && permission !== 'activo' ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/activar-avisos')}
+          style={styles.activate}>
+          <Icon name="avisos" />
+          <Text style={styles.activateText}>
+            Activa los avisos para enterarte con la app cerrada
+          </Text>
+          <Icon name="flecha" size={20} />
+        </Pressable>
+      ) : null}
+      <View style={styles.filters}>
+        {filters.map(({ value, label }) => {
+          const selected = value === filter;
+          return (
+            <Pressable
+              key={value}
+              accessibilityRole="button"
+              accessibilityLabel={`Mostrar: ${label}`}
+              accessibilityState={{ selected }}
+              aria-pressed={selected}
+              onPress={() => setFilter(value)}
+              style={[styles.filter, selected && styles.filterSelected]}>
+              <Text style={[styles.filterText, selected && styles.filterTextSelected]}>
+                {label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {items.map((item, index) => {
+        const section = getSection(item.date, now);
+        const isFirst = index === 0 || getSection(items[index - 1].date, now) !== section;
+        return (
+          <Fragment key={item.key}>
+            {isFirst ? (
+              <Text accessibilityRole="header" style={styles.section}>
+                {section}
+              </Text>
+            ) : null}
+            <Row item={item} />
+          </Fragment>
+        );
+      })}
       {!loaded ? (
         <LoadState failed={lists.some(({ failed }) => failed)} />
       ) : items.length === 0 ? (
         <>
           <View style={styles.empty}>
             <Icon name="avisos" size={84} strokeWidth={1.6} />
-            <Text style={styles.emptyTitle}>No tienes avisos</Text>
+            <Text style={styles.emptyTitle}>Todo tranquilo por aquí</Text>
           </View>
-          <Text style={styles.text}>
-            Aquí verás si alguien vio o encontró a tu mascota, si reclaman una que cuidas y las
-            respuestas a lo que envíes.
-          </Text>
+          <Text style={styles.text}>{emptyTexts[filter]}</Text>
+          <Button
+            label="Elegir qué avisos recibir"
+            variant="suave"
+            onPress={() => router.push('/ajustar-avisos')}
+          />
         </>
       ) : null}
     </ScrollView>
@@ -197,7 +320,30 @@ function Row({ item }: { item: Item }) {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing.md, paddingBottom: spacing.lg, gap: spacing.sm },
-  title: { fontFamily: fonts.titulo, fontSize: 34, color: colors.tinta },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  title: { flex: 1, fontFamily: fonts.titulo, fontSize: 34, color: colors.tinta },
+  activate: {
+    minHeight: 56,
+    padding: spacing.md,
+    gap: spacing.sm,
+    borderRadius: 24,
+    backgroundColor: colors.amarilloClaro,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  activateText: { flex: 1, fontFamily: fonts.textoFuerte, fontSize: 16, color: colors.tinta },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  filter: {
+    minHeight: 48,
+    paddingHorizontal: 18,
+    borderRadius: radius.boton,
+    backgroundColor: colors.blanco,
+    justifyContent: 'center',
+  },
+  filterSelected: { backgroundColor: colors.verdeProfundo },
+  filterText: { fontFamily: fonts.textoFuerte, fontSize: 16, color: colors.tinta },
+  filterTextSelected: { color: colors.blanco },
+  section: { marginTop: 4, fontFamily: fonts.textoFuerte, fontSize: 15, color: colors.tintaSuave },
   row: {
     padding: spacing.sm,
     gap: 14,

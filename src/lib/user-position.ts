@@ -88,3 +88,6 @@ export function useUserPosition(): State {
   }, [focused]);
   return useSyncExternalStore(subscribe, () => state);
 }
+
+/** Última ubicación que leyó alguna pantalla. No prende el GPS. */
+export const usePosition = () => useSyncExternalStore(subscribe, () => state.position);

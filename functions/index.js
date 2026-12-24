@@ -8,6 +8,8 @@ import { renderClosed, renderError, renderMissing, renderPost } from './page.js'
 
 initializeApp();
 
+export * from './alerts.js';
+
 /** Dirección de la app en Google Play. Vacía hasta que se publique: va en `functions/.env`. */
 const STORE_URL = process.env.PLAY_STORE_URL ?? '';
 const isEmulator = process.env.FUNCTIONS_EMULATOR === 'true';
@@ -38,14 +40,8 @@ async function sendPhoto(response, { photoPath }) {
 /** Dirección con la que se abrió la página. Con Hosting de por medio llega en otro encabezado. */
 function getOrigin(request) {
   const host = String(request.headers['x-forwarded-host'] ?? request.headers.host);
-  return { host, origin: `${isEmulator ? 'http' : 'https'}://${host}` };
+  return `${isEmulator ? 'http' : 'https'}://${host}`;
 }
-
-/** En pruebas la app vive en Expo Go, que corre en el mismo computador que esta página. */
-const getAppLink = (id, host) =>
-  isEmulator
-    ? `exp://${host.split(':')[0]}:8081/--/publicacion/${id}`
-    : `pawfinders://publicacion/${id}`;
 
 /**
  * CON-09 y PRI-01: página pública de una publicación, en `/p/{id}`, y su foto, en `/p/{id}/foto`.
@@ -69,7 +65,7 @@ export const publicacion = onRequest(
         response.status(photo ? 404 : 200).send(renderClosed(post));
       else if (photo) await sendPhoto(response, post);
       else {
-        const { host, origin } = getOrigin(request);
+        const origin = getOrigin(request);
         const url = `${origin}/p/${id}`;
         // Al cambiar la foto cambia la dirección, y nadie sigue viendo la anterior.
         const version = post.photoPath.split('/').pop().replace(/\W/g, '');
@@ -77,7 +73,7 @@ export const publicacion = onRequest(
           renderPost(post, {
             url,
             photoUrl: `${url}/foto?v=${version}`,
-            links: { app: getAppLink(id, host), store: STORE_URL },
+            links: { app: `pawfinders://publicacion/${id}`, store: STORE_URL },
           }),
         );
       }

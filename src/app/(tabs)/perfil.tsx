@@ -14,7 +14,7 @@ import { useProfile, type Profile } from '@/lib/profile';
 import { useSession } from '@/lib/session';
 import { formatPhone } from '@/lib/validation';
 
-/** PER-01. "Cerrar sesión" (CTA-07) vive aquí hasta que el módulo 10 programe "Ajustes". */
+/** PER-01. "Cerrar sesión" (CTA-07) vive aquí hasta que el módulo 11 programe "Ajustes". */
 export default function PerfilScreen() {
   const insets = useSafeAreaInsets();
   const { user, signOut } = useSession();

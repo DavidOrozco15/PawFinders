@@ -18,6 +18,7 @@ import {
   type ConsentType,
 } from './consents';
 import { auth } from './firebase';
+import { forgetDevice } from './push';
 import { registerUse } from './session-expiry';
 
 export type SessionUser = { uid: string; email: string; emailVerified: boolean };
@@ -63,7 +64,10 @@ export function useSession() {
   return session;
 }
 
-const signOut = () => firebaseSignOut(auth);
+async function signOut() {
+  await forgetDevice();
+  await firebaseSignOut(auth);
+}
 
 async function signIn(email: string, password: string) {
   await signInWithEmailAndPassword(auth, email.trim(), password);

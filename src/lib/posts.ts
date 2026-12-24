@@ -17,6 +17,8 @@ import {
 } from 'firebase/firestore';
 import { useCallback } from 'react';
 
+import { DEFAULT_KM } from '../../functions/zone.js';
+
 import { getErrorCode } from './auth-errors';
 import { db } from './firebase';
 import type { Coords } from './location';
@@ -65,6 +67,8 @@ export type Post = PostContent & {
   /** Cuándo se cerró el caso. */
   closedAt: Date | null;
   returnedBy: Return | null;
+  /** BUS-04: hasta cuántos kilómetros se avisa. */
+  alertKm: number;
 };
 
 export type NewPost = PostContent & {
@@ -95,6 +99,7 @@ function readPost(id: string, data: DocumentData): Post {
     createdAt: createdAt.toDate(),
     closedAt: closedAt?.toDate() ?? null,
     returnedBy: returnedBy ?? null,
+    alertKm: rest.alertKm ?? DEFAULT_KM,
   };
 }
 
@@ -319,6 +324,17 @@ export const closePost = (id: string, returnedBy: Return | null) =>
         returnedBy,
         closedAt: serverTimestamp(),
       });
+    },
+    failMissing,
+  );
+
+/** BUS-04: el servidor avisa a quienes quedan dentro del radio nuevo y aún no lo sabían. */
+export const changeReach = (id: string, alertKm: number) =>
+  changePost(
+    id,
+    (transaction, { status }) => {
+      if (status !== 'perdida') throw new UserError('Este reporte ya se cerró.');
+      transaction.update(getPostRef(id), { alertKm });
     },
     failMissing,
   );

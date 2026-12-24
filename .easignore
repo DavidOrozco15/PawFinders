@@ -1,0 +1,30 @@
+# Lo que no viaja a Expo al crear la app instalable. Reemplaza a .gitignore, así que repite sus reglas.
+# De `claves` solo viajan las dos que la app lleva dentro. La que envía notificaciones se queda.
+/claves/*
+!/claves/google-services.json
+!/claves/google-maps.txt
+
+node_modules/
+.expo/
+dist/
+web-build/
+/ios
+/android
+/.git/
+.emuladores/
+.firebase/
+*-debug.log
+*.jks
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+.env*.local
+functions/.env
+
+# No hacen falta para compilar.
+/firebase/__tests__/
+/scripts/demo-fotos/
+/src/__tests__/
+/web/

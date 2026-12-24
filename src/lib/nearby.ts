@@ -1,7 +1,11 @@
+import { getDistance } from '../../functions/zone.js';
+
 import type { Coords } from './location';
 import { describePet } from './pet-text';
 import type { Species } from './pets';
 import type { Post } from './posts';
+
+export { describeDistance, getDistance } from '../../functions/zone.js';
 
 /** MAP-04. `null` es "todas". La distancia solo cuenta si se sabe dónde está la persona. */
 export type Filters = {
@@ -17,29 +21,8 @@ export const MAX_KM = 10;
 /** Reporte con su distancia en metros, o `null` si no se sabe dónde está la persona. */
 export type NearbyPost = Post & { distance: number | null };
 
-const EARTH_RADIUS = 6_371_000;
 const METERS_PER_DEGREE = 111_320;
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
-
-/** Metros en línea recta. */
-export function getDistance(a: Coords, b: Coords): number {
-  const latitude = toRadians(b.latitude - a.latitude);
-  const longitude = toRadians(b.longitude - a.longitude);
-  const h =
-    Math.sin(latitude / 2) ** 2 +
-    Math.cos(toRadians(a.latitude)) *
-      Math.cos(toRadians(b.latitude)) *
-      Math.sin(longitude / 2) ** 2;
-  return 2 * EARTH_RADIUS * Math.asin(Math.sqrt(h));
-}
-
-/** "menos de 100 m", "400 m", "2,1 km". */
-export function describeDistance(meters: number): string {
-  if (meters < 100) return 'menos de 100 m';
-  if (meters < 950) return `${Math.round(meters / 100) * 100} m`;
-  const km = meters / 1000;
-  return `${String(km < 9.95 ? Math.round(km * 10) / 10 : Math.round(km)).replace('.', ',')} km`;
-}
 
 export const withDistance = (posts: Post[], from: Coords | null): NearbyPost[] =>
   posts.map((post) => ({ ...post, distance: from && getDistance(from, post.location) }));

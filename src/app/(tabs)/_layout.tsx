@@ -5,10 +5,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TabButton } from '@/components/tab-button';
 import { colors } from '@/constants/theme';
 import { useUnreadCount } from '@/lib/notice-list';
+import { useFirstPushRequest } from '@/lib/use-push';
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const unread = useUnreadCount();
+  useFirstPushRequest();
   return (
     <Tabs style={styles.root}>
       <TabSlot />

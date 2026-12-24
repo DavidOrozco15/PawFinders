@@ -1,0 +1,127 @@
+// NOT-02: lo que dice cada notificación. Se ve en la pantalla bloqueada, así que nunca lleva
+// teléfonos, notas, señas ni el lugar exacto.
+import { describePet, getArea } from './public-post.js';
+import { describeDistance } from './zone.js';
+
+/**
+ * @typedef {'mascota' | 'pistas' | 'cerca' | 'reencuentros' | 'noche'} Channel
+ * @typedef {{ title: string, message: string, path: string, channel: Channel }} Message
+ */
+
+/** @param {string} name */
+const getPet = (name) => name || 'tu mascota';
+/** @param {string} name */
+const getOtherPet = (name) => name || 'la mascota';
+
+/**
+ * Alguien tiene a la mascota. Para el dueño.
+ * @returns {Message}
+ */
+export const describeNotice = ({ postId, petName, finderName }) => ({
+  title: `${finderName || 'Alguien'} tiene a ${getPet(petName)}`,
+  message: 'Mira dónde está y cómo contactarle.',
+  path: `/publicacion/${postId}/avisos`,
+  channel: 'mascota',
+});
+
+/**
+ * Cambios de un aviso que la otra persona debe saber.
+ * @returns {{ to: string, message: Message }[]}
+ */
+export function describeNoticeChange(id, before, after) {
+  const pet = getOtherPet(after.petName);
+  const changes = [];
+  if (!before.ownerContact && after.ownerContact) {
+    changes.push({
+      to: after.finderId,
+      message: {
+        title: `${after.ownerName || `El dueño de ${pet}`} compartió su número`,
+        message: `Por tu aviso de ${pet}. Abre la app para llamar.`,
+        path: `/aviso/${id}`,
+        channel: 'mascota',
+      },
+    });
+  }
+  if (!before.finderContact && after.finderContact) {
+    changes.push({
+      to: after.ownerId,
+      message: {
+        title: `${after.finderName || 'Quien avisó'} compartió su número`,
+        message: `Tiene a ${getPet(after.petName)}. Abre la app para llamar.`,
+        path: `/publicacion/${after.postId}/avisos`,
+        channel: 'mascota',
+      },
+    });
+  }
+  if (!before.thankedAt && after.thankedAt) {
+    changes.push({
+      to: after.finderId,
+      message: {
+        title: `La familia de ${pet} te da las gracias`,
+        message: 'Ya está en casa, y tu aviso ayudó.',
+        path: `/aviso/${id}`,
+        channel: 'mascota',
+      },
+    });
+  }
+  return changes;
+}
+
+/** @returns {Message} */
+export const describeSighting = ({ postId, petName }) => ({
+  title: `Nueva pista de ${getPet(petName)}`,
+  message: 'Mira en el mapa dónde y a qué hora.',
+  path: `/publicacion/${postId}/recorrido`,
+  channel: 'pistas',
+});
+
+/** @returns {Message} */
+export const describeClaim = ({ postId, claimantName }) => ({
+  title: `${claimantName || 'Alguien'} dice que es su mascota`,
+  message: 'Compara su seña con la que guardaste.',
+  path: `/publicacion/${postId}/reclamos`,
+  channel: 'mascota',
+});
+
+/**
+ * Respuesta para quien reclamó, o `null` si el cambio no le importa.
+ * @returns {Message | null}
+ */
+export function describeClaimChange(id, before, after) {
+  const base = { path: `/reclamo/${id}`, channel: /** @type {const} */ ('mascota') };
+  if (!before.keeperContact && after.keeperContact) {
+    return {
+      ...base,
+      title: `${after.keeperName || 'Quien la cuida'} compartió su número`,
+      message: 'Tu seña coincide. Abre la app para llamar.',
+    };
+  }
+  if (!after.answer || before.answer === after.answer) return null;
+  return after.answer === 'aceptado'
+    ? { ...base, title: 'Tu seña coincide', message: 'Quien la cuida aceptó tu reclamo.' }
+    : { ...base, title: 'Tu seña no coincidió', message: 'Quien la cuida no aceptó tu reclamo.' };
+}
+
+/**
+ * NOT-01: se perdió una mascota en la zona de la persona.
+ * @param {number} distance En metros.
+ * @returns {Message}
+ */
+export function describeNearby(id, post, distance) {
+  const area = getArea(post);
+  const where = `A unos ${describeDistance(distance).replace('menos de ', '')}${area ? `, por ${area}` : ''}`;
+  return {
+    title: `${post.name || 'Una mascota'} se perdió cerca de ti`,
+    message: `${describePet(post)}. ${where}.`,
+    path: `/publicacion/${id}`,
+    channel: 'cerca',
+  };
+}
+
+/** @returns {Message} */
+export const describeReunion = (id, { petName }) => ({
+  title: `${petName || 'La mascota que se perdió cerca'} ya está en casa`,
+  message: 'Gracias por estar pendiente.',
+  path: `/publicacion/${id}`,
+  channel: 'reencuentros',
+});

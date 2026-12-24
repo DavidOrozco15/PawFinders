@@ -17,6 +17,7 @@ import { Tip } from '@/components/tip';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { useMyClaim, usePostClaims } from '@/lib/claim-list';
 import { describeClaims } from '@/lib/claim-text';
+import { useOpenNearAlert } from '@/lib/near-alert-list';
 import { useMyNotice, usePostNotices } from '@/lib/notice-list';
 import {
   describeBehavior,
@@ -36,6 +37,7 @@ export default function PublicacionScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: post, failed } = usePost(id);
+  useOpenNearAlert(id);
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
   if (post?.status === 'en-casa') return <ClosedPost post={post} onBack={goBack} />;
   if (post) return <PostDetail post={post} onBack={goBack} />;
