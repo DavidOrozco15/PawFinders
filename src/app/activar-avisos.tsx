@@ -67,8 +67,10 @@ export default function ActivarAvisosScreen() {
           ? 'Puedes elegir la distancia, las especies y un horario de silencio.'
           : 'Expo Go y el navegador no reciben notificaciones. Abre la app instalada en tu teléfono.'}
       </Hero>
-      <Reason icon="huella" text="Si alguien encuentra a la tuya" />
-      <Reason icon="marcador" text="Si se pierde una cerca de ti" />
+      <View style={styles.reasons}>
+        <Reason icon="huella" text="Si alguien encuentra a la tuya" />
+        <Reason icon="marcador" text="Si se pierde una cerca de ti" />
+      </View>
     </AccountScreen>
   );
 }
@@ -83,8 +85,8 @@ function Reason({ icon, text }: { icon: IconName; text: string }) {
 }
 
 const styles = StyleSheet.create({
+  reasons: { gap: spacing.sm },
   reason: {
-    marginTop: -8,
     padding: spacing.md,
     gap: spacing.sm,
     borderRadius: 24,

@@ -181,15 +181,15 @@ function SentNotice({ notice }: { notice: Notice }) {
         </Tip>
       ) : null}
       {ownerContact ? (
-        <>
-          <Tip icon="escudo" color={colors.turquesaClaro}>
-            Para la entrega, queden en un lugar público y de día.
-          </Tip>
-          <Text style={styles.text}>Usa el número solo para devolver a {pet}.</Text>
-        </>
+        <Tip icon="escudo" color={colors.turquesaClaro}>
+          Para la entrega, queden en un lugar público y de día. Usa el número solo para devolver a{' '}
+          {pet}.
+        </Tip>
       ) : closed ? null : (
         <>
-          <Text style={styles.text}>Si comparte su número contigo, lo verás aquí.</Text>
+          <Tip icon="telefono" color={colors.blanco}>
+            Si comparte su número contigo, lo verás aquí.
+          </Tip>
           <Tip icon="corazon">
             Mientras responde, dale agua, busca un lugar tranquilo y no dejes sola a la mascota en
             la calle.
@@ -242,5 +242,4 @@ const styles = StyleSheet.create({
   summaryText: { flex: 1 },
   strong: { fontFamily: fonts.textoSemi, fontSize: 17, lineHeight: 23, color: colors.tinta },
   detail: { fontFamily: fonts.textoSemi, fontSize: 15, lineHeight: 20, color: colors.tintaSuave },
-  text: { fontFamily: fonts.texto, fontSize: 17, lineHeight: 24, color: colors.tintaSuave },
 });

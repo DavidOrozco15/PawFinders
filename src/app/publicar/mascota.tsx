@@ -6,6 +6,7 @@ import { AccountScreen } from '@/components/account-screen';
 import { Icon, type IconName } from '@/components/icon';
 import { LoadState } from '@/components/load-state';
 import { Photo } from '@/components/photo';
+import { Tip } from '@/components/tip';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { getLostLabel, getPhotoLabel } from '@/lib/pet-text';
 import { usePendingPosts } from '@/lib/outbox';
@@ -117,10 +118,10 @@ export default function ElegirMascotaScreen() {
               router.push('/publicar/datos');
             }}
           />
-          <Text style={styles.hint}>
+          <Tip icon="huella" color={colors.turquesaClaro}>
             Las mascotas que ya registraste solo necesitan el lugar y una nota. Así publicas más
             rápido.
-          </Text>
+          </Tip>
         </View>
       )}
     </AccountScreen>
@@ -197,11 +198,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   rowText: { flex: 1, fontFamily: fonts.titulo, fontSize: 20, color: colors.tinta },
-  hint: {
-    paddingHorizontal: 4,
-    fontFamily: fonts.texto,
-    fontSize: 15,
-    lineHeight: 21,
-    color: colors.tintaSuave,
-  },
 });

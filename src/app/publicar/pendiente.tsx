@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { AccountScreen } from '@/components/account-screen';
 import { Button } from '@/components/button';
 import { ConfirmDelete } from '@/components/confirm-delete';
+import { Note } from '@/components/note';
 import { Photo } from '@/components/photo';
 import { colors, fonts, spacing } from '@/constants/theme';
 import {
@@ -83,9 +84,7 @@ function Pending({ item, onLeave }: { item: PendingPost; onLeave: () => void }) 
         ) : (
           <>
             {tried && !sending && !problem ? (
-              <Text accessibilityLiveRegion="polite" style={styles.note}>
-                Todavía no hay conexión. Seguiremos intentando.
-              </Text>
+              <Note icon="sinRed">Todavía no hay conexión. Seguiremos intentando.</Note>
             ) : null}
             <Button
               label="Intentar ahora"
@@ -163,13 +162,6 @@ const styles = StyleSheet.create({
   text: { gap: spacing.sm },
   title: { fontFamily: fonts.titulo, fontSize: 32, lineHeight: 36, color: colors.tinta },
   detail: { fontFamily: fonts.texto, fontSize: 17, lineHeight: 24, color: colors.tintaSuave },
-  note: {
-    fontFamily: fonts.textoSemi,
-    fontSize: 15,
-    lineHeight: 21,
-    textAlign: 'center',
-    color: colors.tinta,
-  },
   row: { flexDirection: 'row', gap: spacing.sm },
   column: { flex: 1 },
 });

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/button';
 import { Chips } from '@/components/chips';
 import { IconButton } from '@/components/icon-button';
+import { Note } from '@/components/note';
 import { colors, fonts, spacing } from '@/constants/theme';
 import {
   defaultFilters,
@@ -111,7 +112,7 @@ function FilterSheetContent({
               style={styles.slider}
             />
             {located ? null : (
-              <Text style={styles.note}>Para filtrar por distancia necesitamos tu ubicación.</Text>
+              <Note icon="ubicacion">Para filtrar por distancia necesitamos tu ubicación.</Note>
             )}
           </View>
           <Button
@@ -145,5 +146,4 @@ const styles = StyleSheet.create({
   label: { fontFamily: fonts.textoFuerte, fontSize: 15, color: colors.tinta },
   km: { fontFamily: fonts.titulo, fontSize: 24, color: colors.tinta },
   slider: { height: 48 },
-  note: { fontFamily: fonts.textoSemi, fontSize: 14, color: colors.tintaSuave },
 });

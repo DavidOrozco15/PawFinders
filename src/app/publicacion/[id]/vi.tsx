@@ -1,16 +1,17 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AccountScreen, Hero } from '@/components/account-screen';
 import { Button } from '@/components/button';
 import { Chips } from '@/components/chips';
 import { DateTimeField } from '@/components/date-time-field';
 import { FieldError } from '@/components/field-error';
+import { Note } from '@/components/note';
 import { PlacePicker, type Place } from '@/components/place-picker';
 import { PostMissing } from '@/components/post-missing';
 import { TextField } from '@/components/text-field';
-import { colors, fonts, spacing } from '@/constants/theme';
+import { colors, spacing } from '@/constants/theme';
 import { getPetName } from '@/lib/notice-text';
 import { matchSex } from '@/lib/pet-text';
 import { usePost, type Post } from '@/lib/posts';
@@ -136,10 +137,10 @@ function SightingForm({ uid, post }: { uid: string; post: Post }) {
         <>
           {submitted && problem ? <FieldError>{problem}</FieldError> : null}
           {error ? <FieldError>{error}</FieldError> : null}
-          <Button label="Enviar pista" onPress={submit} loading={sending} />
-          <Text style={styles.privacy}>
+          <Note icon="candado">
             Solo el dueño verá la pista. No le mostramos tu nombre ni tu teléfono.
-          </Text>
+          </Note>
+          <Button label="Enviar pista" onPress={submit} loading={sending} />
         </>
       }>
       <PlacePicker
@@ -202,11 +203,4 @@ function SightingForm({ uid, post }: { uid: string; post: Post }) {
 const styles = StyleSheet.create({
   group: { gap: spacing.sm },
   when: { flexDirection: 'row', gap: spacing.sm },
-  privacy: {
-    fontFamily: fonts.textoSemi,
-    fontSize: 14,
-    lineHeight: 20,
-    textAlign: 'center',
-    color: colors.tintaSuave,
-  },
 });

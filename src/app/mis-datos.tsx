@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router';
-import { StyleSheet, Text } from 'react-native';
 
 import { AccountScreen } from '@/components/account-screen';
 import { Button } from '@/components/button';
 import { FieldError } from '@/components/field-error';
 import { LoadState } from '@/components/load-state';
 import { Row, RowGroup } from '@/components/row';
-import { colors, fonts } from '@/constants/theme';
+import { Tip } from '@/components/tip';
+import { colors } from '@/constants/theme';
 import { removeAlertZone, useAlertSettings } from '@/lib/alert-settings';
 import { useClaims } from '@/lib/claim-list';
 import { getKeeperName } from '@/lib/claim-text';
@@ -128,9 +128,9 @@ export default function MisDatosScreen() {
           detail="Respondemos consultas en 10 días hábiles y reclamos en 15."
         />
       </RowGroup>
-      <Text style={styles.note}>
+      <Tip icon="ajustes" color={colors.blanco}>
         Los permisos del teléfono, como la cámara o la ubicación, se cambian en Ajustes.
-      </Text>
+      </Tip>
     </AccountScreen>
   );
 }
@@ -168,7 +168,3 @@ function SentClaimPhone({ claim, busy, run }: { claim: Claim; busy: boolean; run
     />
   );
 }
-
-const styles = StyleSheet.create({
-  note: { fontFamily: fonts.textoSemi, fontSize: 14, lineHeight: 20, color: colors.tintaSuave },
-});

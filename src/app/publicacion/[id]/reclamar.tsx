@@ -7,6 +7,7 @@ import { Button } from '@/components/button';
 import { FieldError } from '@/components/field-error';
 import { Icon } from '@/components/icon';
 import { LoadState } from '@/components/load-state';
+import { Note } from '@/components/note';
 import {
   emptyPhone,
   getPhoneDraftError,
@@ -146,10 +147,10 @@ function ClaimForm({ uid, post, sending, onSending }: ClaimFormProps) {
             <FieldError>Revisa los campos marcados en rojo</FieldError>
           ) : null}
           {error ? <FieldError>{error}</FieldError> : null}
-          <Button label="Enviar" onPress={submit} loading={sending} />
-          <Text style={styles.privacy}>
+          <Note icon="candado">
             Solo quien {matchSex(post.sex, 'la')} cuida verá tu nombre, la seña y la foto.
-          </Text>
+          </Note>
+          <Button label="Enviar" onPress={submit} loading={sending} />
         </>
       }>
       <Tip icon="escudo" color={colors.turquesaClaro}>
@@ -246,11 +247,4 @@ const styles = StyleSheet.create({
     color: colors.tinta,
   },
   optional: { fontFamily: fonts.textoSemi, fontSize: 14, color: colors.tinta },
-  privacy: {
-    fontFamily: fonts.textoSemi,
-    fontSize: 14,
-    lineHeight: 20,
-    textAlign: 'center',
-    color: colors.tintaSuave,
-  },
 });

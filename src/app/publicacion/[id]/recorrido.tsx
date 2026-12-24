@@ -8,6 +8,7 @@ import { ConfirmDelete } from '@/components/confirm-delete';
 import { FieldError } from '@/components/field-error';
 import { IconButton } from '@/components/icon-button';
 import { LoadState } from '@/components/load-state';
+import { Intro, TextGroup } from '@/components/note';
 import { PostMissing } from '@/components/post-missing';
 import { ReportButton } from '@/components/report-button';
 import { TrailDot } from '@/components/trail-dot';
@@ -85,19 +86,19 @@ function Trail({ post }: { post: Post }) {
         <ScrollView
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.lg }]}>
           {loaded ? (
-            <>
+            <TextGroup>
               <Text accessibilityRole="header" style={styles.title}>
                 {describeTrail(trail, post.sex)}
               </Text>
               {countClues(trail) === 0 ? (
-                <Text style={styles.text}>
+                <Intro>
                   Cuando alguien toque “{matchSex(post.sex, 'La')} vi” en tu reporte, aquí verás el
                   lugar, la hora y hacia dónde iba.
-                </Text>
+                </Intro>
               ) : (
-                <Text style={styles.text}>Toca un punto para verlo de cerca en el mapa.</Text>
+                <Intro>Toca un punto para verlo de cerca en el mapa.</Intro>
               )}
-            </>
+            </TextGroup>
           ) : (
             <LoadState failed={sightings.failed || notices.failed} />
           )}
@@ -228,7 +229,6 @@ const styles = StyleSheet.create({
   },
   content: { paddingTop: spacing.lg, paddingHorizontal: 20, gap: spacing.sm },
   title: { fontFamily: fonts.titulo, fontSize: 27, lineHeight: 31, color: colors.tinta },
-  text: { fontFamily: fonts.texto, fontSize: 16, lineHeight: 23, color: colors.tintaSuave },
   list: { marginTop: spacing.xs },
   row: { flexDirection: 'row', gap: spacing.xs },
   line: { paddingTop: 10, alignItems: 'center' },
