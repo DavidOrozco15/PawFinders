@@ -1,6 +1,6 @@
 import { Link } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
@@ -8,9 +8,11 @@ import { Logo } from '@/components/logo';
 import { PetPhotos } from '@/components/pet-photos';
 import { Photo } from '@/components/photo';
 import { PostsMap } from '@/components/posts-map';
+import { Press } from '@/components/press';
 import { Tile } from '@/components/tile';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { BUCARAMANGA } from '@/lib/location';
+import { enterFromBottom } from '@/lib/motion';
 import { defaultFilters, getRegion, type NearbyPost } from '@/lib/nearby';
 import { usePostNotices } from '@/lib/notice-list';
 import { getStatusLabel } from '@/lib/pet-text';
@@ -42,12 +44,12 @@ export default function InicioScreen() {
           PawFinders
         </Text>
         <Link href="/buscar" asChild>
-          <Pressable
+          <Press
             accessibilityRole="link"
             accessibilityLabel="Buscar mascotas"
             style={styles.search}>
             <Icon name="buscar" />
-          </Pressable>
+          </Press>
         </Link>
       </View>
 
@@ -132,9 +134,9 @@ function SearchTile({ post }: { post: NearbyPost }) {
   const { data: sightings = [] } = usePostSightings(post.id);
   const activity = describeActivity(notices, sightings);
   return (
-    <Animated.View entering={FadeInDown.duration(340)}>
+    <Animated.View entering={enterFromBottom}>
       <Link href={{ pathname: '/publicacion/[id]/busqueda', params: { id: post.id } }} asChild>
-        <Pressable accessibilityRole="link" style={styles.searchTile}>
+        <Press accessibilityRole="link" style={styles.searchTile}>
           <Photo
             path={post.photoPath}
             label={post.name ? `Foto de ${post.name}` : 'Foto de tu mascota'}
@@ -150,7 +152,7 @@ function SearchTile({ post }: { post: NearbyPost }) {
             </Text>
           </View>
           <Icon name="flecha" color={colors.blanco} />
-        </Pressable>
+        </Press>
       </Link>
     </Animated.View>
   );

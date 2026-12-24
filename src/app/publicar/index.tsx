@@ -1,8 +1,9 @@
 import { useRouter, type Href } from 'expo-router';
-import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { AccountScreen } from '@/components/account-screen';
 import { Icon, type IconName } from '@/components/icon';
+import { Press } from '@/components/press';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 
 /** PUB-01: qué se reporta. */
@@ -40,10 +41,7 @@ export default function PublicarScreen() {
             color={colors.turquesaClaro}
           />
         </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/ayuda')}
-          style={styles.help}>
+        <Press accessibilityRole="button" onPress={() => router.push('/ayuda')} style={styles.help}>
           <View style={[styles.icon, { backgroundColor: colors.turquesaClaro }]}>
             <Icon name="ayuda" />
           </View>
@@ -52,7 +50,7 @@ export default function PublicarScreen() {
             <Text style={styles.text}>Mira a quién llamar</Text>
           </View>
           <Icon name="flecha" size={20} />
-        </Pressable>
+        </Press>
       </View>
     </AccountScreen>
   );
@@ -70,7 +68,7 @@ type OptionProps = {
 function Option({ href, icon, title, text, color, style }: OptionProps) {
   const router = useRouter();
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={title}
       onPress={() => router.push(href)}
@@ -82,7 +80,7 @@ function Option({ href, icon, title, text, color, style }: OptionProps) {
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.text}>{text}</Text>
       </View>
-    </Pressable>
+    </Press>
   );
 }
 

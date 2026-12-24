@@ -1,6 +1,6 @@
 import { useRouter, type Href } from 'expo-router';
 import { Fragment, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
@@ -9,6 +9,7 @@ import { Icon, type IconName } from '@/components/icon';
 import { IconButton } from '@/components/icon-button';
 import { LoadState } from '@/components/load-state';
 import { Photo } from '@/components/photo';
+import { Press } from '@/components/press';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { useClaims } from '@/lib/claim-list';
 import { getClaimNewsDate, getKeeperName, isClaimAnswerUnread } from '@/lib/claim-text';
@@ -227,7 +228,7 @@ export default function AvisosScreen() {
         />
       </View>
       {isPushAvailable && permission && permission !== 'activo' ? (
-        <Pressable
+        <Press
           accessibilityRole="button"
           onPress={() => router.push('/activar-avisos')}
           style={styles.activate}>
@@ -236,13 +237,13 @@ export default function AvisosScreen() {
             Activa los avisos para enterarte con la app cerrada
           </Text>
           <Icon name="flecha" size={20} />
-        </Pressable>
+        </Press>
       ) : null}
       <View style={styles.filters}>
         {filters.map(({ value, label }) => {
           const selected = value === filter;
           return (
-            <Pressable
+            <Press
               key={value}
               accessibilityRole="button"
               accessibilityLabel={`Mostrar: ${label}`}
@@ -253,7 +254,7 @@ export default function AvisosScreen() {
               <Text style={[styles.filterText, selected && styles.filterTextSelected]}>
                 {label}
               </Text>
-            </Pressable>
+            </Press>
           );
         })}
       </View>
@@ -291,7 +292,7 @@ function Row({ item }: { item: Item }) {
   const router = useRouter();
   const now = useNow();
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={`${item.title}${item.unread ? '. Sin leer' : ''}`}
       onPress={() => router.push(item.href)}
@@ -311,7 +312,7 @@ function Row({ item }: { item: Item }) {
         <Text style={styles.detail}>{capitalize(describeElapsed(item.date, now))}</Text>
       </View>
       {item.unread ? <View style={styles.dot} /> : null}
-    </Pressable>
+    </Press>
   );
 }
 

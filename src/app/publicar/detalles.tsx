@@ -1,5 +1,5 @@
 import { Redirect, useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { AccountScreen, Strong } from '@/components/account-screen';
 import { Button } from '@/components/button';
@@ -7,6 +7,7 @@ import { Chips } from '@/components/chips';
 import { FieldError } from '@/components/field-error';
 import { Icon } from '@/components/icon';
 import { Photo } from '@/components/photo';
+import { Press } from '@/components/press';
 import { TextField } from '@/components/text-field';
 import { Tip } from '@/components/tip';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
@@ -74,7 +75,7 @@ export default function DetallesScreen() {
         <Strong>Tu teléfono no se publica.</Strong> Otras personas con cuenta verán la foto, el
         lugar y lo que escribiste.
       </Tip>
-      <Pressable
+      <Press
         accessibilityRole="button"
         accessibilityLabel="Corregir los datos de tu mascota"
         disabled={publishing}
@@ -94,7 +95,7 @@ export default function DetallesScreen() {
           </Text>
         </View>
         <Icon name="editar" color={colors.verdeProfundo} />
-      </Pressable>
+      </Press>
     </AccountScreen>
   );
 }

@@ -1,5 +1,5 @@
 import { Link, useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
@@ -7,6 +7,7 @@ import { IconButton } from '@/components/icon-button';
 import { LoadState } from '@/components/load-state';
 import { PetPhotos } from '@/components/pet-photos';
 import { Photo } from '@/components/photo';
+import { Press } from '@/components/press';
 import { Tile } from '@/components/tile';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { usePets } from '@/lib/pets';
@@ -73,7 +74,7 @@ export default function PerfilScreen() {
 function ProfileCard({ profile, email }: { profile: Profile; email: string }) {
   return (
     <Link href="/editar-perfil" asChild>
-      <Pressable
+      <Press
         accessibilityRole="link"
         accessibilityLabel={`Editar perfil. ${profile.name || 'Sin nombre'}`}
         style={styles.card}>
@@ -92,7 +93,7 @@ function ProfileCard({ profile, email }: { profile: Profile; email: string }) {
           </Text>
         </View>
         <Icon name="editar" size={22} color={colors.blanco} />
-      </Pressable>
+      </Press>
     </Link>
   );
 }

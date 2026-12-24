@@ -242,6 +242,7 @@ GitHub las corre todas en cada pull request.
 - `src/app`: pantallas. Cada archivo es una ruta de Expo Router.
 - `src/components`: piezas compartidas, como los bloques del inicio.
 - `src/constants/theme.ts`: colores, letras y medidas.
+- `src/lib/motion.ts`: tiempos y curvas de las animaciones, y la vibración. `src/components/press.tsx` es lo que se puede tocar y `src/components/sheet.tsx`, la hoja que sube desde abajo: úsalos en vez de `Pressable` y `Modal`.
 - `src/lib/firebase.ts`: conexión con Firebase. Al programar usa siempre los emuladores.
 - `src/lib/session.tsx`: estado de la cuenta. Decide qué pantallas se pueden abrir.
 - `src/lib/consents.ts`: textos que cada persona acepta. Si uno cambia, sube su versión para volver a pedirlo.

@@ -1,7 +1,7 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
@@ -11,6 +11,7 @@ import { Intro, TextGroup } from '@/components/note';
 import { Photo } from '@/components/photo';
 import { PostMissing } from '@/components/post-missing';
 import { colors, fonts, spacing } from '@/constants/theme';
+import { enterFromBottom } from '@/lib/motion';
 import { matchSex, isActive } from '@/lib/pet-text';
 import { closePost, usePost, type Return } from '@/lib/posts';
 import { getSaveErrorMessage } from '@/lib/saving';
@@ -62,7 +63,7 @@ export default function CerrarScreen() {
         style={styles.photo}
       />
       <Animated.View
-        entering={FadeInDown.duration(320)}
+        entering={enterFromBottom}
         style={[styles.sheet, { paddingBottom: insets.bottom + spacing.md }]}>
         <TextGroup>
           <Text accessibilityRole="header" style={styles.title}>

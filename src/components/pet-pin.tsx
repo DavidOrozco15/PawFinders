@@ -12,12 +12,19 @@ export const getPinSize = (selected: boolean) =>
 type PetPinProps = {
   post: Pick<Post, 'status' | 'photoPath' | 'name'>;
   selected: boolean;
+  /** Ancho por fuera del mapa. En el mapa lo decide `selected`. */
+  width?: number;
   onReady?: () => void;
 };
 
 /** MAP-03: amarillo si está perdida y verde si alguien la encontró. */
-export function PetPin({ post, selected, onReady }: PetPinProps) {
-  const { width, height } = getPinSize(selected);
+export function PetPin({
+  post,
+  selected,
+  width = getPinSize(selected).width,
+  onReady,
+}: PetPinProps) {
+  const height = Math.round((width * 66) / 54);
   const inset = width / 9;
   const size = width - inset * 2;
   return (

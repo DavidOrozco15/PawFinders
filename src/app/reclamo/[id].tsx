@@ -1,7 +1,7 @@
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { AccountScreen, Hero } from '@/components/account-screen';
 import { Button } from '@/components/button';
@@ -10,6 +10,7 @@ import { FieldError } from '@/components/field-error';
 import { Icon } from '@/components/icon';
 import { LoadState } from '@/components/load-state';
 import { Photo } from '@/components/photo';
+import { Press } from '@/components/press';
 import { ReportButton } from '@/components/report-button';
 import { SharePhoneSheet } from '@/components/share-phone-sheet';
 import { Tip } from '@/components/tip';
@@ -25,6 +26,7 @@ import {
   withdrawClaimantPhone,
   type Claim,
 } from '@/lib/claims';
+import { enterFromBottom } from '@/lib/motion';
 import { capitalize, getSharePermission } from '@/lib/notice-text';
 import { usePost } from '@/lib/posts';
 import { describeElapsed } from '@/lib/time-text';
@@ -163,7 +165,7 @@ function SentClaim({ claim }: { claim: Claim }) {
         </>
       }>
       {keeperContact ? (
-        <Animated.View entering={FadeInDown.duration(340)} style={styles.answer}>
+        <Animated.View entering={enterFromBottom} style={styles.answer}>
           <Text style={styles.answerText}>
             Tu seña coincide. {capitalize(keeper)} compartió su número contigo
           </Text>
@@ -200,7 +202,7 @@ function SentClaim({ claim }: { claim: Claim }) {
         </Tip>
       ) : null}
 
-      <Pressable
+      <Press
         accessibilityRole="button"
         accessibilityLabel="Ver la publicación"
         onPress={() => router.push({ pathname: '/publicacion/[id]', params: { id: claim.postId } })}
@@ -219,7 +221,7 @@ function SentClaim({ claim }: { claim: Claim }) {
           </Text>
         </View>
         <Icon name="flecha" size={20} />
-      </Pressable>
+      </Press>
 
       <SharePhoneSheet
         visible={sharing}

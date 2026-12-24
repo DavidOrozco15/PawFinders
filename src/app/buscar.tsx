@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FilterSheet } from '@/components/filter-sheet';
@@ -8,6 +8,7 @@ import { IconButton } from '@/components/icon-button';
 import { LoadState } from '@/components/load-state';
 import { LoadFailure, MessageCard, NoResults, OfflineNotice } from '@/components/map-messages';
 import { Photo } from '@/components/photo';
+import { Press } from '@/components/press';
 import { StatusBadge } from '@/components/status-badge';
 import { Tip } from '@/components/tip';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
@@ -147,7 +148,7 @@ type OrderButtonProps = {
 
 function OrderButton({ label, selected, disabled = false, onPress }: OrderButtonProps) {
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityState={{ selected, disabled }}
       aria-pressed={selected}
@@ -155,7 +156,7 @@ function OrderButton({ label, selected, disabled = false, onPress }: OrderButton
       onPress={onPress}
       style={[styles.order, selected && styles.orderSelected, disabled && styles.orderDisabled]}>
       <Text style={[styles.orderText, selected && styles.orderTextSelected]}>{label}</Text>
-    </Pressable>
+    </Press>
   );
 }
 
@@ -165,7 +166,7 @@ function PostRow({ post, own, now }: { post: NearbyPost; own: boolean; now: Date
   const distance = post.distance === null ? '' : `A ${describeDistance(post.distance)}, `;
   const elapsed = describeElapsed(post.lostAt, now);
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={`Ver el reporte de ${post.name || (post.status === 'encontrada' ? 'una mascota encontrada' : 'una mascota sin nombre')}`}
       onPress={() => router.push({ pathname: '/publicacion/[id]', params: { id: post.id } })}
@@ -196,7 +197,7 @@ function PostRow({ post, own, now }: { post: NearbyPost; own: boolean; now: Date
           </Text>
         ) : null}
       </View>
-    </Pressable>
+    </Press>
   );
 }
 

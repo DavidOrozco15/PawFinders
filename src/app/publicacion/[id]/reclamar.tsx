@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { AccountScreen, Hero } from '@/components/account-screen';
 import { Button } from '@/components/button';
@@ -17,6 +17,7 @@ import {
 import { Photo } from '@/components/photo';
 import { PhotoSheet } from '@/components/photo-sheet';
 import { PostMissing } from '@/components/post-missing';
+import { Press } from '@/components/press';
 import { TextField } from '@/components/text-field';
 import { Tip } from '@/components/tip';
 import { colors, fonts, spacing } from '@/constants/theme';
@@ -186,7 +187,7 @@ function ClaimForm({ uid, post, sending, onSending }: ClaimFormProps) {
           iconSize={56}
           style={styles.photo}
         />
-        <Pressable
+        <Press
           accessibilityRole="button"
           accessibilityLabel={hasPhoto ? 'Cambiar foto' : 'Agregar una foto tuya con la mascota'}
           onPress={() => setPhotoOpen(true)}
@@ -208,7 +209,7 @@ function ClaimForm({ uid, post, sending, onSending }: ClaimFormProps) {
               <Text style={styles.optional}>Opcional</Text>
             </View>
           )}
-        </Pressable>
+        </Press>
       </View>
       <PhoneConsent
         value={phone}

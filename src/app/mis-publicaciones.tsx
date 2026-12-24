@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { AccountScreen } from '@/components/account-screen';
 import { Button } from '@/components/button';
@@ -8,9 +8,11 @@ import { HouseLogo } from '@/components/house-logo';
 import { Icon } from '@/components/icon';
 import { LoadState } from '@/components/load-state';
 import { Photo } from '@/components/photo';
+import { Press } from '@/components/press';
 import { colors, fonts, spacing } from '@/constants/theme';
 import { usePostClaims } from '@/lib/claim-list';
 import { describeClaims } from '@/lib/claim-text';
+import { enterInOrder } from '@/lib/motion';
 import { usePostNotices } from '@/lib/notice-list';
 import { describeNotices } from '@/lib/notice-text';
 import { usePendingPosts, type PendingPost } from '@/lib/outbox';
@@ -119,10 +121,8 @@ function PostCard({ post, order }: { post: Post; order: number }) {
   const { data: notices = [] } = usePostNotices(post.id);
   const { data: sightings = [] } = usePostSightings(post.id);
   return (
-    <Animated.View
-      entering={FadeInDown.duration(340).delay(Math.min(order, 6) * 45)}
-      style={styles.card}>
-      <Pressable
+    <Animated.View entering={enterInOrder(order)} style={styles.card}>
+      <Press
         accessibilityRole="button"
         accessibilityLabel={`Ver el reporte de ${post.name || (found ? 'la mascota que encontraste' : 'tu mascota')}`}
         onPress={open}>
@@ -152,7 +152,7 @@ function PostCard({ post, order }: { post: Post; order: number }) {
                     .join(', ')
           }
         />
-      </Pressable>
+      </Press>
       {notices.length > 0 ? (
         <Button
           label={`Ver ${describeNotices(notices)}`}

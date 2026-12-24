@@ -1,15 +1,16 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 
 import { AccountScreen } from '@/components/account-screen';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { HouseLogo } from '@/components/house-logo';
-import { Photo } from '@/components/photo';
+import { PetPin } from '@/components/pet-pin';
 import { Tile } from '@/components/tile';
 import { colors, fonts, spacing } from '@/constants/theme';
-import { usePost } from '@/lib/posts';
+import { enterFromBottom, useAppear, useSuccessVibration } from '@/lib/motion';
+import { usePost, type Post } from '@/lib/posts';
 
 /** Confirmación, con lo que más ayuda en las primeras horas. */
 export default function ListoScreen() {
@@ -32,16 +33,7 @@ export default function ListoScreen() {
           <Button label="Volver al inicio" variant="texto" onPress={goHome} />
         </>
       }>
-      <Animated.View entering={FadeInDown.duration(340)}>
-        <Photo
-          path={post?.photoPath ?? null}
-          label="Foto del reporte"
-          icon="huella"
-          iconSize={96}
-          style={styles.photo}
-        />
-        <Text style={styles.badge}>Reporte publicado</Text>
-      </Animated.View>
+      {post ? <PublishedPin post={post} /> : <View style={styles.waiting} />}
       <View style={styles.text}>
         <Text accessibilityRole="header" style={styles.title}>
           {post?.name
@@ -70,8 +62,62 @@ export default function ListoScreen() {
   );
 }
 
+/** Cuándo toca el suelo el marcador, en milisegundos. */
+const LANDING = 420;
+
+/** El marcador cae en el mapa y salen ondas: el reporte ya le llega a la gente. */
+function PublishedPin({ post }: { post: Post }) {
+  const appear = useAppear();
+  useSuccessVibration(LANDING);
+  return (
+    <Animated.View
+      style={[
+        styles.hero,
+        appear({ from: { opacity: 0, transform: [{ scale: 0.96 }] }, duration: 250 }),
+      ]}>
+      {[0, 1].map((wave) => (
+        <Animated.View
+          key={wave}
+          style={[
+            styles.wave,
+            appear({
+              from: { opacity: 0.7, transform: [{ scale: 0.15 }] },
+              to: { opacity: 0, transform: [{ scale: 1.25 }] },
+              duration: 800,
+              delay: LANDING + wave * 200,
+            }),
+            // Antes de caer el marcador no se ven.
+            { animationFillMode: 'forwards' },
+          ]}
+        />
+      ))}
+      <Animated.View
+        style={appear({
+          from: { opacity: 0, transform: [{ translateY: -70 }] },
+          duration: 380,
+          delay: 180,
+          pop: true,
+        })}>
+        <PetPin post={post} selected width={PIN_WIDTH} />
+      </Animated.View>
+      <Animated.View
+        style={[
+          styles.badge,
+          appear({
+            from: { opacity: 0, transform: [{ translateY: 10 }] },
+            duration: 220,
+            delay: LANDING,
+          }),
+        ]}>
+        <Text style={styles.badgeText}>Reporte publicado</Text>
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
 /** PUB-08. */
 function FoundPublished({ id, onClose }: { id: string; onClose: () => void }) {
+  useSuccessVibration(0);
   const router = useRouter();
   return (
     <AccountScreen
@@ -98,7 +144,7 @@ function FoundPublished({ id, onClose }: { id: string; onClose: () => void }) {
           <Button label="Volver al inicio" variant="texto" onPress={onClose} />
         </>
       }>
-      <Animated.View entering={FadeInDown.duration(340)} style={styles.house}>
+      <Animated.View entering={enterFromBottom} style={styles.house}>
         <HouseLogo background={colors.turquesa} height={150} />
       </Animated.View>
       <View style={styles.text}>
@@ -114,8 +160,34 @@ function FoundPublished({ id, onClose }: { id: string; onClose: () => void }) {
   );
 }
 
+const HERO = 280;
+const HERO_BOTTOM = 24;
+const PIN_WIDTH = 140;
+const PIN_HEIGHT = 171;
+const WAVE = 220;
+
 const styles = StyleSheet.create({
-  photo: { height: 280, borderRadius: 32 },
+  waiting: { height: HERO },
+  hero: {
+    height: HERO,
+    paddingBottom: HERO_BOTTOM,
+    borderRadius: 32,
+    overflow: 'hidden',
+    backgroundColor: colors.turquesaClaro,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  wave: {
+    position: 'absolute',
+    opacity: 0,
+    // El centro queda en la punta del marcador.
+    top: (HERO - HERO_BOTTOM) / 2 + PIN_HEIGHT / 2 - WAVE / 2,
+    width: WAVE,
+    height: WAVE,
+    borderRadius: WAVE / 2,
+    borderWidth: 5,
+    borderColor: colors.verde,
+  },
   badge: {
     position: 'absolute',
     left: spacing.md,
@@ -125,10 +197,8 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     overflow: 'hidden',
     backgroundColor: colors.amarillo,
-    fontFamily: fonts.textoFuerte,
-    fontSize: 15,
-    color: colors.tinta,
   },
+  badgeText: { fontFamily: fonts.textoFuerte, fontSize: 15, color: colors.tinta },
   house: {
     height: 260,
     borderRadius: 32,

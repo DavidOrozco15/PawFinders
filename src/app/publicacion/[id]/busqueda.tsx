@@ -1,17 +1,19 @@
 import { Link, Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 
 import { AccountScreen } from '@/components/account-screen';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { Photo } from '@/components/photo';
 import { PostMissing } from '@/components/post-missing';
+import { Press } from '@/components/press';
 import { StatusBadge } from '@/components/status-badge';
 import { TrailMap } from '@/components/trail-map';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { firstSteps, useFirstSteps } from '@/lib/first-steps';
+import { enterInOrder } from '@/lib/motion';
 import { usePostNotices } from '@/lib/notice-list';
 import { capitalize } from '@/lib/notice-text';
 import type { Notice } from '@/lib/notices';
@@ -71,7 +73,7 @@ function SearchPanel({ post }: { post: Post }) {
         <View style={styles.row}>
           <Block half order={0}>
             <Link href={{ pathname: '/publicacion/[id]', params }} asChild>
-              <Pressable
+              <Press
                 accessibilityRole="link"
                 accessibilityLabel="Ver mi reporte"
                 style={styles.photoTile}>
@@ -85,7 +87,7 @@ function SearchPanel({ post }: { post: Post }) {
                 <StatusBadge status={post.status}>
                   {capitalize(describeElapsed(post.lostAt, now))}
                 </StatusBadge>
-              </Pressable>
+              </Press>
             </Link>
           </Block>
           <Block half order={1}>
@@ -119,7 +121,7 @@ function SearchPanel({ post }: { post: Post }) {
         <View style={styles.row}>
           <Block half order={3}>
             <Link href={{ pathname: '/publicacion/[id]/cartel', params }} asChild>
-              <Pressable
+              <Press
                 accessibilityRole="link"
                 style={StyleSheet.flatten([styles.tile, styles.poster])}>
                 <View style={[styles.icon, styles.iconLight]}>
@@ -129,12 +131,12 @@ function SearchPanel({ post }: { post: Post }) {
                   <Text style={styles.tileTitle}>Cartel con QR</Text>
                   <Text style={styles.tileText}>Para WhatsApp o imprimir</Text>
                 </View>
-              </Pressable>
+              </Press>
             </Link>
           </Block>
           <Block half order={4}>
             <Link href={{ pathname: '/publicacion/[id]/pasos', params }} asChild>
-              <Pressable accessibilityRole="link" style={styles.tile}>
+              <Press accessibilityRole="link" style={styles.tile}>
                 <View style={styles.icon}>
                   <Icon name="lista" />
                 </View>
@@ -144,14 +146,14 @@ function SearchPanel({ post }: { post: Post }) {
                     {done.length} de {firstSteps.length} listos
                   </Text>
                 </View>
-              </Pressable>
+              </Press>
             </Link>
           </Block>
         </View>
 
         <Block order={5}>
           <Link href={{ pathname: '/publicacion/[id]/radio', params }} asChild>
-            <Pressable accessibilityRole="link" style={styles.radius}>
+            <Press accessibilityRole="link" style={styles.radius}>
               <View style={styles.icon}>
                 <Icon name="avisos" />
               </View>
@@ -160,7 +162,7 @@ function SearchPanel({ post }: { post: Post }) {
                 <Text style={styles.tileText}>Hasta {post.alertKm} km a la redonda</Text>
               </View>
               <Icon name="flecha" size={20} />
-            </Pressable>
+            </Press>
           </Link>
         </Block>
       </View>
@@ -175,9 +177,7 @@ type BlockProps = { order: number; half?: boolean; children: ReactNode };
 /** Los bloques entran uno tras otro. `half`: va al lado de otro y ocupa la mitad del ancho. */
 function Block({ order, half = false, children }: BlockProps) {
   return (
-    <Animated.View
-      entering={FadeInDown.duration(340).delay(order * 45)}
-      style={half && styles.half}>
+    <Animated.View entering={enterInOrder(order)} style={half && styles.half}>
       {children}
     </Animated.View>
   );
@@ -193,7 +193,7 @@ function NoticesTile({ postId, notices, sex }: NoticesTileProps) {
   const label = unread > 0 ? `${word} nuevo${unread === 1 ? '' : 's'}` : word;
   return (
     <Link href={{ pathname: '/publicacion/[id]/avisos', params: { id: postId } }} asChild>
-      <Pressable
+      <Press
         accessibilityRole="link"
         accessibilityLabel={notices ? `${amount} ${label}` : 'Avisos'}
         style={StyleSheet.flatten([styles.notices, amount === 0 && styles.noticesEmpty])}>
@@ -206,7 +206,7 @@ function NoticesTile({ postId, notices, sex }: NoticesTileProps) {
               : `Aquí verás si alguien ${matchSex(sex, 'la')} tiene`}
           </Text>
         </View>
-      </Pressable>
+      </Press>
     </Link>
   );
 }

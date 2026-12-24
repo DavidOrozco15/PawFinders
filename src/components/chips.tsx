@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { FieldError } from '@/components/field-error';
+import { Press } from '@/components/press';
 import { colors, fonts, radius } from '@/constants/theme';
 
 type ChipsProps<T> = {
@@ -29,7 +30,7 @@ export function Chips<T extends string | boolean>({
         {options.map((option) => {
           const selected = option.value === value;
           return (
-            <Pressable
+            <Press
               key={option.label}
               accessibilityRole="button"
               accessibilityLabel={`${label}: ${option.label}`}
@@ -41,7 +42,7 @@ export function Chips<T extends string | boolean>({
               }}
               style={[styles.chip, selected && styles.chipSelected]}>
               <Text style={[styles.text, selected && styles.textSelected]}>{option.label}</Text>
-            </Pressable>
+            </Press>
           );
         })}
       </View>
