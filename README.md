@@ -2,7 +2,7 @@
 
 App para reportar y encontrar mascotas perdidas en Bucaramanga y su área metropolitana. Está hecha con React Native, Expo y Firebase, primero para Android.
 
-Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con hasta 4 fotos, el reporte de una mascota perdida, “Mis publicaciones”, el panel de inicio, el mapa en vivo con filtros y su lista, los avisos de quien encuentra una mascota, las pistas de quien la vio, el panel de búsqueda, las mascotas encontradas sin reporte, los reclamos de su familia, las coincidencias entre perdidas y encontradas, la pregunta semanal para mantener los reportes al día, compartir una publicación con su página web y su cartel, las notificaciones por zona, reportar y bloquear, “Mis datos”, borrar la cuenta, la ayuda y los ajustes.
+Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con hasta 4 fotos, el reporte de una mascota perdida, “Mis publicaciones”, el panel de inicio, el mapa en vivo con filtros y su lista, los avisos de quien encuentra una mascota, las pistas de quien la vio, el panel de búsqueda, las mascotas encontradas sin reporte, los reclamos de su familia, las coincidencias entre perdidas y encontradas, la pregunta semanal para mantener los reportes al día, compartir una publicación con su página web y su cartel, las notificaciones por zona, los eventos, noticias y consejos que publica el dueño de la app, reportar y bloquear, “Mis datos”, borrar la cuenta, la ayuda y los ajustes.
 
 ## Qué necesitas
 
@@ -233,6 +233,16 @@ La zona va en `alertSettings/{uid}`, redondeada a unos 100 metros, y su autoriza
 
 Antes del lanzamiento faltan el responsable de los datos, su correo, los teléfonos del directorio, cuánto tiempo se guardan las pruebas y los reportes, y la revisión de un abogado y de un veterinario.
 
+## Eventos, noticias y consejos
+
+El dueño de la app los publica desde el panel, en "Anuncios", para todas las cuentas. No son publicidad. Inicio muestra el más reciente, "Eventos y noticias" los muestra todos y en Avisos tienen su filtro. Cada uno se deja de ver solo en la fecha que se elija: un evento, al terminar su día, y lo demás, a los 30 días si no se cambia.
+
+Al publicar se puede enviar una notificación, que solo llega a la app instalada. De 10 p. m. a 6 a. m. llega sin sonido, y cada persona la puede apagar en "Ajustar avisos". Corregir un anuncio no notifica otra vez. "Usar el texto de la temporada de pólvora" llena el formulario con los consejos para diciembre; hay que publicarlo a mano.
+
+Van en `announcements`, que solo escribe el servidor. Cuáles ya abrió cada persona se guarda en su teléfono.
+
+Cuando el dueño responde un mensaje de "Escríbenos", la persona recibe una notificación y lo ve en Avisos.
+
 ## Panel administrativo
 
 Es una página web aparte, para el dueño de la app y pensada para computador: `/panel`. Con los emuladores está en http://localhost:5000/panel.
@@ -244,6 +254,7 @@ Es una página web aparte, para el dueño de la app y pensada para computador: `
 | Mascotas          | Buscar, ver el caso completo, retirar, restaurar, cerrar y borrar publicaciones, y borrar mensajes abusivos                      |
 | Usuarios          | Buscar, ver la actividad, dejar notas internas, enviar el cambio de contraseña, suspender, reactivar y borrar                    |
 | Quejas y reportes | Tablero por estado con los reportes de abuso y los mensajes de "Escríbenos". Si alguien reporta algo resuelto, el caso se reabre |
+| Anuncios          | Publicar, corregir y borrar eventos, noticias y consejos para todas las cuentas, con vista previa                                |
 | Historial         | Todo lo que se ha hecho desde el panel. No se puede borrar desde ahí                                                             |
 
 **Quién entra.** Una cuenta de la app con el permiso `admin`, que solo se da desde el computador con `npm run panel:permiso`. La función `panel` comprueba en cada petición la sesión, el permiso y que la contraseña se haya escrito en las últimas 12 horas. Las reglas de Firestore no abren nada para esa cuenta. El panel nunca muestra teléfonos, señas secretas ni contraseñas, y no deja suspender ni borrar una cuenta que lo maneja.
@@ -295,6 +306,7 @@ GitHub las corre todas en cada pull request.
 - `functions/freshness.js`: cuándo se pregunta si un reporte sigue vigente y cuándo sale del mapa. `functions/reminders.js` envía las notificaciones, `src/lib/freshness.ts` arma los textos y `src/components/still-searching.tsx` es la pregunta.
 - `src/lib/phone-share.ts`: autorización para compartir un teléfono, en avisos y reclamos.
 - `src/lib/alert-settings.ts`: zona, distancia, especies y silencio de cada persona. `src/lib/near-alerts.ts` son sus avisos de cercanía.
+- `src/lib/announcements.ts`: eventos, noticias y consejos. `src/lib/announcement-list.tsx` es su conexión en vivo. `functions/announcements.js` los guarda y los notifica, y `web/panel/anuncios.js` es el formulario del panel.
 - `src/lib/push.ts` y `src/lib/use-push.ts`: permiso, registro del teléfono y qué pantalla abre cada notificación.
 - `plugins/claves.js` y `scripts/app.mjs`: claves y creación de la app instalada.
 - `src/lib/reports.ts`: reportes de abuso. `src/lib/blocked-people.ts` guarda los bloqueos y `src/lib/blocks.tsx` los aplica a todas las listas.

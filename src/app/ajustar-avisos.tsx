@@ -63,7 +63,7 @@ function Choices({ settings }: { settings: AlertSettings }) {
   const router = useRouter();
   const uid = useSession().user?.uid ?? '';
   const { busy, error, run } = useAction();
-  const { zone, km, species, sightings, reunions, quiet } = settings;
+  const { zone, km, species, sightings, reunions, announcements, quiet } = settings;
   const save = (changes: Partial<AlertChoices>) =>
     run(() => saveAlertChoices(uid, settings, changes));
 
@@ -128,11 +128,17 @@ function Choices({ settings }: { settings: AlertSettings }) {
           disabled={!zone}
           onChange={(value) => save({ reunions: value })}
         />
+        <SwitchRow
+          label="Eventos, noticias y consejos"
+          detail="Si los apagas, los ves igual en Inicio"
+          value={announcements}
+          onChange={(value) => save({ announcements: value })}
+        />
       </Card>
       <Card>
         <SwitchRow
           label="Silencio de 10 p. m. a 6 a. m."
-          detail="Lo que pase cerca llega sin sonido ni vibración. Lo de tu mascota sí suena."
+          detail="Lo que pase cerca y los anuncios llegan sin sonido ni vibración. Lo de tu mascota sí suena."
           value={quiet}
           onChange={(value) => save({ quiet: value })}
         />

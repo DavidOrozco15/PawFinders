@@ -1,8 +1,10 @@
 import { createContext, use, type PropsWithChildren } from 'react';
 
+import { useAnnouncements } from './announcement-list';
 import { useBlocks } from './blocks';
 import { useClaims } from './claim-list';
 import { isClaimAnswerUnread } from './claim-text';
+import { watchComplaints } from './complaints';
 import { getAsk } from './freshness';
 import { useMatches } from './match-list';
 import { isMatchUnread } from './match-text';
@@ -13,7 +15,7 @@ import { useMyPosts } from './posts';
 import { useSession } from './session';
 import { useSightings } from './sighting-list';
 import { useMailbox, type Mailbox } from './use-mailbox';
-import type { Watched } from './use-watched';
+import { useWatched, type Watched } from './use-watched';
 
 const NoticesContext = createContext<Mailbox<Notice> | null>(null);
 
@@ -50,8 +52,8 @@ export function useMyNotice(postId: string): Watched<Notice | null> {
 }
 
 /**
- * Avisos, pistas, reclamos, parecidas y mascotas cercanas sin abrir, respuestas sin ver y reportes por
- * confirmar.
+ * Avisos, pistas, reclamos, parecidas, mascotas cercanas y anuncios sin abrir, respuestas sin ver y
+ * reportes por confirmar.
  */
 export function useUnreadCount(): number {
   const { received, sent } = useNotices();
@@ -60,7 +62,11 @@ export function useUnreadCount(): number {
   const { data: near } = useNearAlerts();
   const { data: matches } = useMatches();
   const { data: posts } = useMyPosts();
+  const { data: announcements, isUnread } = useAnnouncements();
+  const { data: complaints } = useWatched(watchComplaints);
   return (
+    (announcements?.filter(({ id }) => isUnread(id)).length ?? 0) +
+    (complaints?.filter(({ unread }) => unread).length ?? 0) +
     (posts?.filter((post) => getAsk(post)?.urgent).length ?? 0) +
     (matches?.filter(isMatchUnread).length ?? 0) +
     (near?.filter(({ openedAt }) => !openedAt).length ?? 0) +

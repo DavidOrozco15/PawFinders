@@ -1,4 +1,5 @@
 // CON-08 y SEG-09: panel web del dueño. Esta parte maneja la entrada, el menú y qué sección se ve.
+import { renderAnnouncements } from './anuncios.js';
 import {
   clearPhotos,
   closeSession,
@@ -32,6 +33,7 @@ const sections = {
     (root, id, ...rest) => (id ? renderUser(root, id, ...rest) : renderUsers(root)),
   ],
   quejas: ['Quejas y reportes', (root, id, ...rest) => renderCases(root, id, ...rest)],
+  anuncios: ['Anuncios', (root, id, ...rest) => renderAnnouncements(root, id, ...rest)],
   historial: ['Historial', (root, _, __, isCurrent) => renderHistory(root, isCurrent)],
 };
 

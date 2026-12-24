@@ -666,7 +666,7 @@ service cloud.firestore {
       function isSettings(data) {
         return data.keys().hasOnly([
             'source', 'location', 'cell', 'place', 'zoneConsentId', 'km', 'species', 'sightings',
-            'reunions', 'quiet', 'updatedAt'
+            'reunions', 'announcements', 'quiet', 'updatedAt'
           ])
           && isKm(data.km)
           && data.species is list
@@ -674,6 +674,7 @@ service cloud.firestore {
           && data.species.toSet().hasOnly(['perro', 'gato', 'otra'])
           && data.sightings is bool
           && data.reunions is bool
+          && data.get('announcements', true) is bool
           && data.quiet is bool
           && data.updatedAt == request.time
           && (data.source == null ? hasNoZone(data) : hasZone(data));
@@ -784,6 +785,10 @@ service cloud.firestore {
       allow read: if isSelf(resource.data.uid);
       // Al enviarlo se comprueba que un intento anterior no lo haya guardado.
       allow get: if resource == null && request.auth.token.email_verified == true;
+      // Marca que ya leyó la respuesta.
+      allow update: if isSelf(resource.data.uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seenAt'])
+        && request.resource.data.seenAt == request.time;
       allow create: if isSelf(request.resource.data.uid)
         && isComplaint(request.resource.data)
         && isCounted(request.resource.data.uid);
@@ -823,6 +828,11 @@ service cloud.firestore {
           && !exists(complaint)
           && existsAfter(complaint);
       }
+    }
+
+    // Eventos, noticias y consejos para todas las cuentas. Los escribe el dueño desde el panel web.
+    match /announcements/{announcementId} {
+      allow read: if isActive();
     }
 
     // SEG-09: por qué está suspendida la cuenta. Solo la escribe el servidor.

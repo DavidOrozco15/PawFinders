@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AnnouncementCard } from '@/components/announcement-card';
 import { Icon } from '@/components/icon';
 import { Logo } from '@/components/logo';
 import { PetPhotos } from '@/components/pet-photos';
@@ -12,6 +13,7 @@ import { Press } from '@/components/press';
 import { StillSearching } from '@/components/still-searching';
 import { Tile } from '@/components/tile';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { useAnnouncements } from '@/lib/announcement-list';
 import { BUCARAMANGA } from '@/lib/location';
 import { usePostMatches } from '@/lib/match-list';
 import { isOffMap } from '@/lib/freshness';
@@ -93,6 +95,7 @@ export default function InicioScreen() {
           iconBackground={colors.turquesaClaro}
         />
       </View>
+      <News />
     </ScrollView>
   );
 }
@@ -131,6 +134,30 @@ function MapTile(nearby: ReturnType<typeof useNearby>) {
         </View>
       </Pressable>
     </Link>
+  );
+}
+
+/** El anuncio más reciente. Va de último: primero están las mascotas perdidas. */
+function News() {
+  const { data, isUnread } = useAnnouncements();
+  if (!data?.length) return null;
+  const [latest] = data;
+  return (
+    <View style={styles.news}>
+      <View style={styles.newsHeader}>
+        <Text accessibilityRole="header" style={styles.newsTitle}>
+          Eventos y noticias
+        </Text>
+        {data.length > 1 ? (
+          <Link href="/anuncios" asChild>
+            <Press accessibilityRole="link" style={styles.newsAll}>
+              <Text style={styles.newsAllText}>Ver los {data.length}</Text>
+            </Press>
+          </Link>
+        ) : null}
+      </View>
+      <AnnouncementCard announcement={latest} unread={isUnread(latest.id)} />
+    </View>
   );
 }
 
@@ -201,6 +228,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   mapText: { fontFamily: fonts.textoFuerte, fontSize: 16, color: colors.tinta },
+  news: { marginTop: 4, gap: 4 },
+  newsHeader: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  newsTitle: { flex: 1, fontFamily: fonts.titulo, fontSize: 21, color: colors.tinta },
+  newsAll: { minHeight: 48, paddingHorizontal: 8, justifyContent: 'center' },
+  newsAllText: { fontFamily: fonts.textoFuerte, fontSize: 16, color: colors.verdeProfundo },
   searchTile: {
     padding: spacing.sm,
     gap: 14,

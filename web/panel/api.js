@@ -108,6 +108,9 @@ async function send(path, query, body) {
   if (response.status === 401) throw askPassword();
   if (response.status === 403) throw new SessionError('Esta cuenta no puede entrar al panel.');
   if (response.status === 404) throw new ShownError('Ya no existe. Actualiza el panel.');
+  if (response.status === 400) {
+    throw new ShownError('Hay un dato que no sirve. Revísalo y vuelve a intentar.');
+  }
   if (response.status === 409) throw new ShownError('Esta cuenta maneja el panel: no se toca.');
   throw new Error(String(response.status));
 }
@@ -135,6 +138,15 @@ export function getPhoto(kind, id, index = 0) {
     url.catch(() => photos.delete(key));
   }
   return photos.get(key);
+}
+
+/** Olvida las fotos de algo que cambió. */
+export function forgetPhotos(kind, id) {
+  for (const [key, url] of photos) {
+    if (!key.startsWith(`${kind}/${id}/`)) continue;
+    photos.delete(key);
+    url.then(URL.revokeObjectURL, () => {});
+  }
 }
 
 /** Al cerrar la sesión no queda ninguna foto en la página. */

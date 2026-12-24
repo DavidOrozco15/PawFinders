@@ -2,6 +2,7 @@
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 
+import { listAnnouncements } from './announcements.js';
 import { getFreshness } from './freshness.js';
 import { liftExpired } from './moderation.js';
 import { listCases } from './panel.js';
@@ -83,7 +84,7 @@ export async function readPanel(owner) {
   // De noche también se hace solo. Así la lista nunca muestra una suspensión vencida.
   await liftExpired();
   const db = getFirestore();
-  const [posts, accounts, profiles, suspensions, cases, notices, sightings, claims] =
+  const [posts, accounts, profiles, suspensions, cases, notices, sightings, claims, announcements] =
     await Promise.all([
       db.collection('posts').orderBy('createdAt', 'desc').limit(MAX_POSTS).get(),
       listAccounts(),
@@ -93,6 +94,7 @@ export async function readPanel(owner) {
       count(db.collection('notices')),
       count(db.collection('sightings')),
       count(db.collection('claims')),
+      listAnnouncements(),
     ]);
   const profileById = new Map(profiles.docs.map((item) => [item.id, item.data()]));
   const suspensionById = new Map(suspensions.docs.map((item) => [item.id, item.data()]));
@@ -100,6 +102,7 @@ export async function readPanel(owner) {
   return {
     email: owner.email,
     cases,
+    announcements,
     totals: { notices, sightings, claims },
     posts: posts.docs.map(readPost),
     users: accounts
@@ -232,6 +235,7 @@ const photoPlaces = {
   pista: 'sightings',
   reclamo: 'claims',
   persona: 'users',
+  anuncio: 'announcements',
 };
 
 /** `index` es 0 para la foto principal y sigue con las demás. */

@@ -11,9 +11,13 @@ import { LoadState } from '@/components/load-state';
 import { Photo } from '@/components/photo';
 import { Press } from '@/components/press';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { useAnnouncements } from '@/lib/announcement-list';
+import { announcementKinds, describeAnnouncement } from '@/lib/announcement-text';
+import type { Announcement } from '@/lib/announcements';
 import { useClaims } from '@/lib/claim-list';
 import { getClaimNewsDate, getKeeperName, isClaimAnswerUnread } from '@/lib/claim-text';
 import type { Claim } from '@/lib/claims';
+import { watchComplaints, type Complaint } from '@/lib/complaints';
 import { getAsk, type Ask } from '@/lib/freshness';
 import { useMatches } from '@/lib/match-list';
 import { getOpenMatches, isMatchUnread } from '@/lib/match-text';
@@ -42,9 +46,10 @@ import type { Sighting } from '@/lib/sightings';
 import { describeElapsed, isSameDay } from '@/lib/time-text';
 import { useNow } from '@/lib/use-now';
 import { usePushPermission } from '@/lib/use-push';
+import { useWatched } from '@/lib/use-watched';
 
 /** `busqueda`: sobre la mascota propia. `cerca`: se perdió en la zona de la persona. */
-type Group = 'busqueda' | 'cerca' | 'otros';
+type Group = 'busqueda' | 'cerca' | 'anuncios' | 'otros';
 
 type Item = {
   key: string;
@@ -205,10 +210,35 @@ const describeAsk = (post: Post, ask: Ask): Item => ({
   href: { pathname: '/publicacion/[id]', params: { id: post.id } },
 });
 
+const describeNews = (announcement: Announcement, unread: boolean, now: Date): Item => ({
+  key: `anuncio-${announcement.id}`,
+  group: 'anuncios',
+  title: announcement.title,
+  detail: describeAnnouncement(announcement, now),
+  date: announcement.createdAt,
+  unread,
+  photoPath: announcement.photoPath,
+  icon: announcementKinds[announcement.kind].icon,
+  href: { pathname: '/anuncio/[id]', params: { id: announcement.id } },
+});
+
+const describeReply = ({ id, text, repliedAt, createdAt, unread }: Complaint): Item => ({
+  key: `respuesta-${id}`,
+  group: 'otros',
+  title: 'Respondimos tu mensaje',
+  detail: `“${text}”`,
+  date: repliedAt ?? createdAt,
+  unread,
+  photoPath: null,
+  icon: 'mensaje',
+  href: '/escribenos',
+});
+
 const filters = [
   { value: 'todos', label: 'Todos' },
   { value: 'busqueda', label: 'Mi búsqueda' },
   { value: 'cerca', label: 'Cerca' },
+  { value: 'anuncios', label: 'Anuncios' },
 ] as const;
 
 const emptyTexts = {
@@ -216,6 +246,7 @@ const emptyTexts = {
   busqueda:
     'Aquí verás los avisos, las pistas y las encontradas que se parecen a la mascota que buscas.',
   cerca: 'Aquí verás las mascotas que se pierdan en la zona que elijas.',
+  anuncios: 'Aquí verás eventos para mascotas, noticias y consejos.',
 };
 
 function getSection(date: Date, now: Date) {
@@ -237,6 +268,8 @@ export default function AvisosScreen() {
   const near = useNearAlerts();
   const matches = useMatches();
   const posts = useMyPosts();
+  const announcements = useAnnouncements();
+  const complaints = useWatched(watchComplaints);
   const lists = [
     received,
     sent,
@@ -247,6 +280,8 @@ export default function AvisosScreen() {
     near,
     matches,
     posts,
+    announcements,
+    complaints,
   ];
   const loaded = lists.every(({ data }) => data);
   const items = [
@@ -257,6 +292,10 @@ export default function AvisosScreen() {
     ...(claims.received.data ?? []).map(describeReceivedClaim),
     ...(claims.sent.data ?? []).map(describeSentClaim),
     ...(near.data ?? []).map(describeNear),
+    ...(announcements.data ?? []).map((item) =>
+      describeNews(item, announcements.isUnread(item.id), now),
+    ),
+    ...(complaints.data ?? []).filter(({ reply }) => reply).map(describeReply),
     ...getOpenMatches(matches.data).map(describeMatch),
     ...(posts.data ?? []).flatMap((post) => {
       const ask = getAsk(post, now);

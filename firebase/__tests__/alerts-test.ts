@@ -95,12 +95,14 @@ describe('reglas de los avisos', () => {
     const save = (changes: object) =>
       setDoc(doc(as('ana'), 'alertSettings/ana'), settings({ ...withoutZone, ...changes }));
     await assertSucceeds(save({}));
+    await assertSucceeds(save({ announcements: false }));
     for (const changes of [
       { km: 11 },
       { km: 0 },
       { species: [] },
       { species: ['loro'] },
       { quiet: 'sí' },
+      { announcements: 'no' },
       { place: 'Provenza' },
       { location: new GeoPoint(7, -73) },
       { otro: 1 },

@@ -1,12 +1,13 @@
 // Lo que el panel ya trajo del servidor.
 import { get } from './api.js';
 
-/** `drafts` guarda lo que se está escribiendo en cada caso, mientras no se cierre la sesión. */
+/** `drafts` guarda lo que se está escribiendo en cada caso o anuncio, mientras no se cierre la sesión. */
 export const data = {
   email: '',
   cases: [],
   posts: [],
   users: [],
+  announcements: [],
   totals: {},
   loadedAt: 0,
   drafts: {},
@@ -22,6 +23,7 @@ export function clearData() {
     cases: [],
     posts: [],
     users: [],
+    announcements: [],
     totals: {},
     loadedAt: 0,
     drafts: {},
@@ -30,6 +32,7 @@ export function clearData() {
 
 export const findUser = (id) => data.users.find((user) => user.id === id);
 export const findPost = (id) => data.posts.find((post) => post.id === id);
+export const findAnnouncement = (id) => data.announcements.find((item) => item.id === id);
 export const getPosts = (ownerId) => data.posts.filter((post) => post.ownerId === ownerId);
 /** Las publicaciones de prueba no tienen una cuenta detrás. */
 export const getUserName = (id) => {

@@ -1,8 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
+import { Linking } from 'react-native';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { fakeAlerts, fakeNearModule, fakeSettingsModule, misuAlert } from '@/test/fake-alerts';
+import { fakeAnnouncements, fireworksTip, walkEvent } from '@/test/fake-announcements';
 import { fakeData, fakePostsModule, miloPost } from '@/test/fake-data';
 import { allConsents, fake } from '@/test/fake-firebase';
 import { fakeMatches, fakeMatchesModule, miloMatch } from '@/test/fake-matches';
@@ -38,6 +40,14 @@ jest.mock(
 jest.mock('@/lib/blocked-people', () => jest.requireActual('@/test/fake-blocks').fakeBlocksModule);
 jest.mock('@/lib/near-alerts', () => jest.requireActual('@/test/fake-alerts').fakeNearModule);
 jest.mock('@/lib/matches', () => jest.requireActual('@/test/fake-matches').fakeMatchesModule);
+jest.mock(
+  '@/lib/announcements',
+  () => jest.requireActual('@/test/fake-announcements').fakeAnnouncementsModule,
+);
+jest.mock(
+  '@/lib/complaints',
+  () => jest.requireActual('@/test/fake-complaints').fakeComplaintsModule,
+);
 jest.mock('@/lib/claims', () => jest.requireActual('@/test/fake-claims').fakeClaimsModule);
 jest.mock('@/lib/sightings', () => jest.requireActual('@/test/fake-sightings').fakeSightingsModule);
 jest.mock('@/lib/photos', () => ({ getPhotoUrl: jest.fn(async () => 'http://fotos/1.jpg') }));
@@ -92,6 +102,7 @@ beforeEach(async () => {
   fakeNotices.reset();
   fakeAlerts.reset();
   fakeMatches.reset();
+  fakeAnnouncements.reset();
   await AsyncStorage.clear();
   push.getPushPermission.mockResolvedValue('activo');
   push.watchTaps.mockImplementation(() => () => {});
@@ -228,6 +239,49 @@ describe('pestaña Avisos', () => {
     fakeAlerts.setNear([{ ...misuAlert, homeAt: new Date() }]);
     await open('/avisos');
     expect(screen.getByText('Misu ya está en casa')).toBeOnTheScreen();
+  });
+});
+
+describe('eventos, noticias y consejos', () => {
+  it('Inicio muestra el más reciente y la lista, todos; al abrirlo queda leído', async () => {
+    fakeAnnouncements.set([fireworksTip, walkEvent]);
+    await start();
+    expect(screen.getByRole('tab', { name: 'Avisos, 2 sin leer' })).toBeOnTheScreen();
+    expect(screen.queryByText(walkEvent.title)).toBeNull();
+    await fireEvent.press(screen.getByRole('link', { name: 'Ver los 2' }));
+    await at('/anuncios');
+    expect(screen.getByText('Próximos eventos')).toBeOnTheScreen();
+    await fireEvent.press(
+      screen.getByRole('link', { name: 'Evento: Caminata con mascotas. Sin leer' }),
+    );
+    await at('/anuncio/caminata');
+    expect(screen.getByText('Parque San Pío')).toBeOnTheScreen();
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue();
+    await press('Abrir enlace');
+    expect(openURL).toHaveBeenCalledWith(walkEvent.link);
+    await press('Volver');
+    await at('/anuncios');
+    expect(
+      await screen.findByRole('link', { name: 'Evento: Caminata con mascotas' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('en Avisos tienen su filtro, y uno que terminó ya no se ve', async () => {
+    fakeNotices.set([luisNotice]);
+    fakeAnnouncements.set([fireworksTip, { ...walkEvent, until: new Date(Date.now() - 1000) }]);
+    await open('/avisos');
+    await press('Mostrar: Anuncios');
+    expect(screen.queryByText(walkEvent.title)).toBeNull();
+    await press(`${fireworksTip.title}. Sin leer`);
+    await at('/anuncio/polvora');
+    await act(async () => router.push('/anuncio/caminata'));
+    expect(await screen.findByText('Este anuncio ya terminó')).toBeOnTheScreen();
+  });
+
+  it('se pueden apagar sus notificaciones', async () => {
+    await open('/ajustar-avisos');
+    await fireEvent.press(screen.getByRole('switch', { name: 'Eventos, noticias y consejos' }));
+    expect(fakeAlerts.getSettings().announcements).toBe(false);
   });
 });
 
