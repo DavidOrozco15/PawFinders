@@ -2,7 +2,7 @@
 
 App para reportar y encontrar mascotas perdidas en Bucaramanga y su área metropolitana. Está hecha con React Native, Expo y Firebase, primero para Android.
 
-Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto, el reporte de una mascota perdida, “Mis publicaciones”, el panel de inicio, el mapa en vivo con filtros y su lista, los avisos de quien encuentra una mascota, las pistas de quien la vio, el panel de búsqueda, las mascotas encontradas sin reporte, los reclamos de su familia, compartir una publicación con su página web y su cartel, las notificaciones por zona, reportar y bloquear, “Mis datos”, borrar la cuenta, la ayuda y los ajustes.
+Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto, el reporte de una mascota perdida, “Mis publicaciones”, el panel de inicio, el mapa en vivo con filtros y su lista, los avisos de quien encuentra una mascota, las pistas de quien la vio, el panel de búsqueda, las mascotas encontradas sin reporte, los reclamos de su familia, las coincidencias entre perdidas y encontradas, compartir una publicación con su página web y su cartel, las notificaciones por zona, reportar y bloquear, “Mis datos”, borrar la cuenta, la ayuda y los ajustes.
 
 ## Qué necesitas
 
@@ -129,6 +129,19 @@ Quien la publica guarda una seña secreta en `users/{uid}/secretSigns`, que nadi
 
 Cada persona puede enviar 5 reclamos al día y uno por publicación. Uno rechazado no se puede retirar, para que nadie pruebe una seña tras otra. El límite lo aplican las reglas con `users/{uid}/limits/claims`.
 
+## Coincidencias automáticas
+
+Cada publicación nueva se compara con las contrarias, en los dos sentidos: una encontrada con las perdidas y una perdida con las encontradas. El dueño de la perdida recibe "¿Será Luna?" y mira la foto. Es una sugerencia con reglas simples, sin inteligencia artificial, y quien encontró a la mascota no se entera.
+
+Se avisa si son de la misma especie, están a menos de 5 km, apareció entre un día antes y 30 días después de perderse y el color se parece. Los colores se agrupan ("café" y "marrón" son el mismo) en `functions/match.js`. Con el mismo color se perdona que el sexo sea distinto. Si a alguna le falta el color, basta con que el sexo no sea contrario.
+
+Las coincidencias están en `users/{uid}/matches`, que escribe la función `cruzarPublicacion`. Se corrigen solas al editar y desaparecen al cerrar, retirar o borrar cualquiera de las dos publicaciones. "No es ella" se puede deshacer. Las publicaciones anteriores a esta función solo se cruzan cuando se publica o edita otra.
+
+| Comando                 | Qué hace                                                                                       |
+| ----------------------- | ---------------------------------------------------------------------------------------------- |
+| `npm run demo:parecida` | Alguien publica una encontrada como tu mascota perdida, a unos 860 m: llega "¿Será ...?"       |
+| `npm run demo:distinta` | Alguien publica una de la misma especie y de otro color: no llega nada, si la tuya tiene color |
+
 ## Compartir, página pública y cartel
 
 Cada publicación activa tiene una página web que abre sin cuenta, en `/p/{id}`. Muestra la foto, el nombre, la raza, el color, la fecha y la zona. No lleva teléfonos, el punto del mapa, la descripción, la seña secreta ni quién la publicó. Al cerrar el caso, la página solo dice que ya está en casa.
@@ -174,7 +187,7 @@ Con los avisos activados y una zona elegida en la app, estos comandos hacen de o
 | `npm run demo:cerca-noche` | Lo mismo de noche: llega sin sonido si tienes activo el silencio |
 | `npm run demo:lejos`       | Una mascota se pierde fuera de tu zona: no llega nada            |
 
-`demo:aviso`, `demo:pista`, `demo:responde`, `demo:reclamo` y `demo:acepta` también envían su notificación.
+`demo:aviso`, `demo:pista`, `demo:parecida`, `demo:responde`, `demo:reclamo` y `demo:acepta` también envían su notificación.
 
 La zona va en `alertSettings/{uid}`, redondeada a unos 100 metros, y su autorización en `users/{uid}/zoneConsents`, que nadie puede borrar. Al dejar de avisar, la zona se borra.
 
@@ -253,6 +266,8 @@ GitHub las corre todas en cada pull request.
 - `src/lib/notices.ts`: avisos, que solo ven quien los envía y el dueño. `src/lib/notice-list.tsx` es su conexión en vivo.
 - `src/lib/sightings.ts`: pistas. `src/lib/sighting-list.tsx` es su conexión en vivo y `src/lib/trail.ts` las ordena en el recorrido.
 - `src/lib/claims.ts`: reclamos de mascotas encontradas. `src/lib/claim-list.tsx` es su conexión en vivo.
+- `functions/match.js`: cuándo una encontrada se parece a una perdida. Lo usan la app y `functions/matches.js`, que cruza las publicaciones.
+- `src/lib/matches.ts`: encontradas parecidas a una mascota de la persona. `src/lib/match-list.tsx` es su conexión en vivo.
 - `src/lib/phone-share.ts`: autorización para compartir un teléfono, en avisos y reclamos.
 - `src/lib/alert-settings.ts`: zona, distancia, especies y silencio de cada persona. `src/lib/near-alerts.ts` son sus avisos de cercanía.
 - `src/lib/push.ts` y `src/lib/use-push.ts`: permiso, registro del teléfono y qué pantalla abre cada notificación.

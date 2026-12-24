@@ -14,6 +14,9 @@ import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { useClaims } from '@/lib/claim-list';
 import { getClaimNewsDate, getKeeperName, isClaimAnswerUnread } from '@/lib/claim-text';
 import type { Claim } from '@/lib/claims';
+import { useMatches } from '@/lib/match-list';
+import { getOpenMatches, isMatchUnread } from '@/lib/match-text';
+import type { Match } from '@/lib/matches';
 import { useNearAlerts } from '@/lib/near-alert-list';
 import type { NearAlert } from '@/lib/near-alerts';
 import { describeDistance } from '@/lib/nearby';
@@ -164,6 +167,18 @@ const describeNear = (alert: NearAlert): Item => ({
   href: { pathname: '/publicacion/[id]', params: { id: alert.postId } },
 });
 
+const describeMatch = (match: Match): Item => ({
+  key: `parecida-${match.id}`,
+  group: 'busqueda',
+  title: match.petName ? `¿Será ${match.petName}?` : '¿Será tu mascota?',
+  detail: `Encontraron: ${describePet(match).toLocaleLowerCase('es')}, a ${describeDistance(match.distance)}`,
+  date: match.createdAt,
+  unread: isMatchUnread(match),
+  photoPath: match.photoPath,
+  icon: 'huella',
+  href: { pathname: '/publicacion/[id]/coincidencias', params: { id: match.lostId } },
+});
+
 const filters = [
   { value: 'todos', label: 'Todos' },
   { value: 'busqueda', label: 'Mi búsqueda' },
@@ -172,7 +187,8 @@ const filters = [
 
 const emptyTexts = {
   todos: 'Te avisaremos si se pierde una mascota cerca o si alguien responde a tus publicaciones.',
-  busqueda: 'Aquí verás los avisos y las pistas de la mascota que buscas.',
+  busqueda:
+    'Aquí verás los avisos, las pistas y las encontradas que se parecen a la mascota que buscas.',
   cerca: 'Aquí verás las mascotas que se pierdan en la zona que elijas.',
 };
 
@@ -193,6 +209,7 @@ export default function AvisosScreen() {
   const sightings = useSightings();
   const claims = useClaims();
   const near = useNearAlerts();
+  const matches = useMatches();
   const lists = [
     received,
     sent,
@@ -201,6 +218,7 @@ export default function AvisosScreen() {
     claims.received,
     claims.sent,
     near,
+    matches,
   ];
   const loaded = lists.every(({ data }) => data);
   const items = [
@@ -211,6 +229,7 @@ export default function AvisosScreen() {
     ...(claims.received.data ?? []).map(describeReceivedClaim),
     ...(claims.sent.data ?? []).map(describeSentClaim),
     ...(near.data ?? []).map(describeNear),
+    ...getOpenMatches(matches.data).map(describeMatch),
   ]
     .filter(({ group }) => filter === 'todos' || group === filter)
     .sort((a, b) => b.date.getTime() - a.date.getTime());

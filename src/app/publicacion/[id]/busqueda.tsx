@@ -13,6 +13,8 @@ import { StatusBadge } from '@/components/status-badge';
 import { TrailMap } from '@/components/trail-map';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { firstSteps, useFirstSteps } from '@/lib/first-steps';
+import { usePostMatches } from '@/lib/match-list';
+import { describeMatches, getOpenMatches, isMatchUnread } from '@/lib/match-text';
 import { enterInOrder } from '@/lib/motion';
 import { usePostNotices } from '@/lib/notice-list';
 import { capitalize } from '@/lib/notice-text';
@@ -42,6 +44,9 @@ function SearchPanel({ post }: { post: Post }) {
   const now = useNow();
   const { data: notices } = usePostNotices(post.id);
   const { data: sightings } = usePostSightings(post.id);
+  const { data: matches } = usePostMatches(post.id);
+  const similar = getOpenMatches(matches);
+  const newSimilar = similar.filter(isMatchUnread).length;
   const { done } = useFirstSteps(post.id);
   const params = { id: post.id };
   const trail = buildTrail(post, sightings ?? [], notices ?? []);
@@ -96,6 +101,31 @@ function SearchPanel({ post }: { post: Post }) {
         </View>
 
         <Block order={2}>
+          <Link href={{ pathname: '/publicacion/[id]/coincidencias', params }} asChild>
+            <Press
+              accessibilityRole="link"
+              style={StyleSheet.flatten([styles.radius, similar.length > 0 && styles.similar])}>
+              <View style={[styles.icon, similar.length > 0 && styles.iconLight]}>
+                <Icon name="huella" />
+              </View>
+              <View style={styles.radiusText}>
+                <Text style={styles.radiusTitle}>
+                  {similar.length > 0
+                    ? capitalize(describeMatches(similar.length))
+                    : 'Encontradas parecidas'}
+                </Text>
+                <Text style={[styles.tileText, similar.length > 0 && styles.dark]}>
+                  {similar.length > 0
+                    ? `Mira si alguna es ${post.name || 'tu mascota'}${newSimilar > 0 ? `. ${capitalize(describeNew(newSimilar))}` : ''}`
+                    : 'Ninguna por ahora. Te avisamos si aparece'}
+                </Text>
+              </View>
+              <Icon name="flecha" size={20} />
+            </Press>
+          </Link>
+        </Block>
+
+        <Block order={3}>
           <Link href={{ pathname: '/publicacion/[id]/recorrido', params }} asChild>
             <Pressable
               accessibilityRole="link"
@@ -119,7 +149,7 @@ function SearchPanel({ post }: { post: Post }) {
         </Block>
 
         <View style={styles.row}>
-          <Block half order={3}>
+          <Block half order={4}>
             <Link href={{ pathname: '/publicacion/[id]/cartel', params }} asChild>
               <Press
                 accessibilityRole="link"
@@ -134,7 +164,7 @@ function SearchPanel({ post }: { post: Post }) {
               </Press>
             </Link>
           </Block>
-          <Block half order={4}>
+          <Block half order={5}>
             <Link href={{ pathname: '/publicacion/[id]/pasos', params }} asChild>
               <Press accessibilityRole="link" style={styles.tile}>
                 <View style={styles.icon}>
@@ -151,7 +181,7 @@ function SearchPanel({ post }: { post: Post }) {
           </Block>
         </View>
 
-        <Block order={5}>
+        <Block order={6}>
           <Link href={{ pathname: '/publicacion/[id]/radio', params }} asChild>
             <Press accessibilityRole="link" style={styles.radius}>
               <View style={styles.icon}>
@@ -292,6 +322,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  similar: { backgroundColor: colors.amarillo },
   radiusText: { flex: 1 },
   radiusTitle: { fontFamily: fonts.textoSemi, fontSize: 16, lineHeight: 21, color: colors.tinta },
 });

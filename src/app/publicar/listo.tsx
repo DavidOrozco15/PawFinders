@@ -9,6 +9,8 @@ import { HouseLogo } from '@/components/house-logo';
 import { PetPin } from '@/components/pet-pin';
 import { Tile } from '@/components/tile';
 import { colors, fonts, spacing } from '@/constants/theme';
+import { usePostMatches } from '@/lib/match-list';
+import { describeMatches } from '@/lib/match-text';
 import { enterFromBottom, useAppear, useSuccessVibration } from '@/lib/motion';
 import { usePost, type Post } from '@/lib/posts';
 
@@ -17,6 +19,7 @@ export default function ListoScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: post } = usePost(id);
+  const { data: matches = [] } = usePostMatches(id);
   const goHome = () => (router.canGoBack() ? router.back() : router.replace('/'));
   if (post?.status === 'encontrada') return <FoundPublished id={id} onClose={goHome} />;
   return (
@@ -24,6 +27,16 @@ export default function ListoScreen() {
       back={{ cerrar: true, onPress: goHome }}
       footer={
         <>
+          {matches.length > 0 ? (
+            <Button
+              label={`Ver ${describeMatches(matches.length)}`}
+              variant="urgente"
+              icon={<Icon name="huella" />}
+              onPress={() =>
+                router.push({ pathname: '/publicacion/[id]/coincidencias', params: { id } })
+              }
+            />
+          ) : null}
           <Button
             label="Ir al panel de búsqueda"
             onPress={() =>
@@ -152,8 +165,8 @@ function FoundPublished({ id, onClose }: { id: string; onClose: () => void }) {
           Gracias por cuidarla
         </Text>
         <Text style={styles.detail}>
-          Ya aparece en verde en el mapa. Quien diga que es suya tendrá que contarte una seña que no
-          se ve en la foto.
+          Ya aparece en verde en el mapa. Si se parece a una perdida, le avisamos a su familia.
+          Quien diga que es suya tendrá que contarte una seña que no se ve en la foto.
         </Text>
       </View>
     </AccountScreen>

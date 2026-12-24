@@ -119,7 +119,14 @@ describe('grupos de marcadores', () => {
 describe('mascotas parecidas a una encontrada', () => {
   const day = 24 * 60 * 60 * 1000;
   const date = new Date(2026, 5, 15);
-  const found = { species: 'gato', color: 'Negra con blanco', location: home, date } as const;
+  const found = {
+    species: 'gato',
+    breed: '',
+    sex: null,
+    color: 'Negra con blanco',
+    location: home,
+    date,
+  } as const;
   const lost = (id: string, km: number, changes = {}) =>
     post(id, km, { lostAt: new Date(date.getTime() - day), ...changes });
 

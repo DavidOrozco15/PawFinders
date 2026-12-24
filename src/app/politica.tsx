@@ -70,6 +70,10 @@ export default function PoliticaScreen() {
               text: 'Para reportar más rápido a una mascota perdida.',
             },
             {
+              title: 'Tus publicaciones',
+              text: 'Comparamos las mascotas perdidas con las encontradas por especie, color, sexo, lugar y fecha, para avisarle a la familia si alguna se parece.',
+            },
+            {
               title: 'Tu ubicación',
               text: 'La leemos solo con la app abierta. La zona de tus avisos la usamos únicamente para saber qué mascotas se pierden cerca.',
             },

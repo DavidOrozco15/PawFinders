@@ -51,7 +51,8 @@ export default function AjustarAvisosScreen() {
         </View>
       ) : null}
       <Tip icon="huella" color={colors.turquesaClaro}>
-        <Strong>Siempre te avisamos</Strong> si alguien encuentra a tu mascota o te responde.
+        <Strong>Siempre te avisamos</Strong> si alguien encuentra a tu mascota, si aparece una
+        parecida o si te responden.
       </Tip>
       {settings ? <Choices settings={settings} /> : <LoadState failed={failed} />}
     </AccountScreen>

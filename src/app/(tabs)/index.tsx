@@ -12,6 +12,7 @@ import { Press } from '@/components/press';
 import { Tile } from '@/components/tile';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { BUCARAMANGA } from '@/lib/location';
+import { usePostMatches } from '@/lib/match-list';
 import { enterFromBottom } from '@/lib/motion';
 import { defaultFilters, getRegion, type NearbyPost } from '@/lib/nearby';
 import { usePostNotices } from '@/lib/notice-list';
@@ -132,7 +133,8 @@ function SearchTile({ post }: { post: NearbyPost }) {
   const now = useNow();
   const { data: notices = [] } = usePostNotices(post.id);
   const { data: sightings = [] } = usePostSightings(post.id);
-  const activity = describeActivity(notices, sightings);
+  const { data: matches } = usePostMatches(post.id);
+  const activity = describeActivity(notices, sightings, matches);
   return (
     <Animated.View entering={enterFromBottom}>
       <Link href={{ pathname: '/publicacion/[id]/busqueda', params: { id: post.id } }} asChild>

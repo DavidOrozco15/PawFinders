@@ -1,3 +1,4 @@
+import { miloMatch } from '@/test/fake-matches';
 import { miloPost } from '@/test/fake-data';
 import { luisNotice } from '@/test/fake-notices';
 import { miloSighting } from '@/test/fake-sightings';
@@ -54,4 +55,10 @@ it('resume los avisos y las pistas sin ver', () => {
   expect(describeActivity([luisNotice], [miloSighting, miloSighting])).toBe(
     '1 aviso y 2 pistas, 3 sin ver',
   );
+  const seen = { ...miloMatch, openedAt: new Date() };
+  const dismissed = { ...miloMatch, dismissedAt: new Date() };
+  expect(describeActivity([], [], [miloMatch, seen, dismissed])).toBe(
+    '2 encontradas parecidas, 1 sin ver',
+  );
+  expect(describeActivity([], [], [dismissed])).toBeNull();
 });

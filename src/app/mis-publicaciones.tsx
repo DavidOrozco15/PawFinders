@@ -12,6 +12,8 @@ import { Press } from '@/components/press';
 import { colors, fonts, spacing } from '@/constants/theme';
 import { usePostClaims } from '@/lib/claim-list';
 import { describeClaims } from '@/lib/claim-text';
+import { usePostMatches } from '@/lib/match-list';
+import { describeMatches, getOpenMatches, isMatchUnread } from '@/lib/match-text';
 import { enterInOrder } from '@/lib/motion';
 import { usePostNotices } from '@/lib/notice-list';
 import { describeNotices } from '@/lib/notice-text';
@@ -120,6 +122,7 @@ function PostCard({ post, order }: { post: Post; order: number }) {
   const { data: claims = [] } = usePostClaims(post.id);
   const { data: notices = [] } = usePostNotices(post.id);
   const { data: sightings = [] } = usePostSightings(post.id);
+  const matches = getOpenMatches(usePostMatches(post.id).data);
   return (
     <Animated.View entering={enterInOrder(order)} style={styles.card}>
       <Press
@@ -159,6 +162,14 @@ function PostCard({ post, order }: { post: Post; order: number }) {
           variant={notices.some(({ openedAt }) => !openedAt) ? 'urgente' : 'suave'}
           icon={<Icon name="avisos" />}
           onPress={() => router.push({ pathname: '/publicacion/[id]/avisos', params })}
+        />
+      ) : null}
+      {matches.length > 0 ? (
+        <Button
+          label={`Ver ${describeMatches(matches.length)}`}
+          variant={matches.some(isMatchUnread) ? 'urgente' : 'suave'}
+          icon={<Icon name="buscar" />}
+          onPress={() => router.push({ pathname: '/publicacion/[id]/coincidencias', params })}
         />
       ) : null}
       {claims.length > 0 ? (
