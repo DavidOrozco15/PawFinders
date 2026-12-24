@@ -19,6 +19,12 @@ import {
 } from './consents';
 import { auth } from './firebase';
 import { watchSuspension, type Suspension } from './moderation';
+import {
+  saveProfile,
+  watchPersonalData,
+  type PersonalData,
+  type PersonalDataState,
+} from './personal-data';
 import { forgetDevice } from './push';
 import { registerUse } from './session-expiry';
 
@@ -31,12 +37,14 @@ export type SessionStatus =
   | 'sin-confirmar'
   | 'suspendida'
   | 'sin-permisos'
+  | 'sin-datos'
   | 'sin-conexion'
   | 'lista';
 
 export function getSessionStatus(
   user: SessionUser | null | undefined,
   consents: ConsentState | null,
+  personalData: PersonalDataState | null,
   suspended = false,
 ): SessionStatus {
   if (user === undefined) return 'cargando';
@@ -44,9 +52,15 @@ export function getSessionStatus(
   if (!user.emailVerified) return 'sin-confirmar';
   if (suspended) return 'suspendida';
   if (!consents) return 'cargando';
-  if (getMissingConsents(consents.accepted).length === 0) return 'lista';
-  if (consents.confirmed) return 'sin-permisos';
-  return consents.unreachable ? 'sin-conexion' : 'cargando';
+  // Los permisos van primero: sin ellos no se le piden más datos.
+  if (getMissingConsents(consents.accepted).length > 0) {
+    if (consents.confirmed) return 'sin-permisos';
+    return consents.unreachable ? 'sin-conexion' : 'cargando';
+  }
+  if (!personalData) return 'cargando';
+  if (personalData.complete) return 'lista';
+  if (personalData.confirmed) return 'sin-datos';
+  return personalData.unreachable ? 'sin-conexion' : 'cargando';
 }
 
 type Session = {
@@ -57,7 +71,7 @@ type Session = {
   suspension: Suspension | null;
   /** El primer correo de confirmación no salió. */
   verificationFailed: boolean;
-  signUp: (email: string, password: string) => Promise<void>;
+  signUp: (email: string, password: string, data: PersonalData) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
@@ -119,6 +133,10 @@ async function checkVerification() {
 export function SessionProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<SessionUser | null | undefined>(undefined);
   const [consents, setConsents] = useState<{ uid: string; state: ConsentState } | null>(null);
+  const [personalData, setPersonalData] = useState<{
+    uid: string;
+    state: PersonalDataState;
+  } | null>(null);
   const [suspension, setSuspension] = useState<{ uid: string; state: Suspension } | null>(null);
   const [verificationFailed, setVerificationFailed] = useState(false);
   /** El servidor borra los permisos antes que la cuenta: sin esto, la app los volvería a pedir. */
@@ -164,6 +182,11 @@ export function SessionProvider({ children }: PropsWithChildren) {
 
   useEffect(() => {
     if (!uid) return;
+    return watchPersonalData(uid, (state) => setPersonalData({ uid, state }));
+  }, [uid]);
+
+  useEffect(() => {
+    if (!uid) return;
     let known = false;
     return watchSuspension(uid, async (state) => {
       const changed = known !== Boolean(state);
@@ -175,13 +198,14 @@ export function SessionProvider({ children }: PropsWithChildren) {
     });
   }, [uid]);
 
-  const signUp = async (email: string, password: string) => {
+  const signUp = async (email: string, password: string, data: PersonalData) => {
     setAccountDeleted(false);
     setVerificationFailed(false);
     const { user: created } = await createUserWithEmailAndPassword(auth, email.trim(), password);
-    // La cuenta ya existe y la app pasa a "Confirma tu correo". Si los permisos no se
-    // guardan, se vuelven a pedir junto con las normas.
-    acceptConsents(created.uid, ['edad', 'datos']).catch(() => {});
+    // La cuenta ya existe y la app pasa a "Confirma tu correo". Si los permisos o
+    // los datos no se guardan, se vuelven a pedir después de confirmarlo.
+    acceptConsents(created.uid, ['datos']).catch(() => {});
+    saveProfile(created.uid, data).catch(() => {});
     sendEmailVerification(created).catch(() => setVerificationFailed(true));
   };
 
@@ -204,6 +228,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
 
   const currentSuspension = suspension?.uid === uid ? (suspension?.state ?? null) : null;
   const consentState = consents?.uid === uid ? (consents?.state ?? null) : null;
+  const personalDataState = personalData?.uid === uid ? (personalData?.state ?? null) : null;
   const missingConsents = getMissingConsents(consentState?.accepted ?? []);
 
   return (
@@ -212,7 +237,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
         status:
           deleting && user
             ? 'lista'
-            : getSessionStatus(user, consentState, currentSuspension !== null),
+            : getSessionStatus(user, consentState, personalDataState, currentSuspension !== null),
         user: user ?? null,
         missingConsents,
         suspension: currentSuspension,

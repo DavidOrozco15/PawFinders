@@ -13,17 +13,17 @@ export const dataPermission: Permission = {
     {
       icon: 'perfil',
       title: 'Qué guardamos',
-      text: 'Tu correo y lo que tú agregues: nombre, foto, teléfono, mascotas y publicaciones.',
+      text: 'Tu nombre, fecha de nacimiento, teléfono y correo, y lo que tú agregues: foto, mascotas y publicaciones.',
     },
     {
       icon: 'huella',
       title: 'Para qué',
-      text: 'Para que entres a tu cuenta, para ayudar a que las mascotas vuelvan a casa y para avisarte.',
+      text: 'Para que entres a tu cuenta, para saber que eres mayor de edad, para ayudar a que las mascotas vuelvan a casa y para avisarte.',
     },
     {
       icon: 'ojo',
       title: 'Quién los ve',
-      text: 'Lo que publicas lo ven otras personas. Tu teléfono, solo la persona con quien lo compartas.',
+      text: 'Lo que publicas lo ven otras personas. Tu teléfono, solo la persona con quien lo compartas. Tu fecha de nacimiento, nadie más.',
     },
     {
       icon: 'escudo',
@@ -43,9 +43,8 @@ export const dataPermission: Permission = {
  * Si un texto cambia, sube su `version`: la app lo volverá a pedir a todas las cuentas.
  */
 export const consents = {
-  edad: { version: 1, label: 'Tengo 18 años o más', text: 'Tengo 18 años o más' },
   datos: {
-    version: 2,
+    version: 3,
     label: dataPermission.label,
     text: getPermissionText(dataPermission),
   },

@@ -31,6 +31,44 @@ export function getPasswordError(password: string): string | null {
   return failed ? `A tu contraseña ${failed.missing}` : null;
 }
 
+export const getNameError = (value: string): string | null =>
+  value.trim() ? null : 'Escribe tu nombre';
+
+/** Pone las barras mientras se escribe: `25081990` queda en `25/08/1990`. */
+export function formatBirthInput(value: string): string {
+  const digits = value.replace(/\D/g, '').slice(0, 8);
+  return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join('/');
+}
+
+/** De `25/08/1990` a `1990-08-25`, o `null` si está incompleta o el día no existe. */
+export function parseBirthDate(value: string): string | null {
+  const [, day, month, year] = value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/) ?? [];
+  if (!day) return null;
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  const text = `${year}-${month}-${day}`;
+  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(text) ? text : null;
+}
+
+/** De `1990-08-25` a `25/08/1990`. */
+export const formatBirthDate = (date: string) => date.split('-').reverse().join('/');
+
+/** CTA-02: edad para tener cuenta. Las reglas repiten esta revisión en `firebase/firestore.rules`. */
+export const MIN_AGE = 18;
+
+/** `now` cuenta con la fecha del teléfono. */
+export function getBirthDateError(value: string, now = new Date()): string | null {
+  if (!value) return 'Escribe tu fecha de nacimiento';
+  if (value.length < 10) return 'Escribe el día, el mes y el año completos, como 25/08/1990';
+  const date = parseBirthDate(value);
+  if (!date) return 'Esa fecha no existe. Revisa el día y el mes';
+  const [year, month, day] = date.split('-').map(Number);
+  const hadBirthday =
+    now.getMonth() + 1 > month || (now.getMonth() + 1 === month && now.getDate() >= day);
+  const age = now.getFullYear() - year - (hadBirthday ? 0 : 1);
+  if (year < 1900 || age < 0) return 'Revisa el año';
+  return age < MIN_AGE ? `Para usar PawFinders debes tener ${MIN_AGE} años o más` : null;
+}
+
 /** PER-01: deja solo los 10 dígitos, sin espacios ni el +57. */
 export const cleanPhone = (value: string) =>
   value.replace(/[\s().-]/g, '').replace(/^\+?57(?=\d{10}$)/, '');

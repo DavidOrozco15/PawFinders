@@ -43,6 +43,7 @@ const entries = {
   'sin-confirmar': 'confirma-correo',
   suspendida: 'suspendida',
   'sin-permisos': 'normas',
+  'sin-datos': 'completar-datos',
   'sin-conexion': 'sin-conexion',
   lista: '(tabs)',
 } as const satisfies Record<Exclude<SessionStatus, 'cargando'>, string>;
@@ -143,9 +144,9 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
                     <Stack.Screen name="ayuda" options={{ headerShown: false }} />
                     <Stack.Screen name="conoce" options={{ headerShown: false }} />
                   </Stack.Protected>
-                  {/* SEG-09: una cuenta suspendida todavía puede escribir y borrarse. */}
+                  {/* Una cuenta suspendida (SEG-09) o sin sus datos todavía puede escribir y borrarse. */}
                   <Stack.Protected
-                    guard={status === 'lista' || status === 'suspendida'}
+                    guard={status === 'lista' || status === 'suspendida' || status === 'sin-datos'}
                     redirectTo={entry}>
                     <Stack.Screen name="escribenos" options={{ headerShown: false }} />
                     <Stack.Screen name="borrar-cuenta" options={{ headerShown: false }} />
@@ -165,6 +166,9 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
                   </Stack.Protected>
                   <Stack.Protected guard={status === 'sin-permisos'} redirectTo={entry}>
                     <Stack.Screen name="normas" options={{ headerShown: false }} />
+                  </Stack.Protected>
+                  <Stack.Protected guard={status === 'sin-datos'} redirectTo={entry}>
+                    <Stack.Screen name="completar-datos" options={{ headerShown: false }} />
                   </Stack.Protected>
                   <Stack.Protected guard={status === 'sin-conexion'} redirectTo={entry}>
                     <Stack.Screen name="sin-conexion" options={{ headerShown: false }} />

@@ -4,6 +4,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 import { Dimensions } from 'react-native';
 
 import { registerUse, SESSION_DAYS } from '@/lib/session-expiry';
+import { fakeData, fakePersonalDataModule } from '@/test/fake-data';
 import {
   allConsents,
   fake,
@@ -28,6 +29,10 @@ jest.mock('@/lib/moderation', () => ({
 jest.mock('firebase/auth', () => jest.requireActual('@/test/fake-firebase').fakeAuthModule);
 jest.mock('@/lib/firebase', () => jest.requireActual('@/test/fake-firebase').fakeFirebaseModule);
 jest.mock('@/lib/profile', () => jest.requireActual('@/test/fake-data').fakeProfileModule);
+jest.mock(
+  '@/lib/personal-data',
+  () => jest.requireActual('@/test/fake-data').fakePersonalDataModule,
+);
 jest.mock('@/lib/pets', () => jest.requireActual('@/test/fake-data').fakePetsModule);
 jest.mock('@/lib/posts', () => jest.requireActual('@/test/fake-data').fakePostsModule);
 jest.mock('@/lib/notices', () => jest.requireActual('@/test/fake-notices').fakeNoticesModule);
@@ -58,10 +63,21 @@ const write = (label: string, text: string) =>
   fireEvent.changeText(screen.getByLabelText(label), text);
 const EMAIL = 'Correo electrónico';
 const PASSWORD = 'Contraseña';
+const BIRTH = 'Fecha de nacimiento';
+const DATA_BOX = 'Autorizo a PawFinders a usar mis datos como se explica aquí';
+const noData = { complete: false, confirmed: true, unreachable: false };
+const ana = { name: 'Ana Ruiz', birthDate: '1990-08-25', phone: '3005550142' };
+
+const writePersonal = async () => {
+  await write('Nombre', ' Ana Ruiz ');
+  await write(BIRTH, '25081990');
+  await write('Teléfono', '300 555 0142');
+};
 
 beforeEach(async () => {
   jest.clearAllMocks();
   fake.reset();
+  fakeData.reset();
   await AsyncStorage.clear();
   await AsyncStorage.setItem('bienvenida:vista', 'si');
 });
@@ -101,14 +117,14 @@ describe('crear una cuenta', () => {
     expect(screen).toHavePathname('/registro');
   };
 
-  it('empieza con las dos casillas sin marcar y no crea la cuenta sin ellas', async () => {
+  it('empieza con la casilla sin marcar y no crea la cuenta sin ella', async () => {
     await openForm();
-    for (const box of screen.getAllByRole('checkbox')) expect(box).not.toBeChecked();
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    await writePersonal();
     await write(EMAIL, 'ana@correo.com');
     await write(PASSWORD, 'Bucara2025');
-    await press('Tengo 18 años o más', 'checkbox');
     await press('Crear cuenta');
-    expect(screen.getByText('Marca las dos casillas para crear la cuenta')).toBeOnTheScreen();
+    expect(screen.getByText('Marca la casilla para crear la cuenta')).toBeOnTheScreen();
     expect(createUserWithEmailAndPassword).not.toHaveBeenCalled();
   });
 
@@ -122,11 +138,37 @@ describe('crear una cuenta', () => {
     expect(createUserWithEmailAndPassword).not.toHaveBeenCalled();
   });
 
-  it('pasa por el correo y las normas antes de abrir Inicio', async () => {
+  it('pide el nombre, la fecha de nacimiento y el teléfono', async () => {
     await openForm();
+    await write(EMAIL, 'ana@correo.com');
+    await write(PASSWORD, 'Bucara2025');
+    await press(DATA_BOX, 'checkbox');
+    await press('Crear cuenta');
+    expect(screen.getByText('Escribe tu nombre')).toBeOnTheScreen();
+    expect(screen.getByText('Escribe tu fecha de nacimiento')).toBeOnTheScreen();
+    expect(screen.getByText('Escribe tu teléfono')).toBeOnTheScreen();
+    expect(screen.getByText('Sube y corrige los datos marcados en rojo')).toBeOnTheScreen();
+    expect(createUserWithEmailAndPassword).not.toHaveBeenCalled();
+  });
+
+  it('no deja crear la cuenta a un menor de 18 años', async () => {
+    await openForm();
+    await writePersonal();
+    await write(BIRTH, `0101${new Date().getFullYear() - 17}`);
+    await write(EMAIL, 'ana@correo.com');
+    await write(PASSWORD, 'Bucara2025');
+    await press(DATA_BOX, 'checkbox');
+    await press('Crear cuenta');
+    expect(screen.getByText('Para usar PawFinders debes tener 18 años o más')).toBeOnTheScreen();
+    expect(createUserWithEmailAndPassword).not.toHaveBeenCalled();
+  });
+
+  it('pasa por el correo y las normas antes de abrir Inicio', async () => {
+    fakeData.set({ personal: noData });
+    await openForm();
+    await writePersonal();
     await write(EMAIL, ' ana@correo.com ');
     await write(PASSWORD, 'Bucara2025');
-    await press('Tengo 18 años o más', 'checkbox');
     await press('Autorizo a PawFinders a usar mis datos como se explica aquí', 'checkbox');
     await press('Crear cuenta');
     await waitFor(() => expect(screen).toHavePathname('/confirma-correo'));
@@ -135,7 +177,8 @@ describe('crear una cuenta', () => {
       'ana@correo.com',
       'Bucara2025',
     );
-    expect(fakeConsentsModule.acceptConsents).toHaveBeenCalledWith('ana', ['edad', 'datos']);
+    expect(fakeConsentsModule.acceptConsents).toHaveBeenCalledWith('ana', ['datos']);
+    expect(fakePersonalDataModule.saveProfile).toHaveBeenCalledWith('ana', ana);
     expect(sendEmailVerification).toHaveBeenCalledTimes(1);
 
     await press('Ya lo confirmé');
@@ -158,7 +201,8 @@ describe('crear una cuenta', () => {
     await openForm();
     await write(EMAIL, 'ana@correo.com');
     await write(PASSWORD, 'Bucara2025');
-    for (const box of screen.getAllByRole('checkbox')) await fireEvent.press(box);
+    await writePersonal();
+    await press(DATA_BOX, 'checkbox');
     await press('Crear cuenta');
     expect(await screen.findByText(/Ya hay una cuenta con este correo/)).toBeOnTheScreen();
   });
@@ -198,7 +242,7 @@ describe('iniciar sesión', () => {
 describe('textos de los permisos', () => {
   it('vuelve a pedir solo el que cambió, sin repetir las normas', async () => {
     fake.setUser('ana@correo.com', true);
-    fake.setConsents(['edad-v1', 'datos-v1', 'normas-v1']);
+    fake.setConsents(['edad-v1', 'datos-v2', 'normas-v1']);
     await openApp('/normas');
     expect(screen.getByText('Revisa tu permiso')).toBeOnTheScreen();
     expect(screen.queryByText('Reportes reales')).toBeNull();
@@ -217,6 +261,59 @@ describe('textos de los permisos', () => {
     expect(screen.queryByText('Lo que dice la ley')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: /^Tus derechos/ }));
     expect(screen.getByText('Lo que dice la ley')).toBeOnTheScreen();
+  });
+});
+
+describe('cuentas sin todos sus datos', () => {
+  beforeEach(() => {
+    fake.setUser('ana@correo.com', true);
+    fake.setConsents(allConsents);
+    fakeData.set({
+      profile: {
+        data: { name: 'Ana', phone: '', birthDate: '', photoPath: 'users/ana/profile/1.jpg' },
+        failed: false,
+      },
+      personal: noData,
+    });
+  });
+
+  it('los pide antes de abrir Inicio, con lo que ya había y sin perder la foto', async () => {
+    await openApp('/completar-datos');
+    expect(screen.getByLabelText('Nombre')).toHaveDisplayValue('Ana');
+    await press('Guardar y seguir');
+    expect(screen.getByText('Escribe tu fecha de nacimiento')).toBeOnTheScreen();
+    expect(fakePersonalDataModule.saveProfile).not.toHaveBeenCalled();
+    await writePersonal();
+    await press('Guardar y seguir');
+    await waitFor(() => expect(screen).toHavePathname('/'));
+    const photo = 'users/ana/profile/1.jpg';
+    expect(fakePersonalDataModule.saveProfile).toHaveBeenCalledWith(
+      'ana',
+      ana,
+      { path: photo, uri: null },
+      photo,
+    );
+  });
+
+  it('primero pide los permisos', async () => {
+    fake.setConsents(['datos-v2', 'normas-v1']);
+    await openApp('/normas');
+    await press(DATA_BOX, 'checkbox');
+    await press('Aceptar y seguir');
+    await waitFor(() => expect(screen).toHavePathname('/completar-datos'));
+  });
+
+  it('quien no quiera darlos puede borrar su cuenta', async () => {
+    await openApp('/completar-datos');
+    await press('Borrar mi cuenta');
+    expect(screen).toHavePathname('/borrar-cuenta');
+    await press('Conservar mi cuenta');
+    expect(screen).toHavePathname('/completar-datos');
+  });
+
+  it('sin internet no los pide si no sabe que faltan', async () => {
+    fakeData.set({ personal: { complete: false, confirmed: false, unreachable: true } });
+    await openApp('/sin-conexion');
   });
 });
 
@@ -259,7 +356,7 @@ describe('sesión guardada', () => {
 
   it('vuelve a pedir los permisos que no quedaron guardados', async () => {
     await openApp('/normas');
-    expect(screen.getAllByRole('checkbox')).toHaveLength(3);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
   });
 
   it('sin internet no confunde permisos sin cargar con permisos sin dar', async () => {

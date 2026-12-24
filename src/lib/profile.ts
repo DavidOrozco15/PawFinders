@@ -1,26 +1,21 @@
-import {
-  doc,
-  onSnapshot,
-  serverTimestamp,
-  writeBatch,
-  type DocumentReference,
-} from 'firebase/firestore';
+import { onSnapshot, type DocumentReference } from 'firebase/firestore';
 
-import { db } from './firebase';
-import { deletePhoto, storePhoto, type PhotoDraft } from './photos';
-import { withDeadline } from './saving';
+import { getBirthRef, getContactRef, getProfileRef, type PersonalData } from './personal-data';
 import { useWatched, type Watched } from './use-watched';
 
-export type Profile = { name: string; phone: string; photoPath: string | null };
+/** Un dato que la cuenta aún no ha dado llega vacío. */
+export type Profile = PersonalData & { photoPath: string | null };
 
-const getProfileRef = (uid: string) => doc(db, 'users', uid);
-/** El teléfono va aparte: Firestore entrega un documento completo o nada (PRI-01). */
-const getContactRef = (uid: string) => doc(db, 'users', uid, 'private', 'contact');
+type Parts = {
+  profile?: { name?: string; photoPath?: string | null };
+  contact?: { phone?: string };
+  birth?: { date?: string };
+};
 
 export function watchProfile(uid: string, onChange: (state: Watched<Profile>) => void) {
-  const parts: { profile?: Partial<Profile>; contact?: { phone?: string } } = {};
+  const parts: Parts = {};
 
-  const watchPart = (reference: DocumentReference, part: keyof typeof parts) =>
+  const watchPart = (reference: DocumentReference, part: keyof Parts) =>
     onSnapshot(
       reference,
       { includeMetadataChanges: true },
@@ -31,13 +26,14 @@ export function watchProfile(uid: string, onChange: (state: Watched<Profile>) =>
           return;
         }
         parts[part] = snapshot.data() ?? {};
-        const { profile, contact } = parts;
-        if (!profile || !contact) return;
+        const { profile, contact, birth } = parts;
+        if (!profile || !contact || !birth) return;
         onChange({
           data: {
             name: profile.name ?? '',
             photoPath: profile.photoPath ?? null,
             phone: contact.phone ?? '',
+            birthDate: birth.date ?? '',
           },
           failed: false,
         });
@@ -48,24 +44,9 @@ export function watchProfile(uid: string, onChange: (state: Watched<Profile>) =>
   const stops = [
     watchPart(getProfileRef(uid), 'profile'),
     watchPart(getContactRef(uid), 'contact'),
+    watchPart(getBirthRef(uid), 'birth'),
   ];
   return () => stops.forEach((stop) => stop());
 }
 
 export const useProfile = () => useWatched(watchProfile);
-
-/** PER-01: guarda el perfil y borra la foto que ya no se usa. */
-export async function saveProfile(
-  uid: string,
-  { name, phone }: Pick<Profile, 'name' | 'phone'>,
-  photo: PhotoDraft,
-  previousPhoto: string | null,
-) {
-  const photoPath = await storePhoto(`users/${uid}/profile`, photo);
-  const batch = writeBatch(db);
-  batch.set(getProfileRef(uid), { name, photoPath, updatedAt: serverTimestamp() });
-  if (phone) batch.set(getContactRef(uid), { phone, updatedAt: serverTimestamp() });
-  else batch.delete(getContactRef(uid));
-  await withDeadline(batch.commit());
-  if (previousPhoto !== photoPath) deletePhoto(previousPhoto);
-}
