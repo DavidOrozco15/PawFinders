@@ -1,4 +1,12 @@
-import { getEmailError, getPasswordError } from '../validation';
+import {
+  cleanPhone,
+  formatPhone,
+  getAgeError,
+  getEmailError,
+  getMicrochipError,
+  getPasswordError,
+  getPhoneError,
+} from '../validation';
 
 describe('getEmailError', () => {
   it.each(['ana@correo.com', ' ana.rueda+app@correo.com.co '])('acepta "%s"', (email) => {
@@ -24,5 +32,30 @@ describe('getPasswordError', () => {
     ['Bucaramanga', 'A tu contraseña le falta un número'],
   ])('explica qué le falta a "%s"', (password, message) => {
     expect(getPasswordError(password)).toBe(message);
+  });
+});
+
+describe('teléfono', () => {
+  it.each(['', '3005550142', '300 555 0142', '+57 300-555-0142', '573005550142', '607 634 5678'])(
+    'acepta "%s"',
+    (phone) => expect(getPhoneError(phone)).toBeNull(),
+  );
+
+  it.each(['300 555', '1005550142', '30055501421', 'trescientos'])('rechaza "%s"', (phone) =>
+    expect(getPhoneError(phone)).not.toBeNull(),
+  );
+
+  it('se guarda sin espacios ni indicativo y se muestra en grupos', () => {
+    expect(cleanPhone('+57 (300) 555-0142')).toBe('3005550142');
+    expect(formatPhone('3005550142')).toBe('300 555 0142');
+  });
+});
+
+describe('edad y microchip', () => {
+  it('son opcionales y solo aceptan números', () => {
+    for (const age of ['', '0', '12']) expect(getAgeError(age)).toBeNull();
+    for (const age of ['dos', '1.5', '-1', '101']) expect(getAgeError(age)).not.toBeNull();
+    for (const code of ['', '985 112 003 456 789']) expect(getMicrochipError(code)).toBeNull();
+    for (const code of ['123', 'ABC123456789']) expect(getMicrochipError(code)).not.toBeNull();
   });
 });

@@ -7,6 +7,8 @@ const variants = {
   principal: { background: colors.verdeProfundo, text: colors.blanco },
   suave: { background: colors.turquesaClaro, text: colors.tinta },
   texto: { background: 'transparent', text: colors.verdeProfundo },
+  urgente: { background: colors.amarillo, text: colors.tinta },
+  peligro: { background: 'transparent', text: colors.error },
 } as const;
 
 type ButtonProps = {

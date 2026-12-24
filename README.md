@@ -2,7 +2,7 @@
 
 App para reportar y encontrar mascotas perdidas en Bucaramanga y su área metropolitana. Está hecha con React Native, Expo y Firebase, primero para Android.
 
-Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos) y la navegación de las 4 pestañas. Las demás pantallas dicen qué irá en ellas.
+Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto y la navegación de las 4 pestañas. Las demás pantallas dicen qué irá en ellas.
 
 ## Qué necesitas
 
@@ -42,6 +42,12 @@ Los emuladores no envían correos: cada enlace aparece en la terminal donde corr
 
 Usa un correo y una contraseña inventados: los emuladores guardan la contraseña sin cifrar. Al apagarlos con `Ctrl + C`, las cuentas quedan en la carpeta `.emuladores`, que no se sube a GitHub; bórrala para empezar de cero. También puedes verlas en http://localhost:4000.
 
+## Fotos
+
+La app convierte cada foto en un JPG de 1600 px como máximo, sin el lugar donde se tomó, y la guarda en Storage dentro de `users/{uid}`. Las reglas solo aceptan JPG o PNG de menos de 5 MB. Con los emuladores prendidos puedes verlas en http://localhost:4000/storage.
+
+En Expo Go, el permiso de la cámara es de Expo Go: para volver a activarlo, abre los ajustes de esa app en el teléfono.
+
 ## Pruebas
 
 | Comando                | Qué revisa                                                 |
@@ -62,6 +68,8 @@ GitHub las corre todas en cada pull request.
 - `src/lib/firebase.ts`: conexión con Firebase. Al programar usa siempre los emuladores.
 - `src/lib/session.tsx`: estado de la cuenta. Decide qué pantallas se pueden abrir.
 - `src/lib/consents.ts`: textos que cada persona acepta. Si uno cambia, sube su versión para volver a pedirlo.
+- `src/lib/profile.ts` y `src/lib/pets.ts`: perfil y fichas de mascotas. El teléfono va en un documento aparte que solo lee su dueño.
+- `src/lib/photos.ts`: elegir, comprimir, subir y borrar fotos.
 - `firebase`: reglas de seguridad y sus pruebas. Todo está cerrado hasta que un módulo abra lo que necesita.
 
 ## Ramas

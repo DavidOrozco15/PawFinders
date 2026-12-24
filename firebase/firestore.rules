@@ -2,6 +2,70 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth.uid == uid && request.auth.token.email_verified == true;
+    }
+
+    // `null` o una foto dentro de la carpeta indicada.
+    function isPhoto(path, folder) {
+      return path == null || (path is string && path.matches(folder + '/[^/]+'));
+    }
+
+    // PER-01: datos del perfil. El teléfono no va aquí.
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid) && isProfile(request.resource.data);
+
+      function isProfile(data) {
+        return data.keys().hasOnly(['name', 'photoPath', 'updatedAt'])
+          && data.name is string
+          && data.name.size() > 0
+          && data.name.size() <= 60
+          && isPhoto(data.photoPath, 'users/' + uid + '/profile')
+          && data.updatedAt == request.time;
+      }
+    }
+
+    // PRI-01: solo su dueño lee el teléfono.
+    match /users/{uid}/private/contact {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['phone', 'updatedAt'])
+        && request.resource.data.phone.matches('[0-9]{10}')
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // PER-02: ficha de cada mascota, con su seña secreta.
+    match /users/{uid}/pets/{petId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && isPet(request.resource.data);
+
+      function isText(value, max) {
+        return value is string && value.size() <= max;
+      }
+
+      function isPet(data) {
+        return data.keys().hasOnly([
+            'name', 'species', 'breed', 'color', 'sex', 'birthYear', 'marks', 'microchip',
+            'neutered', 'allergies', 'secretSign', 'photoPath', 'updatedAt'
+          ])
+          && isText(data.name, 40)
+          && data.name.size() > 0
+          && data.species in ['perro', 'gato', 'otra']
+          && isText(data.breed, 60)
+          && isText(data.color, 60)
+          && data.sex in ['macho', 'hembra', null]
+          && (data.birthYear == null || (data.birthYear is int && data.birthYear >= 1900))
+          && isText(data.marks, 300)
+          && data.microchip.matches('([0-9]{9,15})?')
+          && data.neutered in [true, false, null]
+          && isText(data.allergies, 200)
+          && isText(data.secretSign, 300)
+          && isPhoto(data.photoPath, 'users/' + uid + '/pets/' + petId)
+          && data.updatedAt == request.time;
+      }
+    }
+
     // PRI-02: prueba de cada permiso. Solo su dueño la crea y la lee; nadie la cambia ni la borra.
     match /users/{uid}/consents/{consentId} {
       allow read: if request.auth.uid == uid;

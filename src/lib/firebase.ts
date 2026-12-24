@@ -45,6 +45,8 @@ export const auth =
 auth.languageCode = 'es';
 export const db = getFirestore(app);
 export const storage = getStorage(app);
+// Sin internet, Firebase insistiría 10 minutos antes de avisar que la foto no subió.
+storage.maxUploadRetryTime = 20_000;
 
 if (__DEV__) {
   const host = getEmulatorHost(Constants.expoConfig?.hostUri, Platform.OS);

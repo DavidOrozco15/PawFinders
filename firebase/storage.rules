@@ -2,6 +2,28 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
+    // SEG-07: solo su dueño sube y ve estas fotos, en JPG o PNG de menos de 5 MB.
+    // Una foto no se reemplaza: la nueva usa otro nombre y la anterior se borra.
+    function isOwner(uid) {
+      return request.auth.uid == uid && request.auth.token.email_verified == true;
+    }
+
+    function isNewPhoto() {
+      return resource == null
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType in ['image/jpeg', 'image/png'];
+    }
+
+    match /users/{uid}/profile/{photo} {
+      allow get, delete: if isOwner(uid);
+      allow create: if isOwner(uid) && isNewPhoto();
+    }
+
+    match /users/{uid}/pets/{petId}/{photo} {
+      allow get, delete: if isOwner(uid);
+      allow create: if isOwner(uid) && isNewPhoto();
+    }
+
     // Todo empieza cerrado. Cada módulo abre solo lo que necesita y agrega su prueba.
     match /{path=**} {
       allow read, write: if false;

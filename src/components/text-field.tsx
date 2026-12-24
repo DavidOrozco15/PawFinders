@@ -20,14 +20,20 @@ export function TextField({ label, error, hint, password = false, ...props }: Te
       <Text style={styles.label}>{label}</Text>
       <View>
         <TextInput
-          {...props}
           accessibilityLabel={label}
           accessibilityHint={error ?? hint}
           autoCapitalize="none"
           autoCorrect={false}
+          {...props}
           placeholderTextColor={colors.textoGuia}
           secureTextEntry={password && !visible}
-          style={[styles.input, password && styles.inputPassword, error ? styles.inputError : null]}
+          style={[
+            styles.input,
+            props.multiline && styles.inputMultiline,
+            props.editable === false && styles.inputLocked,
+            password && styles.inputPassword,
+            error ? styles.inputError : null,
+          ]}
         />
         {password ? (
           <Pressable
@@ -72,6 +78,8 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.tinta,
   },
+  inputMultiline: { minHeight: 92, paddingVertical: 14, textAlignVertical: 'top' },
+  inputLocked: { backgroundColor: colors.hueso, color: colors.tintaSuave },
   inputPassword: { paddingRight: 56 },
   inputError: { borderWidth: 2, borderColor: colors.error },
   toggle: {

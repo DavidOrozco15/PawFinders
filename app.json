@@ -30,6 +30,14 @@
           "image": "./assets/images/splash.png",
           "imageWidth": 140
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "PawFinders usa la cámara para tomar la foto de tu perfil y de tus mascotas.",
+          "photosPermission": "PawFinders usa solo las fotos que elijas para tu perfil y tus mascotas.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {
