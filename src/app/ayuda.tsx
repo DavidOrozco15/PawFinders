@@ -66,6 +66,12 @@ export default function AyudaScreen() {
 
       <RowGroup title="Sobre la app">
         <Row
+          icon="correo"
+          label="Escríbenos"
+          detail="Quejas, sugerencias o algo que no funciona"
+          onPress={() => router.push('/escribenos')}
+        />
+        <Row
           icon="huella"
           label="Conoce PawFinders"
           detail="Mira otra vez las diapositivas de bienvenida"

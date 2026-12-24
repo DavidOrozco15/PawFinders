@@ -4,6 +4,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 
 import { deleteMessage, deletePhotos, findMessages } from './cleanup.js';
+import { deleteComplaints } from './panel.js';
 
 /** La contraseña se tiene que haber escrito hace menos de esto, en segundos. */
 const RECENT = 5 * 60;
@@ -74,6 +75,7 @@ export async function deleteAccount({ uid, email = '' }, from) {
     ...posts.docs.map((post) => post.ref.delete()),
     ...devices.docs.map((device) => device.ref.delete()),
     db.doc(`alertSettings/${uid}`).delete(),
+    deleteComplaints(uid),
   ]);
   // Lo que haya quedado suelto en sus carpetas.
   await Promise.all(

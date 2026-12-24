@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Panel administrativo | PawFinders</title>
+    <link rel="stylesheet" href="/panel/panel.css" />
+  </head>
+  <body>
+    <main id="entrada" class="entrada" hidden>
+      <form id="formulario">
+        <p class="marca">PawFinders</p>
+        <h1>Panel administrativo</h1>
+        <p class="suave">Solo entra la cuenta dueña de la app.</p>
+        <label for="correo">Correo electrónico</label>
+        <input id="correo" type="email" autocomplete="username" required />
+        <label for="clave">Contraseña</label>
+        <input id="clave" type="password" autocomplete="current-password" required />
+        <p id="error-entrada" class="error" role="alert" hidden></p>
+        <button id="entrar" type="submit">Entrar</button>
+      </form>
+    </main>
+
+    <div id="panel" class="panel" hidden>
+      <header class="barra">
+        <div>
+          <p class="marca">PawFinders</p>
+          <p class="claro">Panel administrativo</p>
+        </div>
+        <nav aria-label="Secciones">
+          <a href="/panel" aria-current="page">Quejas y reportes <span id="pendientes"></span></a>
+        </nav>
+        <div class="cuenta">
+          <p id="quien" class="claro"></p>
+          <button id="salir" type="button" class="contorno">Cerrar sesión</button>
+        </div>
+      </header>
+
+      <main class="bandeja">
+        <section class="lista" aria-labelledby="titulo">
+          <div class="cabeza">
+            <h1 id="titulo">Quejas y reportes</h1>
+            <button id="actualizar" type="button" class="texto">Actualizar</button>
+          </div>
+          <div id="estados" class="filtros" role="group" aria-label="Estado"></div>
+          <label class="campo" for="tipo">
+            Mostrar
+            <select id="tipo">
+              <option value="">Todo</option>
+              <option value="mensaje">Mensajes de Escríbenos</option>
+              <option value="reporte">Reportes de abuso</option>
+            </select>
+          </label>
+          <p id="error-lista" class="error" role="alert" hidden></p>
+          <ul id="casos"></ul>
+          <p id="vacio" class="suave" hidden></p>
+        </section>
+        <section id="detalle" class="detalle" aria-label="Caso" aria-live="polite">
+          <p class="suave centro">Elige un caso de la lista para verlo completo.</p>
+        </section>
+      </main>
+    </div>
+    <noscript>Activa JavaScript para usar el panel.</noscript>
+    <script src="/panel/panel.js"></script>
+  </body>
+</html>

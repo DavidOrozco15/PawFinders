@@ -40,6 +40,10 @@ export default function PoliticaScreen() {
               title: 'Si reportas o bloqueas a alguien',
               text: 'Qué reportaste, el motivo y quién lo hizo. Si bloqueas a alguien, guardamos a quién.',
             },
+            {
+              title: 'Si nos escribes',
+              text: 'Tu mensaje y nuestra respuesta.',
+            },
             { title: 'En todas las fotos', text: 'Les quitamos el lugar donde se tomaron.' },
           ],
         },
@@ -89,8 +93,12 @@ export default function PoliticaScreen() {
               text: 'Solo los ven quien lo envió y quien cuida a la mascota, que ve tu teléfono únicamente si acepta el reclamo.',
             },
             {
-              title: 'Lo que solo ves tú',
+              title: 'Lo que nadie más ve en la app',
               text: 'Las fichas de tus mascotas, la seña secreta y la zona de tus avisos.',
+            },
+            {
+              title: 'Quien administra la app',
+              text: 'Lee los mensajes que nos envías. Cuando alguien reporta algo, también ve lo reportado, y el nombre y el correo de la persona reportada, para decidir qué hacer. Su panel no muestra teléfonos, señas secretas ni contraseñas.',
             },
             {
               title: 'Las notificaciones',
@@ -113,7 +121,7 @@ export default function PoliticaScreen() {
             },
             {
               title: 'Cuando borras tu cuenta',
-              text: 'Se borra todo lo tuyo. Quedan la prueba de los permisos que diste, con una huella de tu correo que no permite leerlo, y los reportes de abuso, sin nombres, correos ni teléfonos. Falta definir cuánto tiempo se guardan esas pruebas y esos reportes.',
+              text: 'Se borra todo lo tuyo. También tus mensajes de Escríbenos. Quedan la prueba de los permisos que diste, con una huella de tu correo que no permite leerlo, y los reportes de abuso, sin nombres, correos ni teléfonos. Falta definir cuánto tiempo se guardan esas pruebas y esos reportes.',
             },
           ],
         },

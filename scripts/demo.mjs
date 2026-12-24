@@ -1,7 +1,7 @@
 // Pone en los emuladores reportes, avisos, pistas y reclamos de personas inventadas, para probar con una sola
 // cuenta. Uso: npm run demo, y demo:nuevo, demo:en-casa, demo:aviso, demo:responde, demo:mira,
 // demo:pista, demo:ve-pista, demo:reclamo, demo:acepta, demo:rechaza, demo:secreto, demo:cupo,
-// demo:enlace, demo:cerca, demo:cerca-noche, demo:lejos, demo:reportes,
+// demo:enlace, demo:cerca, demo:cerca-noche, demo:lejos, demo:reportes, demo:quejas,
 // demo:limpieza, demo:rastro o demo:borrar
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -71,6 +71,18 @@ const DEMO_SIGN = 'Tiene una cicatriz pequeña en la oreja izquierda';
 const claimants = [
   { ...finders[1], sign: 'Es muy cariñosa y le gusta la calle' },
   { ...finders[0], sign: null },
+];
+
+/** Personas inventadas que reportan y escriben, para probar el panel web. */
+const complainers = [
+  { id: 'demo-laura', name: 'Laura' },
+  { id: 'demo-andres', name: 'Andrés' },
+  { id: 'demo-camila', name: 'Camila' },
+];
+const complaints = [
+  ['demo-laura', 'queja', 'Una persona me escribió groserías por fuera de la app.', 3],
+  ['demo-andres', 'sugerencia', 'Me gustaría poder poner dos fotos de mi mascota.', 28],
+  ['demo-camila', 'problema', 'A veces el mapa se demora en mostrar las mascotas.', 50],
 ];
 
 /** Si los emuladores se quedan pegados, se avisa en vez de esperar para siempre. */
@@ -279,6 +291,13 @@ async function removeDemo(saved) {
       await remove(`claims/${id}`, photoPath);
     }
   }
+  for (const name of ['reports', 'complaints', 'cases']) {
+    for (const { document } of await readDocuments(name)) {
+      const [, item] = document.name.split('/documents/');
+      if (/^(reports|complaints)\/demo-|^cases\/mensaje_demo-/.test(item)) await remove(item);
+    }
+  }
+  for (const { id } of complainers) await remove(`users/${id}`);
   for (const { document } of await readDocuments('limits', true)) {
     const [, limit] = document.name.split('/documents/');
     if (/\/(notices|sightings|claims)$/.test(limit)) await remove(limit);
@@ -687,6 +706,45 @@ const commands = {
       console.log(`  ${name}: ${answer}.`);
     }
   },
+  async quejas(saved) {
+    const reported = saved.filter(({ demo }) => demo).slice(0, 2);
+    if (reported.length === 0)
+      throw new Error('No hay publicaciones de prueba. Corre: npm run demo');
+    for (const { id, name } of complainers) {
+      await sendJson(`${FIRESTORE}/users/${id}`, 'PATCH', { fields: { name: text(name) } });
+    }
+    const [first, second] = reported;
+    const reports = [
+      ['demo-laura', first, 'dinero', 1],
+      ['demo-andres', first, 'falso', 5],
+      ...(second ? [['demo-camila', second, 'maltrato', 20]] : []),
+    ];
+    for (const [reporterId, post, reason, hours] of reports) {
+      await sendJson(`${FIRESTORE}/reports/${reporterId}_publicacion_${post.id}`, 'PATCH', {
+        fields: {
+          kind: text('publicacion'),
+          targetId: text(post.id),
+          reporterId: text(reporterId),
+          reportedId: text(post.ownerId),
+          reason: text(reason),
+          createdAt: time(Date.now() - hours * HOUR),
+        },
+      });
+    }
+    for (const [uid, kind, message, hours] of complaints) {
+      await sendJson(`${FIRESTORE}/complaints/${uid}-${kind}`, 'PATCH', {
+        fields: {
+          uid: text(uid),
+          kind: text(kind),
+          text: text(message),
+          createdAt: time(Date.now() - hours * HOUR),
+        },
+      });
+    }
+    console.log(
+      `Listo: ${reports.length} reportes de abuso y ${complaints.length} mensajes de prueba. Míralos en ${WEB.replace('127.0.0.1', 'localhost')}/panel`,
+    );
+  },
   async reportes() {
     const format = { timeZone: 'America/Bogota', dateStyle: 'medium', timeStyle: 'short' };
     const reports = await readDocuments('reports');
@@ -772,9 +830,9 @@ const commands = {
   async cupo() {
     for (const { document } of await readDocuments('limits', true)) {
       const [, limit] = document.name.split('/documents/');
-      if (/\/(posts|claims)$/.test(limit)) await remove(limit);
+      if (/\/(posts|claims|complaints)$/.test(limit)) await remove(limit);
     }
-    console.log('Listo: ya puedes publicar y reclamar otra vez hoy.');
+    console.log('Listo: ya puedes publicar, reclamar y escribirnos otra vez hoy.');
   },
 };
 

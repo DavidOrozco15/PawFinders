@@ -646,6 +646,52 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
     }
 
+    // PER-05: mensajes de "Escríbenos". Los responde el dueño de la app desde el panel web.
+    match /complaints/{complaintId} {
+      allow read: if isOwner(resource.data.uid);
+      // Al enviarlo se comprueba que un intento anterior no lo haya guardado.
+      allow get: if resource == null && request.auth.token.email_verified == true;
+      allow create: if isOwner(request.resource.data.uid)
+        && isComplaint(request.resource.data)
+        && isCounted(request.resource.data.uid);
+
+      function isComplaint(data) {
+        return data.keys().hasOnly(['uid', 'kind', 'text', 'createdAt'])
+          && data.kind in ['queja', 'problema', 'sugerencia', 'datos']
+          && data.text is string
+          && data.text.size() >= 10
+          && data.text.size() <= 1000
+          && data.createdAt == request.time;
+      }
+
+      // SEG-08: cada mensaje se guarda junto con su anotación en el límite diario.
+      function isCounted(uid) {
+        let limit = getAfter(/databases/$(database)/documents/users/$(uid)/limits/complaints).data;
+        return limit.complaintId == complaintId && limit.last == request.time;
+      }
+    }
+
+    match /users/{uid}/limits/complaints {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && isLimit(request.resource.data)
+        && request.resource.data.count == 1;
+      allow update: if isOwner(uid)
+        && isLimit(request.resource.data)
+        && request.resource.data.count
+          == (day(resource.data.last) == day(request.time) ? resource.data.count + 1 : 1);
+
+      function isLimit(data) {
+        let complaint = /databases/$(database)/documents/complaints/$(data.complaintId);
+        return data.keys().hasOnly(['complaintId', 'last', 'count'])
+          && data.last == request.time
+          && data.count is int
+          && data.count <= 5
+          && !exists(complaint)
+          && existsAfter(complaint);
+      }
+    }
+
     // CON-08: reporte de abuso. Hay uno por persona y cosa reportada, y repetirlo cambia el motivo.
     // Desde la app nadie los lee: ni quien lo envió ni la persona reportada.
     match /reports/{reportId} {

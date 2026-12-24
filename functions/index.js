@@ -8,6 +8,7 @@ import { onSchedule } from 'firebase-functions/scheduler';
 
 import { deleteAccount, readRequester } from './account.js';
 import { cleanClosedCases, clearClosedPost } from './cleanup.js';
+import { getCasePhoto, listCases, PanelError, readCase, readOwner, saveCase } from './panel.js';
 import { renderClosed, renderError, renderMissing, renderPost } from './page.js';
 
 initializeApp();
@@ -117,6 +118,42 @@ export const borrarCuenta = onRequest(
       response.json({ deleted: true });
     } catch (error) {
       logger.error('No se pudo borrar una cuenta', { uid: requester.uid, message: error.message });
+      response.status(500).json({ error: 'servidor' });
+    }
+  },
+);
+
+/** Panel web del dueño, en `/panel`. Cada petición comprueba el permiso antes de leer o cambiar algo. */
+export const panel = onRequest(
+  { region: 'us-central1', maxInstances: 2, invoker: 'public' },
+  async (request, response) => {
+    response.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+    try {
+      const owner = await readOwner(request.headers.authorization);
+      const id = String(request.query.id ?? '');
+      switch (`${request.method} ${request.path.replace(/^\/panel\/api/, '')}`) {
+        case 'GET /casos':
+          response.json({ email: owner.email, cases: await listCases() });
+          return;
+        case 'GET /caso':
+          response.json(await readCase(id));
+          return;
+        case 'POST /caso':
+          await saveCase(owner, id, request.body);
+          response.json(await readCase(id));
+          return;
+        case 'GET /foto':
+          await sendPhoto(response, { photoPath: await getCasePhoto(id) });
+          return;
+        default:
+          throw new PanelError(404, 'no-existe');
+      }
+    } catch (error) {
+      if (error instanceof PanelError) {
+        response.status(error.status).json({ error: error.message });
+        return;
+      }
+      logger.error('Falló el panel', { path: request.path, message: error.message });
       response.status(500).json({ error: 'servidor' });
     }
   },

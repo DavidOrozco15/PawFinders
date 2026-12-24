@@ -141,6 +141,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
                     <Stack.Screen name="reportar" options={{ headerShown: false }} />
                     <Stack.Screen name="reporte-enviado" options={{ headerShown: false }} />
                     <Stack.Screen name="ayuda" options={{ headerShown: false }} />
+                    <Stack.Screen name="escribenos" options={{ headerShown: false }} />
                     <Stack.Screen name="conoce" options={{ headerShown: false }} />
                   </Stack.Protected>
                   <Stack.Protected guard={status === 'sin-sesion'} redirectTo={entry}>

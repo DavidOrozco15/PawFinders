@@ -173,7 +173,7 @@ La zona va en `alertSettings/{uid}`, redondeada a unos 100 metros, y su autoriza
 
 ## Seguridad, privacidad y ayuda
 
-**Reportar y bloquear.** Se puede reportar una publicación, un aviso, una pista o un reclamo. El reporte queda en `reports`, que nadie puede leer desde la app: se ve en la consola de Firebase. **Falta definir quién los revisa.** El bloqueo queda en `users/{uid}/blocks`. Quien bloquea deja de ver las publicaciones, los avisos, las pistas, los reclamos y las notificaciones de esa persona, y le retira su teléfono. A la persona bloqueada no se le avisa.
+**Reportar y bloquear.** Se puede reportar una publicación, un aviso, una pista o un reclamo. El reporte queda en `reports`, que nadie puede leer desde la app: los atiende el dueño en el panel web. El bloqueo queda en `users/{uid}/blocks`. Quien bloquea deja de ver las publicaciones, los avisos, las pistas, los reclamos y las notificaciones de esa persona, y le retira su teléfono. A la persona bloqueada no se le avisa.
 
 **Borrar la cuenta.** Se pide en Mis datos o, sin la app, en la página `/borrar-cuenta`. Con los emuladores está en http://localhost:5000/borrar-cuenta. Las dos piden la contraseña y llaman a la función `borrarCuenta`, que borra la cuenta, los datos, las publicaciones, las fotos y lo que la persona envió o recibió. En `deletedAccounts/{uid}` queda solo la prueba de los permisos, con una huella del correo. Los reportes de abuso también se conservan.
 
@@ -187,7 +187,23 @@ La zona va en `alertSettings/{uid}`, redondeada a unos 100 metros, y su autoriza
 | `npm run demo:limpieza` | Limpia tus casos cerrados como si ya hubieran pasado 30 días, y cuenta qué queda         |
 | `npm run demo:rastro`   | Después de borrar una cuenta, busca si quedó algún dato o foto suya                      |
 
-Antes del lanzamiento faltan el responsable de los datos, su correo, quién revisa los reportes, los teléfonos del directorio, cuánto tiempo se guardan las pruebas y los reportes, y la revisión de un abogado y de un veterinario.
+Antes del lanzamiento faltan el responsable de los datos, su correo, los teléfonos del directorio, cuánto tiempo se guardan las pruebas y los reportes, y la revisión de un abogado y de un veterinario.
+
+## Panel administrativo
+
+Es una página web aparte, para el dueño de la app: `/panel`. Con los emuladores está en http://localhost:5000/panel. Junta los reportes de abuso y los mensajes de "Escríbenos", que está en Ayuda. Cada caso pasa por nuevo, en revisión y resuelto, con una nota interna, y a los mensajes se les puede responder. Si alguien vuelve a reportar algo resuelto, el caso se abre otra vez.
+
+**Quién entra.** Una cuenta de la app con el permiso `admin`, que solo se da desde el computador con `npm run panel:permiso`. La función `panel` (`functions/panel.js`) comprueba en cada petición la sesión, el permiso y que la contraseña se haya escrito en las últimas 12 horas. Las reglas de Firestore no abren nada para esa cuenta. El panel nunca muestra teléfonos, señas secretas ni contraseñas.
+
+**Dónde queda.** Los mensajes están en `complaints`, con 5 al día por persona. El estado y la nota, en `cases`. Cada cambio queda anotado en `adminActions`.
+
+| Comando                                      | Qué hace                                                        |
+| -------------------------------------------- | --------------------------------------------------------------- |
+| `npm run panel:permiso tu@correo.com`        | Deja entrar al panel a esa cuenta, con su contraseña de siempre |
+| `npm run panel:permiso tu@correo.com quitar` | Le quita el permiso                                             |
+| `npm run demo:quejas`                        | Pone reportes de abuso y mensajes de personas inventadas        |
+
+Estos comandos solo sirven con los emuladores. Con Firebase real el permiso se dará una sola vez, con las claves del proyecto.
 
 ## Pruebas
 
@@ -220,10 +236,11 @@ GitHub las corre todas en cada pull request.
 - `src/lib/push.ts` y `src/lib/use-push.ts`: permiso, registro del teléfono y qué pantalla abre cada notificación.
 - `plugins/claves.js` y `scripts/app.mjs`: claves y creación de la app instalada.
 - `src/lib/reports.ts`: reportes de abuso. `src/lib/blocked-people.ts` guarda los bloqueos y `src/lib/blocks.tsx` los aplica a todas las listas.
+- `src/lib/complaints.ts`: mensajes de "Escríbenos".
 - `src/lib/account.ts`: borrar la cuenta desde la app. `src/lib/shared-phones.ts` junta con quién se comparte el teléfono.
 - `src/lib/help.ts`: directorio, preguntas frecuentes y correo de privacidad.
-- `functions`: página pública, notificaciones y borrado de datos. `account.js` borra una cuenta y `cleanup.js`, los casos cerrados. `alerts.js` decide a quién avisar, `messages.js` escribe los textos, `push.js` los envía y `zone.js` calcula distancias y horario. `public-post.js` arma los textos que salen de la app, y también lo usan el cartel y los mensajes.
-- `web`: archivos fijos del sitio, como las letras y la página para borrar la cuenta.
+- `functions`: página pública, notificaciones y borrado de datos. `account.js` borra una cuenta y `cleanup.js`, los casos cerrados. `panel.js` es lo que puede hacer el panel web. `alerts.js` decide a quién avisar, `messages.js` escribe los textos, `push.js` los envía y `zone.js` calcula distancias y horario. `public-post.js` arma los textos que salen de la app, y también lo usan el cartel y los mensajes.
+- `web`: archivos fijos del sitio, como las letras la página para borrar la cuenta y el panel administrativo.
 - `src/lib/share.ts`: compartir por WhatsApp, otras apps o enlace.
 - `src/lib/print-poster.ts` y `src/lib/poster-html.ts`: cartel para imprimir. `src/components/poster.tsx` es el que se envía como imagen.
 - `src/lib/first-steps.ts`: primeros pasos de cada reporte.
@@ -235,6 +252,7 @@ GitHub las corre todas en cada pull request.
 - `src/lib/photos.ts`: elegir, comprimir, subir y borrar fotos.
 - `scripts/emulators.mjs`: prende los emuladores y guarda sus datos.
 - `scripts/confirmar.mjs`: confirma los correos de las cuentas de prueba.
+- `scripts/panel.mjs`: da el permiso para entrar al panel.
 - `scripts/demo.mjs`: reportes, avisos, pistas y reclamos de prueba.
 - `firebase`: reglas de seguridad y sus pruebas. Todo está cerrado hasta que un módulo abra lo que necesita.
 
