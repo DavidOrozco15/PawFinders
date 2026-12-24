@@ -11,13 +11,15 @@ import { Photo } from '@/components/photo';
 import { TextField } from '@/components/text-field';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { behaviorOptions, describePet } from '@/lib/pet-text';
-import { clearDraft, getNextStep, updateDraft, usePostDraft } from '@/lib/post-draft';
+import { isOffline } from '@/lib/network';
+import { queueDraft } from '@/lib/outbox';
+import { clearDraft, getNextStep, toNewPost, updateDraft, usePostDraft } from '@/lib/post-draft';
 import { PostLimitError, publishPost } from '@/lib/posts';
-import { getSaveErrorMessage } from '@/lib/saving';
+import { getSaveErrorMessage, isConnectionError } from '@/lib/saving';
 import { useSession } from '@/lib/session';
 import { getPublicTextError } from '@/lib/validation';
 
-/** PUB-02 y PUB-03, paso 3: nota, carácter y publicar. */
+/** PUB-02 y PUB-03, paso 3: nota, carácter y publicar. Sin internet, queda por enviar (PUB-05). */
 export default function DetallesScreen() {
   const router = useRouter();
   const uid = useSession().user?.uid ?? '';
@@ -32,41 +34,43 @@ export default function DetallesScreen() {
   // Una ficha se salta el paso 1, así que sus textos se revisan aquí.
   const petError = [draft.name, draft.breed, draft.color].some(getPublicTextError);
 
+  const goTo = (pathname: '/publicar/listo' | '/publicar/pendiente') => {
+    // Primero se sale del formulario: sin borrador, llevaría a elegir otra mascota.
+    // Al volver se llega al inicio, no al formulario.
+    if (router.canDismiss()) router.dismissAll();
+    router.push({ pathname, params: { id: draft.id } });
+    clearDraft(uid);
+  };
+
+  const saveForLater = async () => {
+    await queueDraft(uid, draft);
+    goTo('/publicar/pendiente');
+  };
+
   const publish = async () => {
     setError(null);
-    if (descriptionError || petError) return;
+    const post = toNewPost(draft);
+    if (descriptionError || petError || !post) return;
     setPublishing(true);
+    if (await isOffline()) {
+      await saveForLater();
+      return;
+    }
     try {
-      await publishPost(
-        uid,
-        {
-          id: draft.id,
-          petId: draft.petId,
-          photo: draft.photo,
-          name: draft.name.trim(),
-          species,
-          breed: draft.breed.trim(),
-          color: draft.color.trim(),
-          sex: draft.sex,
-          location,
-          place: draft.place.trim(),
-          lostAt: new Date(draft.lostAt),
-          description: draft.description.trim(),
-          behavior: draft.behavior,
-        },
-        draft.uploadedPhoto,
-        (uploadedPhoto) => updateDraft({ uploadedPhoto }),
+      await publishPost(uid, post, draft.uploadedPhoto, (uploadedPhoto) =>
+        updateDraft({ uploadedPhoto }),
       );
     } catch (cause) {
+      if (isConnectionError(cause)) {
+        await saveForLater();
+        return;
+      }
       setPublishing(false);
       if (cause instanceof PostLimitError) router.push('/publicar/limite');
       else setError(getSaveErrorMessage(cause));
       return;
     }
-    // Al volver desde "Reporte publicado" se llega al inicio, no al formulario.
-    if (router.canDismiss()) router.dismissAll();
-    router.push({ pathname: '/publicar/listo', params: { id: draft.id } });
-    clearDraft(uid);
+    goTo('/publicar/listo');
   };
 
   return (

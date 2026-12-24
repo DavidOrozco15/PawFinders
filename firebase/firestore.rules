@@ -70,8 +70,13 @@ service cloud.firestore {
     match /posts/{postId} {
       allow read: if request.auth.token.email_verified == true;
       allow create: if isOwner(request.resource.data.ownerId)
-        && isPost(request.resource.data)
+        && isNewPost(request.resource.data)
         && isCounted(request.resource.data.ownerId);
+      // SEG-05: solo su dueño lo cambia o lo borra. Cerrado, ya no se edita ni se reabre.
+      allow update: if isOwner(resource.data.ownerId)
+        && resource.data.status == 'perdida'
+        && (isEdit(request.resource.data) || isClosing(request.resource.data));
+      allow delete: if isOwner(resource.data.ownerId);
 
       // PRI-01: ningún texto puede llevar un número de 10 cifras o más, aunque use espacios.
       function isPublicText(value, max) {
@@ -80,27 +85,54 @@ service cloud.firestore {
           && !value.matches('(?s).*[0-9]([\\s.()+-]*[0-9]){9,}.*');
       }
 
-      function isPost(data) {
+      // Lo que la persona escribe al publicar y puede corregir después.
+      function isContent(data, uid) {
+        return isPublicText(data.name, 40)
+          && data.species in ['perro', 'gato', 'otra']
+          && isPublicText(data.breed, 60)
+          && isPublicText(data.color, 60)
+          && data.sex in ['macho', 'hembra', null]
+          && data.photoPath != null
+          && isPhoto(data.photoPath, 'posts/' + uid + '/' + postId)
+          && data.location is latlng
+          && isPublicText(data.place, 100)
+          // El reloj del teléfono puede ir un poco adelantado.
+          && data.lostAt <= request.time + duration.value(10, 'm')
+          && isPublicText(data.description, 500)
+          && data.behavior in ['mansa', 'asustadiza', 'no-perseguir', null];
+      }
+
+      function isNewPost(data) {
         return data.keys().hasOnly([
             'ownerId', 'petId', 'status', 'name', 'species', 'breed', 'color', 'sex', 'photoPath',
             'location', 'place', 'lostAt', 'description', 'behavior', 'createdAt'
           ])
           && (data.petId == null || (data.petId is string && data.petId.size() <= 40))
           && data.status == 'perdida'
-          && isPublicText(data.name, 40)
-          && data.species in ['perro', 'gato', 'otra']
-          && isPublicText(data.breed, 60)
-          && isPublicText(data.color, 60)
-          && data.sex in ['macho', 'hembra', null]
-          && data.photoPath != null
-          && isPhoto(data.photoPath, 'posts/' + data.ownerId + '/' + postId)
-          && data.location is latlng
-          && isPublicText(data.place, 100)
-          // El reloj del teléfono puede ir un poco adelantado.
-          && data.lostAt <= request.time + duration.value(10, 'm')
-          && isPublicText(data.description, 500)
-          && data.behavior in ['mansa', 'asustadiza', 'no-perseguir', null]
+          && isContent(data, data.ownerId)
           && data.createdAt == request.time;
+      }
+
+      function changesOnly(data, keys) {
+        return data.diff(resource.data).affectedKeys().hasOnly(keys);
+      }
+
+      // PUB-06
+      function isEdit(data) {
+        return changesOnly(data, [
+            'name', 'species', 'breed', 'color', 'sex', 'photoPath', 'location', 'place', 'lostAt',
+            'description', 'behavior', 'updatedAt'
+          ])
+          && isContent(data, resource.data.ownerId)
+          && data.updatedAt == request.time;
+      }
+
+      // PUB-07: la mascota ya está en casa. `returnedBy` es cómo volvió, si la persona lo dijo.
+      function isClosing(data) {
+        return changesOnly(data, ['status', 'closedAt', 'returnedBy'])
+          && data.status == 'en-casa'
+          && data.closedAt == request.time
+          && data.returnedBy in ['aviso', 'sola', 'busqueda', null];
       }
 
       // SEG-08: cada publicación se guarda junto con su anotación en el límite diario.

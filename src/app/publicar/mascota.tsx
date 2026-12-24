@@ -8,9 +8,10 @@ import { LoadState } from '@/components/load-state';
 import { Photo } from '@/components/photo';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { getLostLabel, getPhotoLabel } from '@/lib/pet-text';
+import { usePendingPosts } from '@/lib/outbox';
 import { usePets, type Pet } from '@/lib/pets';
 import { getNextStep, hasPhoto, startDraft, usePostDraft, type PostDraft } from '@/lib/post-draft';
-import { useMyPosts } from '@/lib/posts';
+import { findLostPost, useMyPosts } from '@/lib/posts';
 import { useSession } from '@/lib/session';
 
 /** Un borrador recién abierto, sin nada escrito, no vale la pena retomarlo. */
@@ -23,7 +24,9 @@ export default function ElegirMascotaScreen() {
   const uid = useSession().user?.uid ?? '';
   const { data: pets, failed } = usePets();
   const { data: posts } = useMyPosts();
-  const { loaded, draft: saved } = usePostDraft();
+  const { loaded: pendingLoaded, pending } = usePendingPosts();
+  const { loaded: draftLoaded, draft: saved } = usePostDraft();
+  const loaded = pendingLoaded && draftLoaded;
   const draft = saved && isStarted(saved) ? saved : null;
 
   // Sin fichas ni borrador no hay nada que elegir.
@@ -36,10 +39,17 @@ export default function ElegirMascotaScreen() {
     }, [nothingToChoose, router, uid]),
   );
 
+  const findPending = (pet: Pet) => pending.find((item) => item.draft.petId === pet.id);
+
   const choose = (pet: Pet) => {
-    const post = posts?.find((item) => item.petId === pet.id);
+    const post = findLostPost(posts, pet.id);
     if (post) {
       router.push({ pathname: '/publicacion/[id]', params: { id: post.id } });
+      return;
+    }
+    const unsent = findPending(pet);
+    if (unsent) {
+      router.push({ pathname: '/publicar/pendiente', params: { id: unsent.draft.id } });
       return;
     }
     router.push(getNextStep(draft?.petId === pet.id ? draft : startDraft(uid, pet)));
@@ -69,12 +79,17 @@ export default function ElegirMascotaScreen() {
           {pets ? (
             <View style={styles.grid}>
               {pets.map((pet) => {
-                const lost = posts?.some((post) => post.petId === pet.id);
+                const lost = findLostPost(posts, pet.id);
+                const status = lost
+                  ? getLostLabel(pet.sex)
+                  : findPending(pet)
+                    ? 'Por enviar'
+                    : null;
                 return (
                   <Pressable
                     key={pet.id}
                     accessibilityRole="button"
-                    accessibilityLabel={lost ? `${pet.name}. Ver su reporte` : pet.name}
+                    accessibilityLabel={status ? `${pet.name}. Ver su reporte` : pet.name}
                     onPress={() => choose(pet)}
                     style={styles.pet}>
                     <Photo
@@ -85,7 +100,7 @@ export default function ElegirMascotaScreen() {
                       style={StyleSheet.absoluteFill}
                     />
                     <Text style={styles.name}>{pet.name}</Text>
-                    {lost ? <Text style={styles.lost}>{getLostLabel(pet.sex)}</Text> : null}
+                    {status ? <Text style={styles.lost}>{status}</Text> : null}
                   </Pressable>
                 );
               })}

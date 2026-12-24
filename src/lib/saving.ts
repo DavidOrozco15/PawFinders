@@ -21,11 +21,18 @@ export async function withDeadline<T>(work: Promise<T>): Promise<T> {
   }
 }
 
-const connectionErrors = ['deadline-exceeded', 'unavailable', 'storage/retry-limit-exceeded'];
+const connectionErrors = [
+  'deadline-exceeded',
+  'unavailable',
+  'storage/retry-limit-exceeded',
+  'auth/network-request-failed',
+];
+
+export const isConnectionError = (error: unknown) => connectionErrors.includes(getErrorCode(error));
 
 export function getSaveErrorMessage(error: unknown): string {
   if (error instanceof UserError) return error.message;
-  if (connectionErrors.includes(getErrorCode(error))) {
+  if (isConnectionError(error)) {
     return __DEV__
       ? 'No pudimos guardar. Revisa que los emuladores estén prendidos y que el teléfono use la misma red wifi.'
       : 'No pudimos guardar. Revisa tu conexión a internet y vuelve a intentar.';

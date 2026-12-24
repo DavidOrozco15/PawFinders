@@ -6,6 +6,17 @@ const speciesNames = {
   gato: { macho: 'Gato', hembra: 'Gata' },
 } as const;
 
+export const speciesOptions = [
+  { value: 'perro', label: 'Perro' },
+  { value: 'gato', label: 'Gato' },
+  { value: 'otra', label: 'Otra' },
+] as const;
+
+export const sexOptions = [
+  { value: 'macho', label: 'Macho' },
+  { value: 'hembra', label: 'Hembra' },
+] as const;
+
 /** "Gata criolla, naranja". */
 export function describePet({
   species,
@@ -23,6 +34,10 @@ export function describePet({
 
 /** "Perdido" o "Perdida": sin el sexo se habla de la mascota. */
 export const getLostLabel = (sex: PetData['sex']) => (sex === 'macho' ? 'Perdido' : 'Perdida');
+
+/** Termina una palabra según el sexo: "lo" o "la", "solo" o "sola". */
+export const matchSex = (sex: PetData['sex'], word: string) =>
+  sex === 'macho' ? word.replace(/a$/, 'o') : word;
 
 /** "3 años, macho". */
 export function describeAge({ birthYear, sex }: PetData, year = new Date().getFullYear()): string {

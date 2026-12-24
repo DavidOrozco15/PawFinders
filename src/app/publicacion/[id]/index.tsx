@@ -2,14 +2,14 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AccountScreen, Hero } from '@/components/account-screen';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
-import { LoadState } from '@/components/load-state';
 import { Photo } from '@/components/photo';
 import { PlaceMap } from '@/components/place-map';
+import { PostMissing } from '@/components/post-missing';
+import { ClosedPost } from '@/components/closed-post';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
-import { describeBehavior, getLostLabel } from '@/lib/pet-text';
+import { describeBehavior, getLostLabel, matchSex } from '@/lib/pet-text';
 import { usePost, type Post } from '@/lib/posts';
 import { useSession } from '@/lib/session';
 import { describeDay, describeElapsed, describeHour } from '@/lib/time-text';
@@ -22,21 +22,13 @@ export default function PublicacionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: post, failed } = usePost(id);
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  if (post?.status === 'en-casa') return <ClosedPost post={post} onBack={goBack} />;
   if (post) return <PostDetail post={post} onBack={goBack} />;
-  return (
-    <AccountScreen back={{ onPress: goBack }}>
-      {post === null ? (
-        <Hero icon="huella" title="Este reporte ya no está">
-          Puede que su familia lo haya retirado.
-        </Hero>
-      ) : (
-        <LoadState failed={failed} />
-      )}
-    </AccountScreen>
-  );
+  return <PostMissing loaded={post === null} failed={failed} />;
 }
 
 function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const own = useSession().user?.uid === post.ownerId;
   const facts = [
@@ -108,9 +100,30 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
 
       <View style={styles.footer}>
         {own ? (
-          <Text style={styles.note}>
-            Es tu reporte. Así lo ven los demás: tu teléfono no se muestra.
-          </Text>
+          <>
+            <View style={styles.actions}>
+              <View style={styles.action}>
+                <Button
+                  label="Editar"
+                  variant="suave"
+                  onPress={() =>
+                    router.push({ pathname: '/publicacion/[id]/editar', params: { id: post.id } })
+                  }
+                />
+              </View>
+              <View style={styles.action}>
+                <Button
+                  label={`Ya ${matchSex(post.sex, 'la')} encontré`}
+                  onPress={() =>
+                    router.push({ pathname: '/publicacion/[id]/cerrar', params: { id: post.id } })
+                  }
+                />
+              </View>
+            </View>
+            <Text style={styles.note}>
+              Es tu reporte. Así lo ven los demás: tu teléfono no se muestra.
+            </Text>
+          </>
         ) : (
           <>
             {/* "La vi" llega con el módulo 7 y "Está conmigo", con el 6. */}

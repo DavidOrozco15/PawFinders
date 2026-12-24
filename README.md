@@ -2,7 +2,7 @@
 
 App para reportar y encontrar mascotas perdidas en Bucaramanga y su área metropolitana. Está hecha con React Native, Expo y Firebase, primero para Android.
 
-Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto, el reporte de una mascota perdida y la navegación de las 4 pestañas. Las demás pantallas dicen qué irá en ellas.
+Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto, el reporte de una mascota perdida, “Mis publicaciones” y la navegación de las 4 pestañas. Las demás pantallas dicen qué irá en ellas.
 
 ## Qué necesitas
 
@@ -54,6 +54,10 @@ El mapa usa Google Maps. Expo Go ya trae la clave; la app instalada necesitará 
 
 Cada persona puede publicar 2 reportes al día, y el día cambia a la medianoche de Colombia. El límite lo aplican las reglas de Firestore con `users/{uid}/limits/posts`, que guarda la hora de las dos últimas publicaciones. Para probarlo otra vez el mismo día, borra ese documento en http://localhost:4000/firestore.
 
+Un reporte propio se edita, se elimina o se cierra desde "Mis publicaciones". Al cerrarlo pasa de `perdida` a `en-casa`, y ya no se edita ni se reabre. Eliminarlo no devuelve el cupo del día.
+
+Sin internet, el reporte queda guardado en el teléfono y se envía solo cuando vuelve la red, con la app abierta. Para probarlo, activa el modo avión justo antes de tocar "Publicar ahora". No recargues la app mientras tanto: Expo Go la trae del computador por wifi.
+
 ## Pruebas
 
 | Comando                | Qué revisa                                                 |
@@ -77,6 +81,7 @@ GitHub las corre todas en cada pull request.
 - `src/lib/profile.ts` y `src/lib/pets.ts`: perfil y fichas de mascotas. El teléfono va en un documento aparte que solo lee su dueño.
 - `src/lib/posts.ts`: publicaciones, que ve cualquier cuenta confirmada. Nunca llevan teléfonos.
 - `src/lib/post-draft.ts`: reporte sin publicar, guardado en el teléfono.
+- `src/lib/outbox.ts`: reportes por enviar. `src/lib/network.ts` avisa cuando vuelve la red.
 - `src/lib/location.ts`: ubicación y nombre del barrio.
 - `src/lib/photos.ts`: elegir, comprimir, subir y borrar fotos.
 - `firebase`: reglas de seguridad y sus pruebas. Todo está cerrado hasta que un módulo abra lo que necesita.

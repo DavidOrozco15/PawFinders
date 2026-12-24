@@ -11,18 +11,9 @@ import { Photo } from '@/components/photo';
 import { PhotoSheet } from '@/components/photo-sheet';
 import { TextField } from '@/components/text-field';
 import { radius, spacing } from '@/constants/theme';
+import { sexOptions, speciesOptions } from '@/lib/pet-text';
 import { hasPhoto, updateDraft, usePostDraft } from '@/lib/post-draft';
 import { getPublicTextError } from '@/lib/validation';
-
-const speciesOptions = [
-  { value: 'perro', label: 'Perro' },
-  { value: 'gato', label: 'Gato' },
-  { value: 'otra', label: 'Otra' },
-] as const;
-const sexOptions = [
-  { value: 'macho', label: 'Macho' },
-  { value: 'hembra', label: 'Hembra' },
-] as const;
 
 /** PUB-02, paso 1. Solo la foto y la especie son obligatorias. */
 export default function DatosScreen() {

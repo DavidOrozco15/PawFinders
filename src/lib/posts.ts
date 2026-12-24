@@ -10,6 +10,7 @@ import {
   Timestamp,
   where,
   type DocumentData,
+  type Transaction,
 } from 'firebase/firestore';
 import { useCallback } from 'react';
 
@@ -17,17 +18,19 @@ import { getErrorCode } from './auth-errors';
 import { db } from './firebase';
 import type { Coords } from './location';
 import type { Sex, Species } from './pets';
-import { getPhotoUrl, storePhoto, type PhotoDraft } from './photos';
-import { withDeadline } from './saving';
+import { requireNetwork } from './network';
+import { deletePhoto, getPhotoUrl, storePhoto, type PhotoDraft } from './photos';
+import { UserError, withDeadline } from './saving';
 import { isSameDay } from './time-text';
 import { useWatched, type Watched } from './use-watched';
 
 export type Behavior = 'mansa' | 'asustadiza' | 'no-perseguir';
 
+/** Cómo volvió a casa: por un aviso, por su cuenta o porque su dueño la encontró. */
+export type Return = 'aviso' | 'sola' | 'busqueda';
+
 /** PUB-02. Los textos vacíos y los `null` son datos que la persona no dio. */
-type PostData = {
-  /** Ficha de la que salió, o `null` si la mascota no tiene. */
-  petId: string | null;
+export type PostContent = {
   name: string;
   species: Species;
   breed: string;
@@ -41,14 +44,19 @@ type PostData = {
   behavior: Behavior | null;
 };
 
-export type Post = PostData & {
+export type Post = PostContent & {
   id: string;
   ownerId: string;
-  status: 'perdida';
+  /** Ficha de la que salió, o `null` si la mascota no tiene. */
+  petId: string | null;
+  status: 'perdida' | 'en-casa';
   photoPath: string;
+  createdAt: Date;
+  /** Cuándo se cerró el caso. */
+  closedAt: Date | null;
 };
 
-export type NewPost = PostData & { id: string; photo: PhotoDraft };
+export type NewPost = PostContent & { id: string; petId: string | null; photo: PhotoDraft };
 
 /** SEG-08: ya se hicieron las 2 publicaciones del día. */
 export class PostLimitError extends Error {}
@@ -59,24 +67,38 @@ const getLimitRef = (uid: string) => doc(db, 'users', uid, 'limits', 'posts');
 export const createPostId = () => doc(collection(db, 'posts')).id;
 
 function readPost(id: string, data: DocumentData): Post {
-  const { location, lostAt, ...rest } = data;
+  const { location, lostAt, createdAt, closedAt, ...rest } = data;
   return {
-    ...(rest as Omit<Post, 'id' | 'location' | 'lostAt'>),
+    ...(rest as Omit<Post, 'id' | 'location' | 'lostAt' | 'createdAt' | 'closedAt'>),
     id,
     location: { latitude: location.latitude, longitude: location.longitude },
     lostAt: lostAt.toDate(),
+    createdAt: createdAt.toDate(),
+    closedAt: closedAt?.toDate() ?? null,
   };
 }
 
-/** Publicaciones propias que siguen activas. */
+/** Primero las activas y, en cada grupo, la más reciente. */
+export const comparePosts = (a: Post, b: Post) =>
+  Number(a.status === 'en-casa') - Number(b.status === 'en-casa') ||
+  (b.closedAt ?? b.createdAt).getTime() - (a.closedAt ?? a.createdAt).getTime();
+
+/** Reporte activo de una ficha. */
+export const findLostPost = (posts: Post[] | undefined, petId: string) =>
+  posts?.find((post) => post.petId === petId && post.status === 'perdida');
+
+/** BUS-01: publicaciones propias, activas y cerradas. */
 function watchMyPosts(uid: string, onChange: (state: Watched<Post[]>) => void) {
   return onSnapshot(
-    query(collection(db, 'posts'), where('ownerId', '==', uid), where('status', '==', 'perdida')),
+    query(collection(db, 'posts'), where('ownerId', '==', uid)),
     { includeMetadataChanges: true },
     (snapshot) => {
       // Sin respuesta del servidor, una lista vacía no prueba que no haya publicaciones.
       if (snapshot.empty && snapshot.metadata.fromCache) onChange({ failed: true });
-      else onChange({ data: snapshot.docs.map((d) => readPost(d.id, d.data())), failed: false });
+      else {
+        const posts = snapshot.docs.map((item) => readPost(item.id, item.data()));
+        onChange({ data: posts.sort(comparePosts), failed: false });
+      }
     },
     () => onChange({ failed: true }),
   );
@@ -160,4 +182,75 @@ export async function publishPost(
     if (previous && getErrorCode(error) === 'permission-denied') throw new PostLimitError();
     throw error;
   }
+}
+
+/**
+ * Cambia un reporte propio. Usa una transacción porque sin internet falla en lugar de quedar en
+ * espera: así la app nunca dice que no guardó algo que se guarda más tarde.
+ */
+async function changePost(
+  id: string,
+  change: (transaction: Transaction, post: Post) => void,
+  onMissing: () => void,
+) {
+  await requireNetwork();
+  await withDeadline(
+    runTransaction(db, async (transaction) => {
+      const snapshot = await transaction.get(getPostRef(id));
+      const data = snapshot.data();
+      if (data) change(transaction, readPost(id, data));
+      else onMissing();
+    }),
+  );
+}
+
+const failMissing = () => {
+  throw new UserError('Este reporte ya no existe.');
+};
+
+/** PUB-06: corrige un reporte activo y borra la foto que ya no se usa. */
+export async function updatePost(post: Post, content: PostContent, photo: PhotoDraft) {
+  await requireNetwork();
+  const { location, lostAt, ...data } = content;
+  const photoPath = (await storePhoto(`posts/${post.ownerId}/${post.id}`, photo)) ?? post.photoPath;
+  await changePost(
+    post.id,
+    (transaction, { status }) => {
+      if (status === 'en-casa') throw new UserError('Este reporte ya se cerró.');
+      transaction.update(getPostRef(post.id), {
+        ...data,
+        photoPath,
+        location: new GeoPoint(location.latitude, location.longitude),
+        lostAt: Timestamp.fromDate(lostAt),
+        updatedAt: serverTimestamp(),
+      });
+    },
+    failMissing,
+  );
+  if (photoPath !== post.photoPath) deletePhoto(post.photoPath);
+}
+
+/** PUB-07: la mascota ya está en casa. Repetirlo no cambia nada. */
+export const closePost = (id: string, returnedBy: Return | null) =>
+  changePost(
+    id,
+    (transaction, { status }) => {
+      if (status === 'en-casa') return;
+      transaction.update(getPostRef(id), {
+        status: 'en-casa',
+        returnedBy,
+        closedAt: serverTimestamp(),
+      });
+    },
+    failMissing,
+  );
+
+/** PUB-06: borra el reporte y su foto. */
+export async function deletePost({ id, photoPath }: Pick<Post, 'id' | 'photoPath'>) {
+  await changePost(
+    id,
+    (transaction) => transaction.delete(getPostRef(id)),
+    () => {},
+  );
+  deletePhoto(photoPath);
 }

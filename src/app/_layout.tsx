@@ -9,6 +9,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { colors, fonts } from '@/constants/theme';
+import { useOutbox } from '@/lib/outbox';
 import { SessionProvider, useSession, type SessionStatus } from '@/lib/session';
 
 SplashScreen.preventAutoHideAsync();
@@ -40,7 +41,8 @@ const entries = {
 
 /** Cada estado de la sesión abre solo sus pantallas. */
 function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
-  const { status } = useSession();
+  const { status, user } = useSession();
+  useOutbox(status === 'lista' ? (user?.uid ?? null) : null);
   const ready = fontsReady && status !== 'cargando';
   useEffect(() => {
     if (ready) SplashScreen.hide();
@@ -68,13 +70,17 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="publicar/detalles" options={{ headerShown: false }} />
         <Stack.Screen name="publicar/listo" options={{ headerShown: false }} />
         <Stack.Screen name="publicar/limite" options={{ headerShown: false }} />
-        <Stack.Screen name="publicacion/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="publicar/pendiente" options={{ headerShown: false }} />
+        <Stack.Screen name="publicacion/[id]/index" options={{ headerShown: false }} />
+        <Stack.Screen name="publicacion/[id]/editar" options={{ headerShown: false }} />
+        <Stack.Screen name="publicacion/[id]/cerrar" options={{ headerShown: false }} />
+        <Stack.Screen name="publicacion/[id]/reencuentro" options={{ headerShown: false }} />
         <Stack.Screen name="editar-perfil" options={{ headerShown: false }} />
         <Stack.Screen name="mis-mascotas" options={{ headerShown: false }} />
         <Stack.Screen name="mascota/nueva" options={{ headerShown: false }} />
         <Stack.Screen name="mascota/[id]/index" options={{ headerShown: false }} />
         <Stack.Screen name="mascota/[id]/editar" options={{ headerShown: false }} />
-        <Stack.Screen name="mis-publicaciones" options={{ title: 'Mis publicaciones' }} />
+        <Stack.Screen name="mis-publicaciones" options={{ headerShown: false }} />
         <Stack.Screen name="mis-datos" options={{ title: 'Mis datos' }} />
         <Stack.Screen name="ayuda" options={{ title: 'Ayuda y emergencias' }} />
       </Stack.Protected>

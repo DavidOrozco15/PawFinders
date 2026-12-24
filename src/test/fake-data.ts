@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 import type { Pet } from '@/lib/pets';
-import type { NewPost, Post } from '@/lib/posts';
+import type { NewPost, Post, PostContent, Return } from '@/lib/posts';
 import type { Profile } from '@/lib/profile';
 import type { Watched } from '@/lib/use-watched';
 
@@ -85,7 +85,17 @@ export const miloPost: Post = {
   lostAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
   description: 'Collar verde',
   behavior: 'asustadiza',
+  createdAt: new Date(Date.now() - 60 * 60 * 1000),
+  closedAt: null,
 };
+
+const changePost = (id: string, changes: Partial<Post>) =>
+  fakeData.set({
+    posts: {
+      data: data.posts.data?.map((post) => (post.id === id ? { ...post, ...changes } : post)),
+      failed: false,
+    },
+  });
 
 class FakePostLimitError extends Error {}
 
@@ -98,7 +108,26 @@ export const fakePostsModule = {
   },
   createPostId: () => 'reporte-nuevo',
   publishPost: jest.fn(async (ownerId: string, { photo, ...values }: NewPost) => {
-    const post: Post = { ...values, ownerId, status: 'perdida', photoPath: `posts/${photo.uri}` };
+    const post: Post = {
+      ...values,
+      ownerId,
+      status: 'perdida',
+      photoPath: `posts/${photo.uri}`,
+      createdAt: new Date(),
+      closedAt: null,
+    };
     fakeData.set({ posts: { data: [...(data.posts.data ?? []), post], failed: false } });
+  }),
+  findLostPost: (posts: Post[] | undefined, petId: string) =>
+    posts?.find((post) => post.petId === petId && post.status === 'perdida'),
+  updatePost: jest.fn(async (post: Post, content: PostContent) => {
+    changePost(post.id, content);
+  }),
+  closePost: jest.fn(async (id: string, _: Return | null) => {
+    changePost(id, { status: 'en-casa', closedAt: new Date() });
+  }),
+  deletePost: jest.fn(async ({ id }: Pick<Post, 'id'>) => {
+    const others = (data.posts.data ?? []).filter((post) => post.id !== id);
+    fakeData.set({ posts: { data: others, failed: false } });
   }),
 };
