@@ -6,6 +6,7 @@ import {
   Text,
   useWindowDimensions,
   View,
+  type ScrollViewInstance,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
@@ -38,7 +39,7 @@ export function PhotoPages({
   counterStyle,
   style,
 }: PhotoPagesProps) {
-  const list = useRef<ScrollView>(null);
+  const list = useRef<ScrollViewInstance>(null);
   const window = useWindowDimensions();
   const [size, setSize] = useState({ width: window.width, height: 0 });
   const [current, setCurrent] = useState(initial);
