@@ -37,10 +37,10 @@ Los emuladores aceptan conexiones de tu red para que el teléfono pueda usarlos.
 
 Los emuladores no envían correos: cada enlace aparece en la terminal donde corren.
 
-- **Confirmar el correo:** copia el enlace que sigue a `To verify the email address`, ábrelo en el navegador del computador y toca "Ya lo confirmé" en la app.
+- **Confirmar el correo:** corre `npm run confirmar` en otra terminal y toca "Ya lo confirmé" en la app. También puedes copiar el enlace que sigue a `To verify the email address` y abrirlo en el navegador del computador.
 - **Cambiar la contraseña:** copia el enlace que sigue a `To reset the password`, pégalo en el navegador y, antes de abrirlo, cambia `NEW_PASSWORD_HERE` del final por la contraseña nueva.
 
-Usa un correo y una contraseña inventados: los emuladores guardan la contraseña sin cifrar. Las cuentas, publicaciones y fotos se guardan solas cada 10 segundos en la carpeta `.emuladores`, que no se sube a GitHub, y vuelven al prender los emuladores otra vez. Para empezar de cero, apágalos y borra esa carpeta. También puedes verlas en http://localhost:4000.
+Usa un correo y una contraseña inventados: los emuladores guardan la contraseña sin cifrar. Las cuentas, publicaciones y fotos se guardan solas unos segundos después de cada cambio en la carpeta `.emuladores`, que no se sube a GitHub, y vuelven al prender los emuladores otra vez. Para empezar de cero, apágalos y borra esa carpeta. También puedes verlas en http://localhost:4000.
 
 ## Fotos
 
@@ -103,6 +103,7 @@ GitHub las corre todas en cada pull request.
 - `src/lib/location.ts`: ubicación y nombre del barrio.
 - `src/lib/photos.ts`: elegir, comprimir, subir y borrar fotos.
 - `scripts/emulators.mjs`: prende los emuladores y guarda sus datos.
+- `scripts/confirmar.mjs`: confirma los correos de las cuentas de prueba.
 - `scripts/demo.mjs`: reportes de prueba.
 - `firebase`: reglas de seguridad y sus pruebas. Todo está cerrado hasta que un módulo abra lo que necesita.
 

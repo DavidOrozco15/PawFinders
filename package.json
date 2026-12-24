@@ -62,7 +62,8 @@
     "demo": "node scripts/demo.mjs poner",
     "demo:nuevo": "node scripts/demo.mjs nuevo",
     "demo:en-casa": "node scripts/demo.mjs en-casa",
-    "demo:borrar": "node scripts/demo.mjs borrar"
+    "demo:borrar": "node scripts/demo.mjs borrar",
+    "confirmar": "node scripts/confirmar.mjs"
   },
   "private": true,
   "engines": {
