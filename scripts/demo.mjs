@@ -1,8 +1,10 @@
 // Pone en los emuladores reportes, avisos, pistas y reclamos de personas inventadas, para probar con una sola
 // cuenta. Uso: npm run demo, y demo:nuevo, demo:en-casa, demo:aviso, demo:responde, demo:mira,
 // demo:pista, demo:ve-pista, demo:reclamo, demo:acepta, demo:rechaza, demo:secreto, demo:cupo,
-// demo:enlace, demo:cerca, demo:cerca-noche, demo:lejos o demo:borrar
+// demo:enlace, demo:cerca, demo:cerca-noche, demo:lejos, demo:reportes,
+// demo:limpieza, demo:rastro o demo:borrar
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -113,7 +115,8 @@ async function findPosts() {
       species: fields.species.stringValue,
       status: fields.status.stringValue,
       createdAt: Date.parse(fields.createdAt.timestampValue),
-      location: fields.location.geoPointValue,
+      // Un caso cerrado ya no guarda su lugar.
+      location: fields.location.geoPointValue ?? null,
       lostAt: Date.parse(fields.lostAt.timestampValue),
       photoPath: fields.photoPath.stringValue,
     }))
@@ -129,7 +132,7 @@ function getCenter(saved, args) {
       ?.map(Number) ?? [];
   if (numbers.length === 2) return { center: numbers, source: 'el punto que escribiste' };
   if (args.length > 0) throw new Error('Escribe el punto así: "7.1193, -73.1227"');
-  const own = saved.find((post) => !post.demo);
+  const own = saved.find((post) => !post.demo && post.location);
   if (own) {
     const { latitude, longitude } = own.location;
     return { center: [latitude, longitude], source: `tu reporte de ${own.name || 'tu mascota'}` };
@@ -347,6 +350,18 @@ async function loseNearZone(north, hour) {
     createdAt: time(createdAt),
     lostAt: time(createdAt.getTime() - HOUR),
   });
+}
+
+/** Las mismas funciones del servidor, conectadas a los emuladores. */
+async function openServer() {
+  process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080';
+  process.env.FIREBASE_STORAGE_EMULATOR_HOST = '127.0.0.1:9199';
+  // `firebase-admin` se instala dentro de `functions`.
+  const { initializeApp } = createRequire(path.join(root, '../functions/index.js'))(
+    'firebase-admin/app',
+  );
+  initializeApp({ projectId: PROJECT, storageBucket: BUCKET });
+  return import('../functions/cleanup.js');
 }
 
 const commands = {
@@ -633,6 +648,88 @@ const commands = {
     for (const [name, value] of Object.entries(hidden)) {
       const answer = !value ? 'no hay' : html.includes(value) ? 'SÍ aparece' : 'no aparece';
       console.log(`  ${name}: ${answer}.`);
+    }
+  },
+  async reportes() {
+    const format = { timeZone: 'America/Bogota', dateStyle: 'medium', timeStyle: 'short' };
+    const reports = await readDocuments('reports');
+    if (reports.length === 0) throw new Error('Todavía no hay reportes de abuso.');
+    console.log(`Reportes de abuso: ${reports.length}`);
+    for (const { document } of reports) {
+      const { kind, reason, reporterId, reportedId, createdAt } = document.fields;
+      const id = document.name.split('/').pop();
+      const canRead = async (uid) => ((await readAs(uid, `reports/${id}`)) ? 'SÍ' : 'no');
+      const date = new Date(createdAt.timestampValue).toLocaleString('es-CO', format);
+      console.log(`  ${date}: ${kind.stringValue}, motivo "${reason.stringValue}"`);
+      console.log(
+        `    La persona reportada ${await canRead(reportedId.stringValue)} lo puede leer.`,
+      );
+      const block = `users/${reporterId.stringValue}/blocks/${reportedId.stringValue}`;
+      const saved = await readAs(reporterId.stringValue, block);
+      const seen = (await readAs(reportedId.stringValue, block)) ? 'SÍ' : 'no';
+      console.log(
+        saved
+          ? `    Bloqueada como "${saved.label.stringValue}". Esa persona ${seen} se entera.`
+          : '    Esa persona no está bloqueada.',
+      );
+    }
+  },
+  async limpieza(saved) {
+    const closed = saved.filter(({ demo, status }) => !demo && status === 'en-casa');
+    if (closed.length === 0) throw new Error('Primero cierra en la app un reporte tuyo.');
+    const count = async () => {
+      const ids = closed.map(({ id }) => id);
+      const all = [...(await findNotices()), ...(await findSightings()), ...(await findClaims())];
+      return all.filter(({ postId }) => ids.includes(postId)).length;
+    };
+    const before = await count();
+    // Como si los casos se hubieran cerrado hace más de 30 días.
+    for (const { id } of closed) {
+      await sendJson(`${FIRESTORE}/posts/${id}?updateMask.fieldPaths=cleanAt`, 'PATCH', {
+        fields: { cleanAt: time(Date.now() - HOUR) },
+      });
+    }
+    const { cleanClosedCases } = await openServer();
+    await cleanClosedCases();
+    console.log(`Casos cerrados, como si ya hubieran pasado 30 días: ${closed.length}`);
+    console.log(`  Avisos, pistas y reclamos antes: ${before}`);
+    console.log(`  Avisos, pistas y reclamos ahora: ${await count()}`);
+    for (const { name, location } of saved.filter(({ status }) => status === 'en-casa')) {
+      console.log(`  Lugar de ${name || 'la mascota'}: ${location ? 'SÍ se guarda' : 'borrado'}`);
+    }
+  },
+  async rastro() {
+    const deleted = await readDocuments('deletedAccounts');
+    if (deleted.length === 0) {
+      throw new Error('Todavía no se ha borrado ninguna cuenta. Hazlo en Mis datos y repite esto.');
+    }
+    const { users = [] } = await request(
+      `http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:batchGet?maxResults=1000`,
+    );
+    const all = await sendJson(`${FIRESTORE}:runQuery`, 'POST', {
+      structuredQuery: { from: [{ allDescendants: true }] },
+    });
+    const { items = [] } = await request(`${STORAGE}/storage/v1/b/${BUCKET}/o`);
+    for (const { document } of deleted) {
+      const uid = document.name.split('/').pop();
+      // Los reportes de abuso y la prueba de los permisos se conservan. Un bloqueo es de otra persona.
+      const left = all.filter(
+        (item) =>
+          item.document &&
+          !/\/documents\/(deletedAccounts|reports)\//.test(item.document.name) &&
+          !item.document.name.includes(`/blocks/${uid}`) &&
+          JSON.stringify(item.document).includes(uid),
+      );
+      const { consents, from } = document.fields;
+      const amount = consents.arrayValue.values?.length ?? 0;
+      console.log(`Cuenta borrada desde la ${from.stringValue}:`);
+      console.log(
+        `  Cuenta para entrar: ${users.some((user) => user.localId === uid) ? 'SÍ sigue' : 'borrada'}`,
+      );
+      console.log(`  Datos que quedan: ${left.length}`);
+      left.forEach((item) => console.log(`    ${item.document.name.split('/documents/')[1]}`));
+      console.log(`  Fotos que quedan: ${items.filter(({ name }) => name.includes(uid)).length}`);
+      console.log(`  Prueba guardada: ${amount} permisos, sin nombre, correo ni teléfono`);
     }
   },
   async cupo() {

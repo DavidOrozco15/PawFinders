@@ -8,6 +8,7 @@ import { FieldError } from '@/components/field-error';
 import { Icon } from '@/components/icon';
 import { Photo } from '@/components/photo';
 import { PlaceMap } from '@/components/place-map';
+import { ReportButton } from '@/components/report-button';
 import { SharePhoneSheet } from '@/components/share-phone-sheet';
 import { Tip } from '@/components/tip';
 import { colors, fonts, spacing } from '@/constants/theme';
@@ -18,7 +19,7 @@ import { describeElapsed } from '@/lib/time-text';
 import { useAction } from '@/lib/use-action';
 import { useNow } from '@/lib/use-now';
 
-/** CON-05: aviso que recibió el dueño. "Reportar abuso" llega con el módulo 11. */
+/** CON-05: aviso que recibió el dueño. */
 export function NoticeCard({ notice, order }: { notice: Notice; order: number }) {
   const now = useNow();
   const { busy, error, run } = useAction();
@@ -81,6 +82,10 @@ export function NoticeCard({ notice, order }: { notice: Notice; order: number })
           <Button label="Compartir mi número" onPress={() => setSharing(true)} />
         </>
       )}
+      <ReportButton
+        target={{ kind: 'aviso', id: notice.id, personId: notice.finderId }}
+        name={capitalize(who)}
+      />
       {error ? <FieldError>{error}</FieldError> : null}
 
       <SharePhoneSheet

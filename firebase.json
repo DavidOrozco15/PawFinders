@@ -3,21 +3,77 @@
     "rules": "firebase/firestore.rules",
     "indexes": "firebase/firestore.indexes.json"
   },
-  "storage": { "rules": "firebase/storage.rules" },
-  "functions": { "source": "functions", "runtime": "nodejs24", "ignore": ["node_modules", ".git"] },
+  "storage": {
+    "rules": "firebase/storage.rules"
+  },
+  "functions": {
+    "source": "functions",
+    "runtime": "nodejs24",
+    "ignore": ["node_modules", ".git"]
+  },
   "hosting": {
     "public": "web",
     "rewrites": [
-      { "source": "/p/**", "function": { "functionId": "publicacion", "region": "us-central1" } }
+      {
+        "source": "/p/**",
+        "function": {
+          "functionId": "publicacion",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/borrar-cuenta/confirmar",
+        "function": {
+          "functionId": "borrarCuenta",
+          "region": "us-central1"
+        }
+      }
+    ],
+    "headers": [
+      {
+        "source": "/borrar-cuenta/**",
+        "headers": [
+          {
+            "key": "Content-Security-Policy",
+            "value": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com http://*:9099; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "no-referrer"
+          },
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          }
+        ]
+      }
     ]
   },
   "emulators": {
-    "auth": { "host": "0.0.0.0", "port": 9099 },
-    "firestore": { "host": "0.0.0.0", "port": 8080 },
-    "storage": { "host": "0.0.0.0", "port": 9199 },
-    "functions": { "host": "127.0.0.1", "port": 5001 },
-    "hosting": { "host": "0.0.0.0", "port": 5000 },
-    "ui": { "enabled": true, "port": 4000 },
+    "auth": {
+      "host": "0.0.0.0",
+      "port": 9099
+    },
+    "firestore": {
+      "host": "0.0.0.0",
+      "port": 8080
+    },
+    "storage": {
+      "host": "0.0.0.0",
+      "port": 9199
+    },
+    "functions": {
+      "host": "127.0.0.1",
+      "port": 5001
+    },
+    "hosting": {
+      "host": "0.0.0.0",
+      "port": 5000
+    },
+    "ui": {
+      "enabled": true,
+      "port": 4000
+    },
     "singleProjectMode": true
   }
 }

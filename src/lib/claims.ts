@@ -128,6 +128,14 @@ export function useClaimantContact(id: string, enabled: boolean): Contact | null
   return enabled && saved?.id === id ? saved.contact : null;
 }
 
+/** Retira el teléfono que la persona dejó al reclamar, si lo dejó. */
+export async function withdrawClaimantPhoneIfAny(claim: Claim) {
+  await requireNetwork();
+  const snapshot = await withDeadline(getDoc(getContactRef(claim.id)));
+  const contact = readContact(snapshot.data() ?? null);
+  if (contact) await withdrawClaimantPhone(claim, contact);
+}
+
 /** Evita llenar el formulario en vano. Quien decide es el servidor. */
 export async function isClaimLimitReached(uid: string) {
   try {

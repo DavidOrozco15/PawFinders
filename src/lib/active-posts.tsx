@@ -1,5 +1,6 @@
 import { createContext, use, useEffect, useState, type PropsWithChildren } from 'react';
 
+import { useBlocks } from './blocks';
 import { useOffline, wakeFirestore } from './network';
 import { watchActivePosts, type Post } from './posts';
 
@@ -79,8 +80,10 @@ export function ActivePostsProvider({ uid, children }: PropsWithChildren<{ uid: 
   if (offline !== (offlineSince !== null)) setOfflineSince(offline ? new Date() : null);
 
   const state = saved && saved.key === key ? saved.state : initial;
+  const { loaded, hide } = useBlocks();
   const value: ActivePosts = {
-    posts: state.posts,
+    // CON-08: espera a saber a quién bloqueó, para no mostrar sus reportes ni un instante.
+    posts: loaded ? hide(state.posts, ({ ownerId }) => ownerId) : undefined,
     failed: state.failed || (offline && !state.posts),
     staleSince: state.staleSince ?? offlineSince,
     offline,

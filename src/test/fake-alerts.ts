@@ -44,6 +44,7 @@ export const fakeAlerts = {
 /** Misu se perdió a 900 metros de la zona de Ana. */
 export const misuAlert: NearAlert = {
   postId: 'misu',
+  ownerId: 'eva',
   petName: 'Misu',
   species: 'gato',
   sex: 'hembra',

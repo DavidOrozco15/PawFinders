@@ -16,6 +16,7 @@ import type { Watched } from './use-watched';
 /** NOT-01: mascota que se perdió en la zona de la persona. La guarda el servidor al avisar. */
 export type NearAlert = {
   postId: string;
+  ownerId: string;
   petName: string;
   species: Species;
   sex: Sex | null;

@@ -123,6 +123,7 @@ export const fakeClaimsModule = {
     fakeClaims.setPhone(id, phone);
   }),
   withdrawClaimantPhone: jest.fn(async ({ id }: Claim) => fakeClaims.setPhone(id, null)),
+  withdrawClaimantPhoneIfAny: jest.fn(async ({ id }: Claim) => fakeClaims.setPhone(id, null)),
   deleteClaim: jest.fn(async ({ id }: Claim) => {
     fakeClaims.set(claims.filter((claim) => claim.id !== id));
   }),

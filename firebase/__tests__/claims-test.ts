@@ -33,7 +33,6 @@ beforeAll(async () => {
   env = await initializeTestEnvironment({
     projectId: 'demo-pawfinders-reclamos',
     firestore: { rules: readRules('firestore.rules') },
-    storage: { rules: readRules('storage.rules') },
   });
 });
 afterAll(async () => {

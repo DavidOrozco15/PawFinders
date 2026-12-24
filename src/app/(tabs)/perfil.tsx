@@ -1,9 +1,9 @@
-import { Link } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
+import { IconButton } from '@/components/icon-button';
 import { LoadState } from '@/components/load-state';
 import { PetPhotos } from '@/components/pet-photos';
 import { Photo } from '@/components/photo';
@@ -14,17 +14,21 @@ import { useProfile, type Profile } from '@/lib/profile';
 import { useSession } from '@/lib/session';
 import { formatPhone } from '@/lib/validation';
 
-/** PER-01. "Cerrar sesión" (CTA-07) vive aquí hasta que el módulo 11 programe "Ajustes". */
+/** PER-01. */
 export default function PerfilScreen() {
   const insets = useSafeAreaInsets();
-  const { user, signOut } = useSession();
+  const router = useRouter();
+  const { user } = useSession();
   const { data: profile, failed } = useProfile();
   const { data: pets = [] } = usePets();
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.lg }]}>
-      <Text accessibilityRole="header" style={styles.title}>
-        Perfil
-      </Text>
+      <View style={styles.header}>
+        <Text accessibilityRole="header" style={styles.title}>
+          Perfil
+        </Text>
+        <IconButton icon="ajustes" label="Ajustes" onPress={() => router.push('/ajustes')} />
+      </View>
       {profile ? (
         <ProfileCard profile={profile} email={user?.email ?? ''} />
       ) : (
@@ -62,12 +66,6 @@ export default function PerfilScreen() {
           iconBackground={colors.turquesaClaro}
         />
       </View>
-      <Button
-        label="Cerrar sesión"
-        variant="suave"
-        icon={<Icon name="salir" />}
-        onPress={signOut}
-      />
     </ScrollView>
   );
 }
@@ -101,6 +99,7 @@ function ProfileCard({ profile, email }: { profile: Profile; email: string }) {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing.md, paddingBottom: spacing.lg, gap: spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontFamily: fonts.titulo, fontSize: 34, color: colors.tinta },
   row: { flexDirection: 'row', gap: spacing.sm },
   card: {

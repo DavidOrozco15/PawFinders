@@ -70,7 +70,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "jest",
-    "test:rules": "firebase emulators:exec --project demo-pawfinders --only firestore,storage,functions,hosting \"jest --config firebase/jest.config.js\"",
+    "test:rules": "firebase emulators:exec --project demo-pawfinders --only auth,firestore,storage,functions,hosting \"jest --config firebase/jest.config.js\"",
     "demo": "node scripts/demo.mjs poner",
     "demo:nuevo": "node scripts/demo.mjs nuevo",
     "demo:en-casa": "node scripts/demo.mjs en-casa",
@@ -88,6 +88,9 @@
     "demo:cerca": "node scripts/demo.mjs cerca",
     "demo:cerca-noche": "node scripts/demo.mjs cerca-noche",
     "demo:lejos": "node scripts/demo.mjs lejos",
+    "demo:reportes": "node scripts/demo.mjs reportes",
+    "demo:limpieza": "node scripts/demo.mjs limpieza",
+    "demo:rastro": "node scripts/demo.mjs rastro",
     "demo:borrar": "node scripts/demo.mjs borrar",
     "confirmar": "node scripts/confirmar.mjs"
   },

@@ -1,5 +1,6 @@
 import { createContext, use, type PropsWithChildren } from 'react';
 
+import { useBlocks } from './blocks';
 import { watchSightings, type Sighting } from './sightings';
 import { useMailbox, type Mailbox } from './use-mailbox';
 import type { Watched } from './use-watched';
@@ -12,11 +13,10 @@ const watchSent = (uid: string, onChange: OnChange) => watchSightings('spotterId
 
 /** Una sola conexión para las pestañas, el panel de búsqueda y el recorrido. */
 export function SightingsProvider({ uid, children }: PropsWithChildren<{ uid: string | null }>) {
-  return (
-    <SightingsContext value={useMailbox(uid, watchReceived, watchSent)}>
-      {children}
-    </SightingsContext>
-  );
+  const { hide } = useBlocks();
+  const { received, sent } = useMailbox(uid, watchReceived, watchSent);
+  const visible = { ...received, data: hide(received.data, ({ spotterId }) => spotterId) };
+  return <SightingsContext value={{ received: visible, sent }}>{children}</SightingsContext>;
 }
 
 export function useSightings() {

@@ -3,18 +3,20 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Strong } from '@/components/account-screen';
+import { AccountScreen, Hero, Strong } from '@/components/account-screen';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { IconButton } from '@/components/icon-button';
 import { Photo } from '@/components/photo';
 import { PlaceMap } from '@/components/place-map';
 import { PostMissing } from '@/components/post-missing';
+import { useReport } from '@/components/report-button';
 import { ClosedPost } from '@/components/closed-post';
 import { ShareSheet } from '@/components/share-sheet';
 import { StatusBadge } from '@/components/status-badge';
 import { Tip } from '@/components/tip';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { useBlocks } from '@/lib/blocks';
 import { useMyClaim, usePostClaims } from '@/lib/claim-list';
 import { describeClaims } from '@/lib/claim-text';
 import { useOpenNearAlert } from '@/lib/near-alert-list';
@@ -38,10 +40,32 @@ export default function PublicacionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: post, failed } = usePost(id);
   useOpenNearAlert(id);
+  const { isBlocked } = useBlocks();
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  if (post && isBlocked(post.ownerId)) return <BlockedPost onBack={goBack} />;
   if (post?.status === 'en-casa') return <ClosedPost post={post} onBack={goBack} />;
   if (post) return <PostDetail post={post} onBack={goBack} />;
   return <PostMissing loaded={post === null} failed={failed} />;
+}
+
+/** CON-08: se llega aquí por un enlace o por un aviso viejo. */
+function BlockedPost({ onBack }: { onBack: () => void }) {
+  const router = useRouter();
+  return (
+    <AccountScreen
+      back={{ onPress: onBack }}
+      footer={
+        <Button
+          label="Ver personas bloqueadas"
+          variant="suave"
+          onPress={() => router.push('/bloqueadas')}
+        />
+      }>
+      <Hero icon="prohibido" title="Bloqueaste a esta persona" color={colors.turquesaClaro}>
+        Por eso no ves esta publicación.
+      </Hero>
+    </AccountScreen>
+  );
 }
 
 function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
@@ -54,6 +78,10 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
   const { data: myNotice } = useMyNotice(post.id);
   const { data: myClaim } = useMyClaim(post.id);
   const [sharing, setSharing] = useState(false);
+  const report = useReport(
+    { kind: 'publicacion', id: post.id, personId: post.ownerId },
+    `Quien publicó a ${post.name || 'una mascota'}`,
+  );
   const params = { id: post.id };
   const found = post.status === 'encontrada';
   const facts = [
@@ -77,7 +105,12 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
         />
         <View style={[styles.photoButtons, { top: insets.top + spacing.sm }]}>
           <IconButton icon="volver" label="Volver" onPress={onBack} />
-          <IconButton icon="compartir" label="Compartir" onPress={() => setSharing(true)} />
+          <View style={styles.photoActions}>
+            {own ? null : (
+              <IconButton icon="bandera" label="Reportar publicación" onPress={report} />
+            )}
+            <IconButton icon="compartir" label="Compartir" onPress={() => setSharing(true)} />
+          </View>
         </View>
       </View>
       <ShareSheet post={post} visible={sharing} onClose={() => setSharing(false)} />
@@ -293,6 +326,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
+  photoActions: { flexDirection: 'row', gap: 10 },
   body: { padding: spacing.md, gap: spacing.sm },
   heading: {
     flexDirection: 'row',

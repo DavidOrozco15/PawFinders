@@ -26,6 +26,7 @@ jest.mock(
   '@/lib/alert-settings',
   () => jest.requireActual('@/test/fake-alerts').fakeSettingsModule,
 );
+jest.mock('@/lib/blocked-people', () => jest.requireActual('@/test/fake-blocks').fakeBlocksModule);
 jest.mock('@/lib/near-alerts', () => jest.requireActual('@/test/fake-alerts').fakeNearModule);
 jest.mock('@/lib/claims', () => jest.requireActual('@/test/fake-claims').fakeClaimsModule);
 jest.mock('@/lib/sightings', () => jest.requireActual('@/test/fake-sightings').fakeSightingsModule);
@@ -115,7 +116,7 @@ describe('permiso de notificaciones', () => {
   });
 
   it('al cerrar la sesión, este teléfono deja de recibir los avisos', async () => {
-    await open('/perfil');
+    await open('/ajustes');
     await press('Cerrar sesión');
     await at('/bienvenida');
     expect(push.forgetDevice).toHaveBeenCalled();

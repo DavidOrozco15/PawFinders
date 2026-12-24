@@ -15,9 +15,9 @@ let env: RulesTestEnvironment;
 
 beforeAll(async () => {
   env = await initializeTestEnvironment({
-    projectId: 'demo-pawfinders',
+    // Proyecto propio: al terminar borra todo, y no debe tocar lo de las demás pruebas.
+    projectId: 'demo-pawfinders-base',
     firestore: { rules: readRules('firestore.rules') },
-    storage: { rules: readRules('storage.rules') },
   });
   await env.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), 'cualquiera/existente'), { valor: 1 });

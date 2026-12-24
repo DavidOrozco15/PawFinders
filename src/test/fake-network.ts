@@ -18,6 +18,9 @@ export const network = {
 
 export const fakeNetworkModule = {
   isOffline: async () => network.offline,
+  requireNetwork: async () => {
+    if (network.offline) throw Object.assign(new Error('Sin conexión'), { code: 'unavailable' });
+  },
   useOffline: () => useSyncExternalStore(fakeNetworkModule.onReconnect, () => network.offline),
   wakeFirestore: jest.fn(async () => {}),
   onReconnect: (listener: () => void) => {

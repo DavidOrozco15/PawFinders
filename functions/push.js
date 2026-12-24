@@ -37,13 +37,21 @@ export const buildMessage = (token, { title, message, path, channel }) => ({
 /** El teléfono desinstaló la app o cambió de dirección. */
 const isGone = (error) => error?.code === 'messaging/registration-token-not-registered';
 
-/** Envía una notificación a todos los teléfonos de una persona. Si falla, no detiene lo demás. */
-export async function sendPush(uid, message) {
+/** CON-08: `uid` bloqueó a `other`. */
+export const isBlocked = async (uid, other) =>
+  (await getFirestore().doc(`users/${uid}/blocks/${other}`).get()).exists;
+
+/**
+ * Envía una notificación a todos los teléfonos de una persona. Si falla, no detiene lo demás. `from` es
+ * quien la causó: si la persona lo bloqueó, no le llega.
+ */
+export async function sendPush(uid, message, from) {
   // En la terminal de pruebas se ve qué se envió, también sin clave o sin teléfono.
   const report = (result) => {
     if (isEmulator) logger.info(`Notificación "${message.title}" (${message.channel}): ${result}`);
   };
   try {
+    if (await isBlocked(uid, from)) return report('esa cuenta bloqueó a quien la causó');
     const devices = await getFirestore().collection('devices').where('uid', '==', uid).get();
     if (devices.empty) return report('esa cuenta no tiene un teléfono con avisos activos');
     const sender = getSender();

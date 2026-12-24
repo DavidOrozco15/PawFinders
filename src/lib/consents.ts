@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { collection, doc, onSnapshot, serverTimestamp, writeBatch } from 'firebase/firestore';
 
 import { db } from './firebase';
+import type { Watched } from './use-watched';
 
 export const PRIVACY_NOTICE =
   'Usamos tu correo para tu cuenta y para avisarte. Puedes ver, corregir o borrar tus datos cuando quieras. Responsable: por definir.';
@@ -47,6 +48,26 @@ export async function acceptConsents(uid: string, types: ConsentType[]) {
   }
   await batch.commit();
 }
+
+/** PER-03: cuándo aceptó la persona cada permiso vigente. */
+export const watchConsentDates = (
+  uid: string,
+  onChange: (state: Watched<Partial<Record<ConsentType, Date>>>) => void,
+) =>
+  onSnapshot(
+    collection(db, 'users', uid, 'consents'),
+    { includeMetadataChanges: true },
+    (snapshot) => {
+      if (snapshot.empty && snapshot.metadata.fromCache) return onChange({ failed: true });
+      const dates: Partial<Record<ConsentType, Date>> = {};
+      for (const type of Object.keys(consents) as ConsentType[]) {
+        const saved = snapshot.docs.find(({ id }) => id === getConsentId(type));
+        if (saved) dates[type] = saved.data({ serverTimestamps: 'estimate' }).acceptedAt.toDate();
+      }
+      onChange({ data: dates, failed: false });
+    },
+    () => onChange({ failed: true }),
+  );
 
 export type ConsentState = {
   accepted: string[];
