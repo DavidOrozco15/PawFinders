@@ -158,7 +158,8 @@ describe('publicar una encontrada', () => {
       properties: { osm_type: 'W', osm_id: 1, name: 'Parque San Pío', city: 'Bucaramanga' },
       geometry: { coordinates: [-73.111, 7.117] },
     };
-    const search = jest.spyOn(global, 'fetch').mockRejectedValueOnce(new Error('sin red'));
+    const search = jest.spyOn(global, 'fetch');
+    search.mockResolvedValueOnce({ ok: false, status: 503 } as Response);
     search.mockResolvedValue({ ok: true, json: async () => ({ features: [feature] }) } as Response);
     await open('/publicar/encontrada');
     await press('Marcar dónde la encontré');

@@ -66,6 +66,23 @@ it('no usa un punto del teléfono fuera del área ni sin permiso', async () => {
   expect(phone.geocodeAsync).not.toHaveBeenCalled();
 });
 
+it('insiste si nadie contesta y no repite un mismo sitio', async () => {
+  answer(feature({ name: 'Cañaveral' }), feature({ osm_id: 2, name: 'Cañaveral' }));
+  fetchMock.mockRejectedValueOnce(new Error('sin respuesta'));
+  expect(await searchPlaces('Cañaveral', signal)).toHaveLength(1);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+
+it('deja de insistir si la persona sigue escribiendo', async () => {
+  const controller = new AbortController();
+  fetchMock.mockImplementation(async () => {
+    controller.abort();
+    throw new Error('cancelada');
+  });
+  await expect(searchPlaces('Caña', controller.signal)).rejects.toThrow('cancelada');
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
 it('avisa si el buscador no responde y el teléfono tampoco', async () => {
   fetchMock.mockResolvedValue({ ok: false, status: 503 });
   await expect(searchPlaces('Cabecera', signal)).rejects.toThrow('503');

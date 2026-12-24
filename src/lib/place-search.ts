@@ -11,7 +11,9 @@ export type FoundPlace = { id: string; name: string; detail: string; coords: Coo
  * poco uso: antes del lanzamiento hay que instalar uno propio o cambiar de proveedor.
  */
 const SEARCH_URL = 'https://photon.komoot.io/api/';
-const DEADLINE = 6_000;
+/** El servidor contesta en menos de un segundo o se queda sin contestar: conviene insistir. */
+const DEADLINE = 3_000;
+const ATTEMPTS = 3;
 const MAX_PLACES = 5;
 export const MIN_LETTERS = 3;
 /** Espera a que la persona deje de escribir. */
@@ -48,6 +50,27 @@ function readPlace({ properties, geometry }: Feature): FoundPlace | null {
   };
 }
 
+/** Pide la lista y, si nadie contesta a tiempo, lo intenta otra vez. */
+async function request(url: string, signal: AbortSignal, attempts = ATTEMPTS): Promise<Response> {
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  const deadline = setTimeout(stop, DEADLINE);
+  signal.addEventListener('abort', stop);
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } catch (cause) {
+    if (signal.aborted || attempts <= 1) throw cause;
+  } finally {
+    clearTimeout(deadline);
+    signal.removeEventListener('abort', stop);
+  }
+  return request(url, signal, attempts - 1);
+}
+
+/** Un mismo sitio puede estar varias veces en el mapa, como los dos lados de una estación. */
+const isFirst = ({ name, detail }: FoundPlace, index: number, places: FoundPlace[]) =>
+  places.findIndex((other) => other.name === name && other.detail === detail) === index;
+
 async function searchOpenMap(text: string, signal: AbortSignal): Promise<FoundPlace[]> {
   // Solo se envía lo escrito: el punto de referencia es el centro de la ciudad, no la persona.
   const query = new URLSearchParams({
@@ -58,11 +81,11 @@ async function searchOpenMap(text: string, signal: AbortSignal): Promise<FoundPl
     limit: String(MAX_PLACES),
     lang: 'default',
   });
-  const response = await fetch(`${SEARCH_URL}?${query}`, { signal });
+  const response = await request(`${SEARCH_URL}?${query}`, signal);
   if (!response.ok) throw new Error(`Buscador de lugares: ${response.status}`);
   const { features } = (await response.json()) as { features: Feature[] };
   const places = features.map(readPlace).filter((place) => place !== null);
-  return places.filter(({ coords }) => isInArea(coords));
+  return places.filter(({ coords }) => isInArea(coords)).filter(isFirst);
 }
 
 /** "Calle 48 # 27-30": el mapa abierto casi nunca tiene el número de cada casa. */
@@ -119,22 +142,17 @@ export function usePlaceSearch(input: string) {
     if (!active) return;
     let current = true;
     const controller = new AbortController();
-    let deadline: ReturnType<typeof setTimeout> | undefined;
     const timer = setTimeout(async () => {
-      deadline = setTimeout(() => controller.abort(), DEADLINE);
       try {
         const places = await searchPlaces(text, controller.signal);
         if (current) setSaved({ text, places, failed: false });
       } catch {
         if (current) setSaved({ text, failed: true });
-      } finally {
-        clearTimeout(deadline);
       }
     }, TYPING_DELAY);
     return () => {
       current = false;
       clearTimeout(timer);
-      clearTimeout(deadline);
       controller.abort();
     };
   }, [text, active, attempt]);
