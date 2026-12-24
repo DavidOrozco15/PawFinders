@@ -44,13 +44,13 @@
     "start": "expo start",
     "android": "expo start --android",
     "web": "expo start --web",
-    "emulators": "firebase emulators:start --project demo-pawfinders",
+    "emulators": "firebase emulators:start --project demo-pawfinders --import .emuladores --export-on-exit",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "jest",
-    "test:rules": "firebase emulators:exec --project demo-pawfinders --only firestore,storage 'jest --config firebase/jest.config.js'"
+    "test:rules": "firebase emulators:exec --project demo-pawfinders --only firestore,storage \"jest --config firebase/jest.config.js\""
   },
   "private": true,
   "engines": {
@@ -58,6 +58,7 @@
   },
   "jest": {
     "preset": "jest-expo",
+    "resolver": "react-native-reanimated/jest/resolver.js",
     "testMatch": [
       "<rootDir>/src/**/__tests__/**/*-test.ts?(x)"
     ],

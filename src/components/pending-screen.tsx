@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,10 +8,11 @@ type PendingScreenProps = {
   /** Solo en las pestañas: las demás pantallas ya muestran su título en la barra superior. */
   title?: string;
   description: string;
+  children?: ReactNode;
 };
 
 /** Pantalla provisional. Se reemplaza cuando se programe su módulo. */
-export function PendingScreen({ title, description }: PendingScreenProps) {
+export function PendingScreen({ title, description, children }: PendingScreenProps) {
   const insets = useSafeAreaInsets();
   return (
     <ScrollView
@@ -24,6 +26,7 @@ export function PendingScreen({ title, description }: PendingScreenProps) {
         </Text>
       ) : null}
       <Text style={styles.description}>{description}</Text>
+      {children}
     </ScrollView>
   );
 }

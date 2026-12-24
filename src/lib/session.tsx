@@ -1,0 +1,169 @@
+import {
+  createUserWithEmailAndPassword,
+  onIdTokenChanged,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signOut as firebaseSignOut,
+} from 'firebase/auth';
+import { createContext, use, useEffect, useState, type PropsWithChildren } from 'react';
+import { AppState } from 'react-native';
+
+import { getErrorCode } from './auth-errors';
+import {
+  acceptConsents,
+  getMissingConsents,
+  watchConsents,
+  type ConsentState,
+  type ConsentType,
+} from './consents';
+import { auth } from './firebase';
+import { registerUse } from './session-expiry';
+
+export type SessionUser = { uid: string; email: string; emailVerified: boolean };
+
+/** Decide qué pantallas puede abrir la persona. */
+export type SessionStatus =
+  'cargando' | 'sin-sesion' | 'sin-confirmar' | 'sin-permisos' | 'sin-conexion' | 'lista';
+
+export function getSessionStatus(
+  user: SessionUser | null | undefined,
+  consents: ConsentState | null,
+): SessionStatus {
+  if (user === undefined) return 'cargando';
+  if (user === null) return 'sin-sesion';
+  if (!user.emailVerified) return 'sin-confirmar';
+  if (!consents) return 'cargando';
+  if (getMissingConsents(consents.accepted).length === 0) return 'lista';
+  if (consents.confirmed) return 'sin-permisos';
+  return consents.unreachable ? 'sin-conexion' : 'cargando';
+}
+
+type Session = {
+  status: SessionStatus;
+  user: SessionUser | null;
+  missingConsents: ConsentType[];
+  /** El primer correo de confirmación no salió. */
+  verificationFailed: boolean;
+  signUp: (email: string, password: string) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
+  resendVerification: () => Promise<void>;
+  /** Pregunta a Firebase si el correo ya se confirmó. */
+  checkVerification: () => Promise<boolean>;
+  acceptMissingConsents: () => Promise<void>;
+};
+
+export const SessionContext = createContext<Session | null>(null);
+
+export function useSession() {
+  const session = use(SessionContext);
+  if (!session) throw new Error('useSession necesita estar dentro de <SessionProvider>.');
+  return session;
+}
+
+const signOut = () => firebaseSignOut(auth);
+
+async function signIn(email: string, password: string) {
+  await signInWithEmailAndPassword(auth, email.trim(), password);
+}
+
+async function resetPassword(email: string) {
+  try {
+    await sendPasswordResetEmail(auth, email.trim());
+  } catch (error) {
+    // La pantalla responde igual para no revelar qué correos tienen cuenta.
+    if (getErrorCode(error) !== 'auth/user-not-found') throw error;
+  }
+}
+
+async function checkVerification() {
+  const current = auth.currentUser;
+  if (!current) return false;
+  await current.reload();
+  // El token nuevo lleva el correo confirmado a las reglas y avisa a `onIdTokenChanged`.
+  if (current.emailVerified) await current.getIdToken(true);
+  return current.emailVerified;
+}
+
+export function SessionProvider({ children }: PropsWithChildren) {
+  const [user, setUser] = useState<SessionUser | null | undefined>(undefined);
+  const [consents, setConsents] = useState<{ uid: string; state: ConsentState } | null>(null);
+  const [verificationFailed, setVerificationFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    let unsubscribe = () => {};
+
+    const endExpiredSession = async () => {
+      if (await registerUse()) await signOut();
+    };
+
+    const start = async () => {
+      await auth.authStateReady();
+      await endExpiredSession();
+      if (!active) return;
+      unsubscribe = onIdTokenChanged(auth, (next) => {
+        setUser(
+          next && { uid: next.uid, email: next.email ?? '', emailVerified: next.emailVerified },
+        );
+      });
+    };
+    start();
+
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') endExpiredSession();
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+      appState.remove();
+    };
+  }, []);
+
+  const uid = user?.uid;
+  useEffect(() => {
+    if (!uid) return;
+    return watchConsents(uid, (state) => setConsents({ uid, state }));
+  }, [uid]);
+
+  const signUp = async (email: string, password: string) => {
+    setVerificationFailed(false);
+    const { user: created } = await createUserWithEmailAndPassword(auth, email.trim(), password);
+    // La cuenta ya existe y la app pasa a "Confirma tu correo". Si los permisos no se
+    // guardan, se vuelven a pedir junto con las normas.
+    acceptConsents(created.uid, ['edad', 'datos']).catch(() => {});
+    sendEmailVerification(created).catch(() => setVerificationFailed(true));
+  };
+
+  const resendVerification = async () => {
+    if (!auth.currentUser) return;
+    await sendEmailVerification(auth.currentUser);
+    setVerificationFailed(false);
+  };
+
+  const consentState = consents?.uid === uid ? (consents?.state ?? null) : null;
+  const missingConsents = getMissingConsents(consentState?.accepted ?? []);
+
+  return (
+    <SessionContext
+      value={{
+        status: getSessionStatus(user, consentState),
+        user: user ?? null,
+        missingConsents,
+        verificationFailed,
+        signUp,
+        signIn,
+        signOut,
+        resetPassword,
+        resendVerification,
+        checkVerification,
+        acceptMissingConsents: async () => {
+          if (uid) await acceptConsents(uid, missingConsents);
+        },
+      }}>
+      {children}
+    </SessionContext>
+  );
+}
