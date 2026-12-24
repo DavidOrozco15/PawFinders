@@ -50,7 +50,7 @@ En Expo Go, el permiso de la cámara es de Expo Go: para volver a activarlo, abr
 
 ## Publicaciones
 
-El mapa usa Google Maps. Expo Go ya trae la clave; la app instalada usa la de `claves/google-maps.txt` y, sin ella, muestra el mapa vacío. En el navegador solo se ve una cuadrícula que se arrastra, porque ese mapa no existe para la web.
+El mapa usa Google Maps. Expo Go ya trae la clave; la app instalada usa la de `claves/google-maps.txt`. La clave de prueba gratuita de Google no sirve en apps Android: con ella el mapa sale en negro. Mientras se cambia por uno de OpenStreetMap, míralo con `npm run start:go`. En el navegador solo se ve una cuadrícula que se arrastra, porque ese mapa no existe para la web.
 
 Cada persona puede publicar 2 reportes al día, y el día cambia a la medianoche de Colombia. El límite lo aplican las reglas de Firestore con `users/{uid}/limits/posts`, que guarda la hora de las dos últimas publicaciones. Para probarlo otra vez el mismo día, corre `npm run demo:cupo`.
 
