@@ -1,11 +1,12 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, StyleSheet, Text } from 'react-native';
+import { Modal } from 'react-native';
 
 import { AccountScreen, Hero } from '@/components/account-screen';
 import { Button } from '@/components/button';
 import { FieldError } from '@/components/field-error';
 import { LoadState } from '@/components/load-state';
+import { Note } from '@/components/note';
 import {
   emptyPhone,
   getPhoneDraftError,
@@ -18,7 +19,7 @@ import { PlacePicker, type Place } from '@/components/place-picker';
 import { PlaceRow } from '@/components/place-row';
 import { PostMissing } from '@/components/post-missing';
 import { TextField } from '@/components/text-field';
-import { colors, fonts } from '@/constants/theme';
+import { colors } from '@/constants/theme';
 import { describeCoords, getCurrentCoords, isLocationAllowed } from '@/lib/location';
 import { useMyNotice } from '@/lib/notice-list';
 import { getFinderShareText, getPetName } from '@/lib/notice-text';
@@ -176,10 +177,8 @@ function NoticeForm({ uid, post, sending, onSending }: NoticeFormProps) {
             </FieldError>
           ) : null}
           {error ? <FieldError>{error}</FieldError> : null}
+          <Note icon="candado">Solo el dueño verá tu nombre, la foto, el lugar y la nota.</Note>
           <Button label="Enviar aviso" onPress={submit} loading={sending} />
-          <Text style={styles.privacy}>
-            Solo el dueño verá tu nombre, la foto, el lugar y la nota.
-          </Text>
         </>
       }>
       <PhotoTile
@@ -275,13 +274,3 @@ function PlaceSheet({ value, onClose, onSave }: PlaceSheetProps) {
     </AccountScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  privacy: {
-    fontFamily: fonts.textoSemi,
-    fontSize: 14,
-    lineHeight: 20,
-    textAlign: 'center',
-    color: colors.tintaSuave,
-  },
-});

@@ -1,6 +1,5 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
 
 import { AccountScreen } from '@/components/account-screen';
 import { Button } from '@/components/button';
@@ -10,7 +9,7 @@ import { LoadState } from '@/components/load-state';
 import { LocationSheet } from '@/components/location-sheet';
 import { PlacePicker, type Place } from '@/components/place-picker';
 import { Tip } from '@/components/tip';
-import { colors, fonts } from '@/constants/theme';
+import { colors } from '@/constants/theme';
 import {
   getZoneConsentText,
   saveAlertZone,
@@ -81,7 +80,9 @@ function ZoneForm({ settings, onClose }: { settings: AlertSettings; onClose: () 
       back={{ onPress: onClose }}
       footer={
         <>
-          <Text style={styles.consent}>{getZoneConsentText(source)}</Text>
+          <Tip icon="escudo" color={colors.blanco}>
+            {getZoneConsentText(source)}
+          </Tip>
           {missing ? <FieldError>Falta marcar la zona en el mapa</FieldError> : null}
           {error ? <FieldError>{error}</FieldError> : null}
           <Button label="Autorizar y avisarme" loading={busy} onPress={submit} />
@@ -125,7 +126,3 @@ function ZoneForm({ settings, onClose }: { settings: AlertSettings; onClose: () 
     </AccountScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  consent: { fontFamily: fonts.texto, fontSize: 15, lineHeight: 21, color: colors.tintaSuave },
-});

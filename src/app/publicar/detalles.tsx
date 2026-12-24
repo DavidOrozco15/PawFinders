@@ -1,13 +1,14 @@
 import { Redirect, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AccountScreen } from '@/components/account-screen';
+import { AccountScreen, Strong } from '@/components/account-screen';
 import { Button } from '@/components/button';
 import { Chips } from '@/components/chips';
 import { FieldError } from '@/components/field-error';
 import { Icon } from '@/components/icon';
 import { Photo } from '@/components/photo';
 import { TextField } from '@/components/text-field';
+import { Tip } from '@/components/tip';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { behaviorOptions, describePet } from '@/lib/pet-text';
 import { getNextStep, updateDraft, usePostDraft } from '@/lib/post-draft';
@@ -69,13 +70,10 @@ export default function DetallesScreen() {
         value={draft.behavior}
         onChange={(behavior) => updateDraft({ behavior })}
       />
-      <View style={styles.privacy}>
-        <Icon name="candado" />
-        <Text style={styles.privacyText}>
-          <Text style={styles.strong}>Tu teléfono no se publica.</Text> Otras personas con cuenta
-          verán la foto, el lugar y lo que escribiste.
-        </Text>
-      </View>
+      <Tip icon="candado" color={colors.turquesaClaro}>
+        <Strong>Tu teléfono no se publica.</Strong> Otras personas con cuenta verán la foto, el
+        lugar y lo que escribiste.
+      </Tip>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Corregir los datos de tu mascota"
@@ -102,21 +100,6 @@ export default function DetallesScreen() {
 }
 
 const styles = StyleSheet.create({
-  privacy: {
-    padding: spacing.md,
-    gap: spacing.sm,
-    borderRadius: 24,
-    backgroundColor: colors.turquesaClaro,
-    flexDirection: 'row',
-  },
-  privacyText: {
-    flex: 1,
-    fontFamily: fonts.textoSemi,
-    fontSize: 15,
-    lineHeight: 21,
-    color: colors.tinta,
-  },
-  strong: { fontFamily: fonts.textoFuerte },
   summary: {
     padding: spacing.sm,
     gap: 14,

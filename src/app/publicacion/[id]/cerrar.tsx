@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/button';
 import { Chips } from '@/components/chips';
 import { FieldError } from '@/components/field-error';
+import { Intro, TextGroup } from '@/components/note';
 import { Photo } from '@/components/photo';
 import { PostMissing } from '@/components/post-missing';
 import { colors, fonts, spacing } from '@/constants/theme';
@@ -63,13 +64,15 @@ export default function CerrarScreen() {
       <Animated.View
         entering={FadeInDown.duration(320)}
         style={[styles.sheet, { paddingBottom: insets.bottom + spacing.md }]}>
-        <Text accessibilityRole="header" style={styles.title}>
-          {found ? '¿Ya está con su familia?' : `¿${post.name || 'Tu mascota'} ya está en casa?`}
-        </Text>
-        <Text style={styles.text}>
-          Cerramos el reporte y dejamos de mostrar el lugar y los detalles. No se puede volver a
-          abrir.
-        </Text>
+        <TextGroup>
+          <Text accessibilityRole="header" style={styles.title}>
+            {found ? '¿Ya está con su familia?' : `¿${post.name || 'Tu mascota'} ya está en casa?`}
+          </Text>
+          <Intro>
+            Cerramos el reporte y dejamos de mostrar el lugar y los detalles. No se puede volver a
+            abrir.
+          </Intro>
+        </TextGroup>
         {found ? null : (
           <Chips
             label="¿Cómo volvió? (opcional)"
@@ -105,12 +108,11 @@ const styles = StyleSheet.create({
     marginTop: -32,
     paddingTop: spacing.lg,
     paddingHorizontal: spacing.md,
-    gap: spacing.md,
+    gap: 20,
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     backgroundColor: colors.hueso,
   },
   title: { fontFamily: fonts.titulo, fontSize: 29, lineHeight: 33, color: colors.tinta },
-  text: { fontFamily: fonts.texto, fontSize: 16, lineHeight: 23, color: colors.tintaSuave },
   buttons: { gap: 10 },
 });

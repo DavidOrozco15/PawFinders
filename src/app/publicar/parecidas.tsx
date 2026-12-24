@@ -6,6 +6,7 @@ import { AccountScreen, Hero } from '@/components/account-screen';
 import { Button } from '@/components/button';
 import { FieldError } from '@/components/field-error';
 import { LoadState } from '@/components/load-state';
+import { Intro } from '@/components/note';
 import { Photo } from '@/components/photo';
 import { Tip } from '@/components/tip';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
@@ -70,9 +71,9 @@ export default function ParecidasScreen() {
         </Hero>
       ) : similar.length > 0 ? (
         <>
-          <Text style={styles.text}>
+          <Intro>
             {capitalize(kind)} {range}. Toca una para ver su reporte y avisarle a su familia.
-          </Text>
+          </Intro>
           <View style={styles.grid}>
             {similar.map((item, index) => (
               <SimilarCard key={item.id} post={item} order={index} />
@@ -122,7 +123,6 @@ function SimilarCard({ post, order }: { post: NearbyPost; order: number }) {
 }
 
 const styles = StyleSheet.create({
-  text: { fontFamily: fonts.texto, fontSize: 16, lineHeight: 23, color: colors.tintaSuave },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   card: {
     flexGrow: 1,

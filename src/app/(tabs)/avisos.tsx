@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { EmptyCard } from '@/components/empty-card';
 import { Icon, type IconName } from '@/components/icon';
 import { IconButton } from '@/components/icon-button';
 import { LoadState } from '@/components/load-state';
@@ -274,11 +275,7 @@ export default function AvisosScreen() {
         <LoadState failed={lists.some(({ failed }) => failed)} />
       ) : items.length === 0 ? (
         <>
-          <View style={styles.empty}>
-            <Icon name="avisos" size={84} strokeWidth={1.6} />
-            <Text style={styles.emptyTitle}>Todo tranquilo por aquí</Text>
-          </View>
-          <Text style={styles.text}>{emptyTexts[filter]}</Text>
+          <EmptyCard title="Todo tranquilo por aquí">{emptyTexts[filter]}</EmptyCard>
           <Button
             label="Elegir qué avisos recibir"
             variant="suave"
@@ -359,13 +356,4 @@ const styles = StyleSheet.create({
   rowTitle: { fontFamily: fonts.textoFuerte, fontSize: 16, lineHeight: 21, color: colors.tinta },
   detail: { fontFamily: fonts.textoSemi, fontSize: 15, lineHeight: 20, color: colors.tintaSuave },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.verdeProfundo },
-  empty: {
-    minHeight: 230,
-    padding: spacing.md,
-    borderRadius: radius.bloque,
-    backgroundColor: colors.amarillo,
-    justifyContent: 'space-between',
-  },
-  emptyTitle: { fontFamily: fonts.titulo, fontSize: 28, lineHeight: 32, color: colors.tinta },
-  text: { fontFamily: fonts.texto, fontSize: 17, lineHeight: 24, color: colors.tintaSuave },
 });

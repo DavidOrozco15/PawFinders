@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { AccountScreen } from '@/components/account-screen';
 import { Button } from '@/components/button';
@@ -9,7 +9,7 @@ import { KmSlider } from '@/components/km-slider';
 import { PostMissing } from '@/components/post-missing';
 import { ReachMap } from '@/components/reach-map';
 import { Tip } from '@/components/tip';
-import { colors, fonts, radius } from '@/constants/theme';
+import { colors, radius } from '@/constants/theme';
 import { changeReach, usePost, type Post } from '@/lib/posts';
 import { useSession } from '@/lib/session';
 import { useAction } from '@/lib/use-action';
@@ -55,15 +55,14 @@ function ReachForm({ post }: { post: Post }) {
       <Tip icon="huella">
         Los perros asustados pueden ir lejos. Los gatos suelen esconderse cerca de casa.
       </Tip>
-      <Text style={styles.text}>
+      <Tip icon="avisos" color={colors.blanco}>
         Avisamos una sola vez a cada persona que eligió enterarse de mascotas perdidas en esa zona.
         Si amplías el radio, avisamos solo a quienes aún no lo sabían.
-      </Text>
+      </Tip>
     </AccountScreen>
   );
 }
 
 const styles = StyleSheet.create({
   map: { height: 320, borderRadius: radius.bloque },
-  text: { fontFamily: fonts.texto, fontSize: 16, lineHeight: 22, color: colors.tintaSuave },
 });

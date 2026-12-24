@@ -12,6 +12,7 @@ import { PlaceMap } from '@/components/place-map';
 import { PostMissing } from '@/components/post-missing';
 import { useReport } from '@/components/report-button';
 import { ClosedPost } from '@/components/closed-post';
+import { Note } from '@/components/note';
 import { ShareSheet } from '@/components/share-sheet';
 import { StatusBadge } from '@/components/status-badge';
 import { Tip } from '@/components/tip';
@@ -178,6 +179,13 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
           </Tip>
         ) : null}
         {found && own ? <SecretSign id={post.id} /> : null}
+        {own ? (
+          <Tip icon="ojo" color={colors.blanco}>
+            {found
+              ? 'Es tu publicación. Así la ven los demás, sin tu teléfono ni la seña secreta.'
+              : 'Es tu reporte. Así lo ven los demás: tu teléfono no se muestra.'}
+          </Tip>
+        ) : null}
       </View>
 
       <View style={styles.footer}>
@@ -185,13 +193,13 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
           <FoundOwnerButtons post={post} />
         ) : own ? (
           <>
+            {activity ? <Note icon="avisos">Tienes {activity}.</Note> : null}
             <Button
               label="Abrir panel de búsqueda"
               variant={activity ? 'urgente' : 'suave'}
               icon={<Icon name="buscar" />}
               onPress={() => router.push({ pathname: '/publicacion/[id]/busqueda', params })}
             />
-            {activity ? <Text style={styles.note}>Tienes {activity}.</Text> : null}
             <View style={styles.actions}>
               <View style={styles.action}>
                 <Button
@@ -207,12 +215,12 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
                 />
               </View>
             </View>
-            <Text style={styles.note}>
-              Es tu reporte. Así lo ven los demás: tu teléfono no se muestra.
-            </Text>
           </>
         ) : found ? (
           <>
+            <Note icon="candado">
+              Quien {matchSex(post.sex, 'la')} cuida no muestra su teléfono. Le avisamos por ti.
+            </Note>
             {myClaim ? (
               <Button
                 label="Ver mi reclamo"
@@ -226,12 +234,10 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
                 onPress={() => router.push({ pathname: '/publicacion/[id]/reclamar', params })}
               />
             )}
-            <Text style={styles.note}>
-              Quien {matchSex(post.sex, 'la')} cuida no muestra su teléfono. Le avisamos por ti.
-            </Text>
           </>
         ) : (
           <>
+            <Note icon="candado">El teléfono del dueño no se muestra. Le avisamos por ti.</Note>
             <View style={styles.actions}>
               <View style={styles.action}>
                 <Button
@@ -256,9 +262,6 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
                 )}
               </View>
             </View>
-            <Text style={styles.note}>
-              El teléfono del dueño no se muestra. Le avisamos por ti.
-            </Text>
           </>
         )}
       </View>
@@ -308,9 +311,6 @@ function FoundOwnerButtons({ post }: { post: Post }) {
           />
         </View>
       </View>
-      <Text style={styles.note}>
-        Es tu publicación. Así la ven los demás, sin tu teléfono ni la seña secreta.
-      </Text>
     </>
   );
 }
@@ -371,14 +371,7 @@ const styles = StyleSheet.create({
     lineHeight: 23,
     color: colors.tinta,
   },
-  footer: { marginTop: 'auto', paddingHorizontal: spacing.md, gap: 10 },
+  footer: { marginTop: 'auto', paddingTop: 8, paddingHorizontal: spacing.md, gap: 10 },
   actions: { flexDirection: 'row', gap: spacing.sm },
   action: { flex: 1 },
-  note: {
-    fontFamily: fonts.textoSemi,
-    fontSize: 14,
-    lineHeight: 20,
-    textAlign: 'center',
-    color: colors.tintaSuave,
-  },
 });

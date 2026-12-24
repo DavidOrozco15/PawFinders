@@ -83,10 +83,12 @@ export function Hero({ icon, title, color = colors.turquesa, children }: HeroPro
         style={[styles.hero, { backgroundColor: color }]}>
         <Icon name={icon} size={96} strokeWidth={1.6} />
       </Animated.View>
-      <Text accessibilityRole="header" style={styles.heroTitle}>
-        {title}
-      </Text>
-      <Text style={styles.heroText}>{children}</Text>
+      <View style={styles.heroTexts}>
+        <Text accessibilityRole="header" style={styles.heroTitle}>
+          {title}
+        </Text>
+        <Text style={styles.heroText}>{children}</Text>
+      </View>
     </>
   );
 }
@@ -129,6 +131,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  heroTexts: { gap: spacing.sm },
   heroTitle: { fontFamily: fonts.titulo, fontSize: 32, lineHeight: 36, color: colors.tinta },
   heroText: {
     fontFamily: fonts.texto,

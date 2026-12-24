@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/button';
 import { FieldError } from '@/components/field-error';
 import { TextField } from '@/components/text-field';
+import { Tip } from '@/components/tip';
 import { colors, fonts, spacing } from '@/constants/theme';
 import type { SharedPhone } from '@/lib/phone-share';
 import { useProfile } from '@/lib/profile';
@@ -87,7 +88,9 @@ function SharePhoneContent({ who, text, onShare, onClose }: Omit<SharePhoneSheet
               error={submitted ? phoneError : null}
             />
           )}
-          <Text style={styles.text}>{text}</Text>
+          <Tip icon="escudo" color={colors.blanco}>
+            {text}
+          </Tip>
           <View style={styles.buttons}>
             {error ? <FieldError>{error}</FieldError> : null}
             <Button label={`Compartir con ${who}`} onPress={share} loading={busy} />
@@ -111,6 +114,5 @@ const styles = StyleSheet.create({
   content: { padding: spacing.md, paddingTop: spacing.lg, gap: 14 },
   title: { fontFamily: fonts.titulo, fontSize: 27, lineHeight: 31, color: colors.tinta },
   phone: { fontFamily: fonts.titulo, fontSize: 32, color: colors.verdeProfundo },
-  text: { fontFamily: fonts.texto, fontSize: 16, lineHeight: 23, color: colors.tintaSuave },
   buttons: { marginTop: spacing.xs, gap: 10 },
 });

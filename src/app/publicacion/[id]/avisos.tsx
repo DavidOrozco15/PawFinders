@@ -1,14 +1,14 @@
 import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AccountScreen } from '@/components/account-screen';
 import { Button } from '@/components/button';
-import { Icon } from '@/components/icon';
+import { EmptyCard } from '@/components/empty-card';
 import { LoadState } from '@/components/load-state';
 import { NoticeCard } from '@/components/notice-card';
 import { PostMissing } from '@/components/post-missing';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { spacing } from '@/constants/theme';
 import { usePostNotices } from '@/lib/notice-list';
 import { markNotice } from '@/lib/notices';
 import { matchSex } from '@/lib/pet-text';
@@ -65,15 +65,9 @@ export default function AvisosRecibidosScreen() {
           ))}
         </View>
       ) : (
-        <>
-          <View style={styles.empty}>
-            <Icon name="avisos" size={84} strokeWidth={1.6} />
-            <Text style={styles.emptyTitle}>Todavía no hay avisos</Text>
-          </View>
-          <Text style={styles.text}>
-            Cuando alguien diga que tiene a {name}, lo verás aquí y en la pestaña Avisos.
-          </Text>
-        </>
+        <EmptyCard title="Todavía no hay avisos">
+          Cuando alguien diga que tiene a {name}, lo verás aquí y en la pestaña Avisos.
+        </EmptyCard>
       )}
     </AccountScreen>
   );
@@ -81,13 +75,4 @@ export default function AvisosRecibidosScreen() {
 
 const styles = StyleSheet.create({
   list: { gap: spacing.sm },
-  empty: {
-    minHeight: 230,
-    padding: spacing.md,
-    borderRadius: radius.bloque,
-    backgroundColor: colors.amarillo,
-    justifyContent: 'space-between',
-  },
-  emptyTitle: { fontFamily: fonts.titulo, fontSize: 28, lineHeight: 32, color: colors.tinta },
-  text: { fontFamily: fonts.texto, fontSize: 17, lineHeight: 24, color: colors.tintaSuave },
 });

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/button';
 import { FieldError } from '@/components/field-error';
 import { Icon, type IconName } from '@/components/icon';
+import { Tip } from '@/components/tip';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import type { Post } from '@/lib/posts';
 import { copyLink, shareOnWhatsApp, shareWithOtherApps } from '@/lib/share';
@@ -74,10 +75,10 @@ function ShareContent({ post, onClose }: Omit<ShareSheetProps, 'visible'>) {
             />
           </View>
           {error ? <FieldError>{error}</FieldError> : null}
-          <Text style={styles.text}>
+          <Tip icon="escudo" color={colors.blanco}>
             Quien abra el enlace verá la foto y la zona, aunque no tenga cuenta. Nunca verá
             teléfonos.
-          </Text>
+          </Tip>
           <Button label="Cerrar" variant="texto" onPress={onClose} />
         </ScrollView>
       </View>
@@ -141,5 +142,4 @@ const styles = StyleSheet.create({
   },
   yellow: { backgroundColor: colors.amarilloClaro },
   optionText: { fontFamily: fonts.titulo, fontSize: 18, lineHeight: 21, color: colors.tinta },
-  text: { fontFamily: fonts.texto, fontSize: 15, lineHeight: 21, color: colors.tintaSuave },
 });

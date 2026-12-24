@@ -1,12 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
 
 import { AccountScreen } from '@/components/account-screen';
 import { Button } from '@/components/button';
 import { FieldError } from '@/components/field-error';
+import { Intro } from '@/components/note';
 import { EmailField } from '@/components/text-field';
-import { colors, fonts } from '@/constants/theme';
 import { getAuthErrorMessage } from '@/lib/auth-errors';
 import { useSession } from '@/lib/session';
 import { getEmailError } from '@/lib/validation';
@@ -46,9 +45,9 @@ export default function OlvideClaveScreen() {
           <Button label="Enviar enlace" onPress={submit} loading={loading} />
         </>
       }>
-      <Text style={styles.text}>
+      <Intro>
         Escribe el correo de tu cuenta y te enviamos un enlace para crear otra contraseña.
-      </Text>
+      </Intro>
       <EmailField
         value={email}
         onChangeText={setEmail}
@@ -59,7 +58,3 @@ export default function OlvideClaveScreen() {
     </AccountScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  text: { fontFamily: fonts.texto, fontSize: 16, lineHeight: 23, color: colors.tintaSuave },
-});

@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, View, type HostInstance } from 'react-native';
+import { StyleSheet, View, type HostInstance } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
 import { AccountScreen } from '@/components/account-screen';
@@ -9,7 +9,8 @@ import { FieldError } from '@/components/field-error';
 import { Icon } from '@/components/icon';
 import { PostMissing } from '@/components/post-missing';
 import { Poster } from '@/components/poster';
-import { colors, fonts } from '@/constants/theme';
+import { Tip } from '@/components/tip';
+import { colors } from '@/constants/theme';
 import { usePost, type Post } from '@/lib/posts';
 import { printPoster } from '@/lib/print-poster';
 import { sendPoster } from '@/lib/share';
@@ -67,10 +68,10 @@ function PosterScreen({ post }: { post: Post }) {
       <View style={styles.frame}>
         <Poster ref={poster} post={post} onPhotoReady={() => setPhotoReady(true)} />
       </View>
-      <Text style={styles.note}>
+      <Tip icon="escudo" color={colors.turquesaClaro}>
         El cartel no lleva teléfonos. El código abre una página con la foto y la zona, sin el punto
         exacto.
-      </Text>
+      </Tip>
     </AccountScreen>
   );
 }
@@ -82,12 +83,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borde,
     overflow: 'hidden',
-  },
-  note: {
-    fontFamily: fonts.texto,
-    fontSize: 15,
-    lineHeight: 21,
-    textAlign: 'center',
-    color: colors.tintaSuave,
   },
 });
