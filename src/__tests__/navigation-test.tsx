@@ -10,6 +10,11 @@ jest.mock('expo-font', () => ({
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+jest.mock('react-native-maps', () => jest.requireActual('@/test/fake-map').fakeMapsModule);
+jest.mock('@/lib/location', () => ({
+  BUCARAMANGA: { latitude: 7.1193, longitude: -73.1227 },
+  isLocationAllowed: jest.fn(async () => false),
+}));
 jest.mock('@/lib/network', () => jest.requireActual('@/test/fake-network').fakeNetworkModule);
 jest.mock('firebase/auth', () => jest.requireActual('@/test/fake-firebase').fakeAuthModule);
 jest.mock('@/lib/firebase', () => jest.requireActual('@/test/fake-firebase').fakeFirebaseModule);
@@ -53,14 +58,14 @@ describe('barra inferior', () => {
 
 describe('panel de inicio', () => {
   it.each([
-    ['Ver el mapa', '/mapa'],
+    ['Ninguna perdida en la ciudad', '/mapa'],
     ['Perdí mi mascota', '/publicar/datos'],
     ['Vi o encontré una mascota', '/publicar'],
     ['Mis mascotas', '/mis-mascotas'],
     ['Ayuda y emergencias', '/ayuda'],
   ])('el bloque "%s" abre %s', async (label, path) => {
     await openApp();
-    await fireEvent.press(screen.getByText(label));
+    await fireEvent.press(await screen.findByText(label));
     await waitFor(() => expect(screen).toHavePathname(path));
   });
 });

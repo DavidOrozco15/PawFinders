@@ -42,7 +42,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "PawFinders usa tu ubicación para llevar el mapa hasta donde estás."
+          "locationWhenInUsePermission": "PawFinders usa tu ubicación para llevar el mapa hasta donde estás y mostrarte los reportes cercanos."
         }
       ]
     ],

@@ -5,11 +5,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { LoadState } from '@/components/load-state';
+import { PetPhotos } from '@/components/pet-photos';
 import { Photo } from '@/components/photo';
 import { Tile } from '@/components/tile';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
-import { getPhotoLabel } from '@/lib/pet-text';
-import { usePets, type Pet } from '@/lib/pets';
+import { usePets } from '@/lib/pets';
 import { useProfile, type Profile } from '@/lib/profile';
 import { useSession } from '@/lib/session';
 import { formatPhone } from '@/lib/validation';
@@ -99,23 +99,6 @@ function ProfileCard({ profile, email }: { profile: Profile; email: string }) {
   );
 }
 
-function PetPhotos({ pets }: { pets: Pet[] }) {
-  return (
-    <View style={styles.pets}>
-      {pets.slice(0, 2).map((pet, index) => (
-        <Photo
-          key={pet.id}
-          path={pet.photoPath}
-          label={getPhotoLabel(pet)}
-          icon="huella"
-          iconSize={30}
-          style={[styles.pet, index > 0 && styles.petOverlap]}
-        />
-      ))}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing.md, paddingBottom: spacing.lg, gap: spacing.sm },
   title: { fontFamily: fonts.titulo, fontSize: 34, color: colors.tinta },
@@ -132,7 +115,4 @@ const styles = StyleSheet.create({
   cardText: { flex: 1, gap: 3 },
   name: { fontFamily: fonts.titulo, fontSize: 25, lineHeight: 29, color: colors.blanco },
   detail: { fontFamily: fonts.textoSemi, fontSize: 15, lineHeight: 20, color: colors.blanco },
-  pets: { flexDirection: 'row' },
-  pet: { width: 68, height: 68, borderRadius: 22, borderWidth: 3, borderColor: colors.blanco },
-  petOverlap: { marginLeft: -18 },
 });

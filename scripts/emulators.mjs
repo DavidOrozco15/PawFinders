@@ -1,4 +1,4 @@
-// Prende los emuladores y guarda sus datos cada pocos segundos. Firebase solo los guarda al apagar
+// Prende los emuladores y guarda sus datos cada vez que cambian. Firebase solo los guarda al apagar
 // bien, y en Windows basta cerrar la ventana o repetir Ctrl + C para perderlos.
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
@@ -8,19 +8,19 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 const PROJECT = 'demo-pawfinders';
-const SAVE_EVERY_MS = 10_000;
+const CHECK_EVERY_MS = 5_000;
+const KEPT_COPIES = 3;
 const HUB = 'http://127.0.0.1:4400';
+const AUTH = 'http://127.0.0.1:9099';
 const FIRESTORE = 'http://127.0.0.1:8080';
+const METADATA = 'firebase-export-metadata.json';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dataDir = path.join(root, '.emuladores');
-// Se guarda en dos carpetas por turnos: si un guardado se corta, la otra copia sigue completa.
-const autoDirs = [path.join(dataDir, 'copia-1'), path.join(dataDir, 'copia-2')];
-const exitDir = path.join(dataDir, 'al-salir');
 
 /** Hora de una copia, o 0 si no existe o le falta alguna parte. */
 function savedAt(dir) {
-  const file = path.join(dir, 'firebase-export-metadata.json');
+  const file = path.join(dir, METADATA);
   try {
     const { auth, firestore, storage } = JSON.parse(readFileSync(file, 'utf8'));
     return auth && firestore && storage ? statSync(file).mtimeMs : 0;
@@ -29,8 +29,32 @@ function savedAt(dir) {
   }
 }
 
-function newest(dirs) {
-  return dirs.reduce((best, dir) => (savedAt(dir) > savedAt(best) ? dir : best));
+/**
+ * Copias completas, de la más nueva a la más vieja. Firebase escribe cada copia en una carpeta
+ * `firebase-export-...` y al final le cambia el nombre. Windows a veces no deja cambiarlo, pero la
+ * copia ya está completa, así que también cuenta.
+ */
+function getCopies() {
+  return readdirSync(dataDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => path.join(dataDir, entry.name))
+    .filter((dir) => savedAt(dir) > 0)
+    .sort((a, b) => savedAt(b) - savedAt(a));
+}
+
+/** Borra las copias viejas. Si Windows no deja borrar una, se intenta otra vez en el próximo guardado. */
+function removeOldCopies() {
+  const kept = getCopies().slice(0, KEPT_COPIES);
+  for (const entry of readdirSync(dataDir, { withFileTypes: true })) {
+    const dir = path.join(dataDir, entry.name);
+    const isCopy = /^(copia-|al-salir$|firebase-export-)/.test(entry.name);
+    if (!entry.isDirectory() || !isCopy || kept.includes(dir)) continue;
+    try {
+      rmSync(dir, { recursive: true, force: true });
+    } catch {
+      // Otro programa la tiene abierta.
+    }
+  }
 }
 
 async function responds(url) {
@@ -59,18 +83,11 @@ if (await responds(HUB)) {
 await stopLeftoverFirestore();
 
 mkdirSync(dataDir, { recursive: true });
-for (const name of readdirSync(dataDir)) {
-  // Restos de un guardado que se cortó.
-  if (name.startsWith('firebase-export-') && !name.endsWith('.json')) {
-    rmSync(path.join(dataDir, name), { recursive: true, force: true });
-  }
-}
-
 const args = ['emulators:start', '--project', PROJECT];
-args.push('--config', path.join(root, 'firebase.json'), '--export-on-exit', exitDir);
+args.push('--config', path.join(root, 'firebase.json'));
 // `dataDir` es donde se guardaba antes de tener varias copias.
-const latest = newest([...autoDirs, exitDir, dataDir]);
-if (savedAt(latest)) {
+const latest = getCopies()[0] ?? (savedAt(dataDir) ? dataDir : null);
+if (latest) {
   args.push('--import', latest);
   console.log(`Recuperando los datos guardados el ${new Date(savedAt(latest)).toLocaleString()}.`);
 } else {
@@ -82,36 +99,85 @@ const child = spawn(process.execPath, [firebase, ...args], {
   // Firebase deja sus archivos temporales en la carpeta donde corre.
   cwd: dataDir,
   env: process.stdout.isTTY ? { FORCE_COLOR: '1', ...process.env } : process.env,
-  stdio: ['inherit', 'pipe', 'inherit'],
+  // Con las dos salidas aparte, seleccionar texto en PowerShell pausa la ventana, no los emuladores.
+  stdio: ['inherit', 'pipe', 'pipe'],
 });
 
 let stopping = false;
 let timer;
 
-async function save() {
-  const target = newest(autoDirs) === autoDirs[0] ? autoDirs[1] : autoDirs[0];
-  try {
-    const response = await fetch(`${HUB}/_admin/export`, {
+/** Cambia cuando cambia una cuenta o un documento. Las fotos siempre llegan con un documento. */
+async function getFingerprint() {
+  const headers = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' };
+  const read = async (url, options) => {
+    const response = await fetch(url, { headers, ...options });
+    if (!response.ok) throw new Error(`${response.status} en ${url}`);
+    return response.json();
+  };
+  const [accounts, documents] = await Promise.all([
+    read(
+      `${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:batchGet?maxResults=-1`,
+    ),
+    read(`${FIRESTORE}/v1/projects/${PROJECT}/databases/(default)/documents:runQuery`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path: target, initiatedBy: 'autosave' }),
-    });
-    if (!response.ok) throw new Error((await response.json()).message);
-  } catch (error) {
-    if (!stopping) console.error(`No se pudieron guardar los datos: ${error.message}`);
-  }
-  if (!stopping) timer = setTimeout(save, SAVE_EVERY_MS);
+      body: JSON.stringify({ structuredQuery: { from: [{ allDescendants: true }] } }),
+    }),
+  ]);
+  return JSON.stringify([
+    accounts.users,
+    documents.map(({ document }) => document && [document.name, document.updateTime]),
+  ]);
 }
 
-createInterface({ input: child.stdout }).on('line', (line) => {
-  // Sin esto, cada guardado escribe dos líneas y tapa los enlaces de los correos.
-  const isAutosave = /Received export request|Export complete/.test(line);
-  if (stopping || !isAutosave) console.log(line);
+let savedFingerprint;
+let lastError;
+
+async function save() {
+  try {
+    const fingerprint = await getFingerprint();
+    if (fingerprint !== savedFingerprint) {
+      const startedAt = Date.now();
+      const response = await fetch(`${HUB}/_admin/export`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          path: path.join(dataDir, `copia-${startedAt}`),
+          initiatedBy: 'autosave',
+        }),
+      });
+      const { message } = await response.json();
+      const [copy] = getCopies();
+      // Si solo falló el cambio de nombre, la copia está completa.
+      const isSaved = copy && savedAt(copy) >= startedAt - 1000;
+      if (!response.ok && !isSaved) throw new Error(message);
+      savedFingerprint = fingerprint;
+      removeOldCopies();
+    }
+    lastError = undefined;
+  } catch (error) {
+    // Una sola vez: repetirlo taparía los enlaces de los correos.
+    if (!stopping && error.message !== lastError) {
+      console.error(`No se pudieron guardar los datos: ${error.message}`);
+    }
+    lastError = error.message;
+  }
+  if (!stopping) timer = setTimeout(save, CHECK_EVERY_MS);
+}
+
+function show(line) {
+  // Los guardados automáticos no se muestran: taparían los enlaces de los correos.
+  if (/Received export request|Export complete|Export failed/.test(line)) return;
+  console.log(line);
   if (line.includes('All emulators ready')) {
-    console.log(`Los datos se guardan solos cada ${SAVE_EVERY_MS / 1000} segundos.`);
+    console.log('Los datos se guardan solos, unos segundos después de cada cambio.');
     void save();
   }
-});
+  if (line.includes('To verify the email address')) {
+    console.log('Para confirmarlo sin abrir el enlace, corre en otra ventana: npm run confirmar');
+  }
+}
+createInterface({ input: child.stdout }).on('line', show);
+createInterface({ input: child.stderr }).on('line', show);
 
 function stop() {
   stopping = true;

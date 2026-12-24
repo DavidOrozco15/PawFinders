@@ -16,9 +16,20 @@ type PhotoProps = {
   icon: IconName;
   initial?: string;
   iconSize?: number;
+  /** Avisa cuando la foto ya se ve. */
+  onReady?: () => void;
 };
 
-export function Photo({ path, uri, label, style, icon, initial, iconSize = 40 }: PhotoProps) {
+export function Photo({
+  path,
+  uri,
+  label,
+  style,
+  icon,
+  initial,
+  iconSize = 40,
+  onReady,
+}: PhotoProps) {
   const [saved, setSaved] = useState<{ path: string; url: string } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
 
@@ -45,6 +56,10 @@ export function Photo({ path, uri, label, style, icon, initial, iconSize = 40 }:
           accessibilityLabel={label}
           source={{ uri: source }}
           resizeMode="cover"
+          // En Android, reduce la foto al tamaño en que se ve: ahorra memoria con muchas a la vez.
+          resizeMethod="resize"
+          fadeDuration={0}
+          onLoad={onReady}
           onError={() => setFailed(source)}
           style={StyleSheet.absoluteFill}
         />

@@ -2,7 +2,7 @@
 
 App para reportar y encontrar mascotas perdidas en Bucaramanga y su área metropolitana. Está hecha con React Native, Expo y Firebase, primero para Android.
 
-Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto, el reporte de una mascota perdida, “Mis publicaciones” y la navegación de las 4 pestañas. Las demás pantallas dicen qué irá en ellas.
+Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto, el reporte de una mascota perdida, “Mis publicaciones”, el panel de inicio, el mapa en vivo con filtros y su lista, y la navegación de las 4 pestañas. Las demás pantallas dicen qué irá en ellas.
 
 ## Qué necesitas
 
@@ -37,10 +37,10 @@ Los emuladores aceptan conexiones de tu red para que el teléfono pueda usarlos.
 
 Los emuladores no envían correos: cada enlace aparece en la terminal donde corren.
 
-- **Confirmar el correo:** copia el enlace que sigue a `To verify the email address`, ábrelo en el navegador del computador y toca "Ya lo confirmé" en la app.
+- **Confirmar el correo:** corre `npm run confirmar` en otra terminal y toca "Ya lo confirmé" en la app. También puedes copiar el enlace que sigue a `To verify the email address` y abrirlo en el navegador del computador.
 - **Cambiar la contraseña:** copia el enlace que sigue a `To reset the password`, pégalo en el navegador y, antes de abrirlo, cambia `NEW_PASSWORD_HERE` del final por la contraseña nueva.
 
-Usa un correo y una contraseña inventados: los emuladores guardan la contraseña sin cifrar. Las cuentas, publicaciones y fotos se guardan solas cada 10 segundos en la carpeta `.emuladores`, que no se sube a GitHub, y vuelven al prender los emuladores otra vez. Para empezar de cero, apágalos y borra esa carpeta. También puedes verlas en http://localhost:4000.
+Usa un correo y una contraseña inventados: los emuladores guardan la contraseña sin cifrar. Las cuentas, publicaciones y fotos se guardan solas unos segundos después de cada cambio en la carpeta `.emuladores`, que no se sube a GitHub, y vuelven al prender los emuladores otra vez. Para empezar de cero, apágalos y borra esa carpeta. También puedes verlas en http://localhost:4000.
 
 ## Fotos
 
@@ -57,6 +57,21 @@ Cada persona puede publicar 2 reportes al día, y el día cambia a la medianoche
 Un reporte propio se edita, se elimina o se cierra desde "Mis publicaciones". Al cerrarlo pasa de `perdida` a `en-casa`, y ya no se edita ni se reabre. Eliminarlo no devuelve el cupo del día.
 
 Sin internet, el reporte queda guardado en el teléfono y se envía solo cuando vuelve la red, con la app abierta. Para probarlo, activa el modo avión justo antes de tocar "Publicar ahora". No recargues la app mientras tanto: Expo Go la trae del computador por wifi.
+
+## Mapa y reportes de prueba
+
+El mapa muestra en vivo los reportes activos de todas las cuentas. Con una sola cuenta casi no hay nada que ver, así que estos comandos ponen reportes de mascotas inventadas en los emuladores. Córrelos en otra terminal, con los emuladores prendidos:
+
+| Comando                | Qué hace                                                                          |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| `npm run demo`         | Pone 14 reportes, 8 de ellos cerca del centro y el resto en el área metropolitana |
+| `npm run demo:nuevo`   | Agrega uno más, como si otra persona acabara de publicarlo                        |
+| `npm run demo:en-casa` | Cierra el más reciente                                                            |
+| `npm run demo:borrar`  | Borra los de prueba y deja los tuyos                                              |
+
+El centro es tu último reporte o, si no tienes, el centro de Bucaramanga. Para usar otro punto, escríbelo: `npm run demo "7.0622, -73.0864"`.
+
+La ubicación se lee solo con la app abierta en Inicio, Mapa o la lista, y no se guarda en Firebase.
 
 ## Pruebas
 
@@ -80,11 +95,16 @@ GitHub las corre todas en cada pull request.
 - `src/lib/consents.ts`: textos que cada persona acepta. Si uno cambia, sube su versión para volver a pedirlo.
 - `src/lib/profile.ts` y `src/lib/pets.ts`: perfil y fichas de mascotas. El teléfono va en un documento aparte que solo lee su dueño.
 - `src/lib/posts.ts`: publicaciones, que ve cualquier cuenta confirmada. Nunca llevan teléfonos.
+- `src/lib/active-posts.tsx`: conexión en vivo que comparten Inicio, Mapa y la lista.
+- `src/lib/nearby.ts`: distancias, filtros, búsqueda y grupos de marcadores.
+- `src/lib/user-position.ts`: ubicación de la persona, solo en las pantallas que la usan.
 - `src/lib/post-draft.ts`: reporte sin publicar, guardado en el teléfono.
 - `src/lib/outbox.ts`: reportes por enviar. `src/lib/network.ts` avisa cuando vuelve la red.
 - `src/lib/location.ts`: ubicación y nombre del barrio.
 - `src/lib/photos.ts`: elegir, comprimir, subir y borrar fotos.
 - `scripts/emulators.mjs`: prende los emuladores y guarda sus datos.
+- `scripts/confirmar.mjs`: confirma los correos de las cuentas de prueba.
+- `scripts/demo.mjs`: reportes de prueba.
 - `firebase`: reglas de seguridad y sus pruebas. Todo está cerrado hasta que un módulo abra lo que necesita.
 
 ## Ramas

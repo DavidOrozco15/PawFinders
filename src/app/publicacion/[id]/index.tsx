@@ -8,8 +8,9 @@ import { Photo } from '@/components/photo';
 import { PlaceMap } from '@/components/place-map';
 import { PostMissing } from '@/components/post-missing';
 import { ClosedPost } from '@/components/closed-post';
+import { StatusBadge } from '@/components/status-badge';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
-import { describeBehavior, getLostLabel, matchSex } from '@/lib/pet-text';
+import { describeBehavior, getStatusLabel, matchSex } from '@/lib/pet-text';
 import { usePost, type Post } from '@/lib/posts';
 import { useSession } from '@/lib/session';
 import { describeDay, describeElapsed, describeHour } from '@/lib/time-text';
@@ -31,6 +32,7 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const own = useSession().user?.uid === post.ownerId;
+  const found = post.status === 'encontrada';
   const facts = [
     { label: 'Especie', value: speciesNames[post.species] },
     { label: post.species === 'otra' ? 'Animal' : 'Raza', value: post.breed },
@@ -64,9 +66,9 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
           <Text accessibilityRole="header" style={styles.name}>
             {post.name || 'Sin nombre'}
           </Text>
-          <Text style={styles.badge}>
-            {getLostLabel(post.sex)} {describeElapsed(post.lostAt)}
-          </Text>
+          <StatusBadge status={post.status}>
+            {`${getStatusLabel(post)} ${describeElapsed(post.lostAt)}`}
+          </StatusBadge>
         </View>
 
         <View style={styles.row}>
@@ -82,11 +84,15 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
           <PlaceMap
             initial={post.location}
             close
-            label="Mapa con el último lugar donde la vieron"
+            label={
+              found
+                ? 'Mapa con el lugar donde apareció'
+                : 'Mapa con el último lugar donde la vieron'
+            }
             style={styles.map}
           />
           <View style={styles.place}>
-            <Text style={styles.label}>Última vez</Text>
+            <Text style={styles.label}>{found ? 'Dónde apareció' : 'Última vez'}</Text>
             <Text style={styles.placeName}>{post.place || 'Punto marcado en el mapa'}</Text>
             <Text style={styles.label}>
               {describeDay(post.lostAt)}, {describeHour(post.lostAt)}
@@ -124,6 +130,11 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
               Es tu reporte. Así lo ven los demás: tu teléfono no se muestra.
             </Text>
           </>
+        ) : found ? (
+          // Reclamarla llega con el módulo 8.
+          <Text style={styles.note}>
+            Alguien la cuida. Muy pronto podrás reclamarla desde aquí si es tuya.
+          </Text>
         ) : (
           <>
             {/* "La vi" llega con el módulo 7 y "Está conmigo", con el 6. */}
@@ -169,16 +180,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   name: { flexShrink: 1, fontFamily: fonts.titulo, fontSize: 34, color: colors.tinta },
-  badge: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    overflow: 'hidden',
-    backgroundColor: colors.amarillo,
-    fontFamily: fonts.textoFuerte,
-    fontSize: 14,
-    color: colors.tinta,
-  },
   row: { flexDirection: 'row', gap: spacing.sm },
   fact: { flex: 1, padding: 14, gap: 2, borderRadius: 22, backgroundColor: colors.blanco },
   label: { fontFamily: fonts.textoSemi, fontSize: 14, color: colors.tintaSuave },

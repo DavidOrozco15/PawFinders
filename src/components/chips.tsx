@@ -10,6 +10,8 @@ type ChipsProps<T> = {
   /** Tocar la opción marcada la quita. */
   onChange: (value: T | null) => void;
   error?: string | null;
+  /** Siempre queda una opción marcada. */
+  required?: boolean;
 };
 
 export function Chips<T extends string | boolean>({
@@ -18,6 +20,7 @@ export function Chips<T extends string | boolean>({
   value,
   onChange,
   error,
+  required = false,
 }: ChipsProps<T>) {
   return (
     <View style={styles.group}>
@@ -32,7 +35,10 @@ export function Chips<T extends string | boolean>({
               accessibilityLabel={`${label}: ${option.label}`}
               accessibilityState={{ selected }}
               aria-pressed={selected}
-              onPress={() => onChange(selected ? null : option.value)}
+              onPress={() => {
+                if (!selected) onChange(option.value);
+                else if (!required) onChange(null);
+              }}
               style={[styles.chip, selected && styles.chipSelected]}>
               <Text style={[styles.text, selected && styles.textSelected]}>{option.label}</Text>
             </Pressable>

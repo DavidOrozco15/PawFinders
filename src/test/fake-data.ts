@@ -106,6 +106,19 @@ export const fakePostsModule = {
     const posts = useSyncExternalStore(subscribe, () => data.posts);
     return { data: posts.data?.find((post) => post.id === id) ?? null, failed: posts.failed };
   },
+  watchActivePosts: (onChange: (posts: Post[], synced: boolean) => void) => {
+    const send = () => {
+      const { data: posts, failed } = data.posts;
+      if (posts)
+        onChange(
+          posts.filter(({ status }) => status !== 'en-casa'),
+          true,
+        );
+      else if (failed) onChange([], false);
+    };
+    send();
+    return subscribe(send);
+  },
   createPostId: () => 'reporte-nuevo',
   publishPost: jest.fn(async (ownerId: string, { photo, ...values }: NewPost) => {
     const post: Post = {
