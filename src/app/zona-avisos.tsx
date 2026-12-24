@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { StyleSheet, Text } from 'react-native';
 
 import { AccountScreen } from '@/components/account-screen';
 import { Button } from '@/components/button';
@@ -7,11 +8,12 @@ import { Chips } from '@/components/chips';
 import { FieldError } from '@/components/field-error';
 import { LoadState } from '@/components/load-state';
 import { LocationSheet } from '@/components/location-sheet';
+import { PermissionCard } from '@/components/permission-card';
 import { PlacePicker, type Place } from '@/components/place-picker';
 import { Tip } from '@/components/tip';
-import { colors } from '@/constants/theme';
+import { colors, fonts } from '@/constants/theme';
 import {
-  getZoneConsentText,
+  getZonePermission,
   saveAlertZone,
   useAlertSettings,
   type AlertSettings,
@@ -52,6 +54,8 @@ function ZoneForm({ settings, onClose }: { settings: AlertSettings; onClose: () 
       : { location: null, place: '', placeEdited: false },
   );
 
+  const permission = getZonePermission(source);
+
   const save = async (zone: () => Promise<AlertZone>) => {
     if (await run(async () => saveAlertZone(uid, settings, await zone()))) onClose();
   };
@@ -80,9 +84,16 @@ function ZoneForm({ settings, onClose }: { settings: AlertSettings; onClose: () 
       back={{ onPress: onClose }}
       footer={
         <>
-          <Tip icon="escudo" color={colors.blanco}>
-            {getZoneConsentText(source)}
-          </Tip>
+          <PermissionCard
+            title={
+              source === 'ubicacion'
+                ? 'Tu permiso para guardar tu ubicación'
+                : 'Tu permiso para guardar esta zona'
+            }
+            icon="escudo"
+            points={permission.points}>
+            <Text style={styles.accept}>Al tocar el botón aceptas esto: “{permission.label}”.</Text>
+          </PermissionCard>
           {missing ? <FieldError>Falta marcar la zona en el mapa</FieldError> : null}
           {error ? <FieldError>{error}</FieldError> : null}
           <Button label="Autorizar y avisarme" loading={busy} onPress={submit} />
@@ -126,3 +137,13 @@ function ZoneForm({ settings, onClose }: { settings: AlertSettings; onClose: () 
     </AccountScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  accept: {
+    paddingVertical: 4,
+    fontFamily: fonts.textoSemi,
+    fontSize: 15,
+    lineHeight: 21,
+    color: colors.tinta,
+  },
+});

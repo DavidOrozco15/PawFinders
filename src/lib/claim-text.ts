@@ -1,4 +1,6 @@
 import type { Claim } from './claims';
+import { getWithdrawPoint } from './notice-text';
+import type { Permission } from './permission';
 
 /** Nombres para usar dentro de una frase. Al comienzo, con `capitalize`. */
 export const getClaimantName = ({ claimantName }: Pick<Claim, 'claimantName'>) =>
@@ -8,8 +10,17 @@ export const getKeeperName = ({ keeperName }: Pick<Claim, 'keeperName'>) =>
   keeperName || 'quien la cuida';
 
 /** Lo que se acepta en la casilla del formulario. */
-export const CLAIM_SHARE_TEXT =
-  'Autorizo compartir mi teléfono solo con quien la cuida, si acepta mi respuesta.';
+export const claimPermission: Permission = {
+  label: 'Autorizo compartir mi teléfono con quien cuida a la mascota',
+  points: [
+    {
+      icon: 'ojo',
+      title: 'Solo lo ve si acepta tu reclamo',
+      text: 'Lo usa para llamarte. Nadie más lo ve.',
+    },
+    getWithdrawPoint('reclamo'),
+  ],
+};
 
 /** Última novedad para quien reclamó: la respuesta o el teléfono de quien cuida a la mascota. */
 export function getClaimNewsDate({ answeredAt, keeperContact }: Claim): Date | null {

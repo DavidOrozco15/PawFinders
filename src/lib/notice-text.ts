@@ -1,4 +1,5 @@
 import type { Notice } from './notices';
+import type { Permission, PermissionPoint } from './permission';
 
 /** "Toby" o "esta mascota". */
 export const getPetName = (name: string) => name || 'esta mascota';
@@ -13,12 +14,43 @@ export const getOwnerName = ({ ownerName, petName }: Pick<Notice, 'ownerName' | 
 export const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase('es') + text.slice(1);
 
 /** Lo que se acepta en la casilla del formulario. */
-export const getFinderShareText = (petName: string) =>
-  `Autorizo compartir mi teléfono solo con el dueño de ${getPetName(petName)}, para que me llame.`;
+export const getFinderPermission = (petName: string): Permission => ({
+  label: `Autorizo compartir mi teléfono con el dueño de ${getPetName(petName)}`,
+  points: [
+    {
+      icon: 'ojo',
+      title: 'Solo lo ve esa persona',
+      text: 'Lo usa para llamarte. No sale en la publicación.',
+    },
+    getWithdrawPoint('aviso'),
+  ],
+});
+
+export const getWithdrawPoint = (from: 'aviso' | 'reclamo'): PermissionPoint => ({
+  icon: 'devolver',
+  title: 'Puedes dejar de compartirlo',
+  text: `Lo haces desde este ${from}, cuando quieras. Ten en cuenta que ya pudo haber anotado tu número.`,
+});
 
 /** Lo que se acepta al confirmar "Compartir mi número". `who` es quien lo recibe. */
-export const getShareText = (who: string, from: 'aviso' | 'reclamo' = 'aviso') =>
-  `Solo ${who} verá tu teléfono y tu nombre, para llamarte. Los demás no los verán. Puedes dejar de compartirlos desde este ${from}, aunque ya pudo haber anotado tu número.`;
+export const getSharePermission = (
+  who: string,
+  from: 'aviso' | 'reclamo' = 'aviso',
+  /** El reclamo todavía no tiene respuesta. */
+  waiting = false,
+): Permission => ({
+  label: `Autorizo compartir mi teléfono con ${who}`,
+  points: [
+    {
+      icon: 'ojo',
+      title: `Solo ${who} verá tu teléfono y tu nombre`,
+      text: waiting
+        ? 'Los verá si acepta tu reclamo, para llamarte. Nadie más los ve.'
+        : 'Los usa para llamarte. Nadie más los ve.',
+    },
+    getWithdrawPoint(from),
+  ],
+});
 
 /** Última novedad para quien avisó: el dueño compartió su número o dio las gracias. */
 export function getAnswerDate({ ownerContact, thankedAt }: Notice): Date | null {

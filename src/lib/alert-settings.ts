@@ -14,6 +14,7 @@ import {
 import { DEFAULT_KM, getCell, getDistance } from '../../functions/zone.js';
 
 import { db } from './firebase';
+import { getPermissionText, type Permission } from './permission';
 import type { Coords } from './location';
 import { requireNetwork } from './network';
 import type { Species } from './pets';
@@ -117,12 +118,34 @@ export async function saveAlertChoices(
 }
 
 /** Sube si cambian los textos con los que se autoriza guardar una zona. */
-const CONSENT_VERSION = 1;
+const CONSENT_VERSION = 2;
 
-export const getZoneConsentText = (source: AlertZone['source']) =>
-  source === 'ubicacion'
-    ? 'Autorizo guardar mi última ubicación, aproximada a unos 100 metros, para avisarme de mascotas perdidas cerca. Se actualiza solo con la app abierta y nadie más la ve.'
-    : 'Autorizo guardar esta zona, aproximada a unos 100 metros, para avisarme de mascotas perdidas cerca. Nadie más la ve.';
+/** PRI-02: lo que se acepta al tocar "Autorizar y avisarme". */
+export const getZonePermission = (source: AlertZone['source']): Permission => ({
+  label:
+    source === 'ubicacion'
+      ? 'Autorizo guardar mi última ubicación para avisarme de mascotas perdidas cerca'
+      : 'Autorizo guardar esta zona para avisarme de mascotas perdidas cerca',
+  points: [
+    source === 'ubicacion'
+      ? {
+          icon: 'ubicacion',
+          title: 'Guardamos un punto aproximado',
+          text: 'Tiene unos 100 metros de margen y solo cambia mientras usas la app.',
+        }
+      : {
+          icon: 'ubicacion',
+          title: 'Guardamos un punto aproximado',
+          text: 'Tiene unos 100 metros de margen y no cambia hasta que tú lo muevas.',
+        },
+    { icon: 'ojo', title: 'Solo la ves tú', text: 'No aparece en tu perfil ni en el mapa.' },
+    {
+      icon: 'borrar',
+      title: 'La borras cuando quieras',
+      text: 'En Ajustar avisos o en Mis datos. Dejas de recibir avisos por zona.',
+    },
+  ],
+});
 
 /** Unos 100 metros: alcanza para avisar y no señala una casa. */
 const blur = ({ latitude, longitude }: Coords): Coords => ({
@@ -143,7 +166,7 @@ export async function saveAlertZone(uid: string, settings: AlertSettings, zone: 
   const consent = doc(collection(db, 'users', uid, 'zoneConsents'));
   batch.set(consent, {
     version: CONSENT_VERSION,
-    text: getZoneConsentText(zone.source),
+    text: getPermissionText(getZonePermission(zone.source)),
     acceptedAt: serverTimestamp(),
     withdrawnAt: null,
   });

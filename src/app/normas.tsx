@@ -8,9 +8,11 @@ import { Checkbox } from '@/components/checkbox';
 import { FieldError } from '@/components/field-error';
 import { HouseLogo } from '@/components/house-logo';
 import { Icon, type IconName } from '@/components/icon';
+import { Intro } from '@/components/note';
+import { PermissionCard } from '@/components/permission-card';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { getAuthErrorMessage } from '@/lib/auth-errors';
-import { consents, type ConsentType } from '@/lib/consents';
+import { consents, dataPermission, type ConsentType } from '@/lib/consents';
 import { useSession } from '@/lib/session';
 
 type Rule = { icon: IconName; color: string; title: string; text: string };
@@ -46,13 +48,7 @@ const rules: Rule[][] = [
   ],
 ];
 
-const links = {
-  edad: undefined,
-  datos: { label: 'Leer la política', href: '/politica' },
-  normas: { label: 'Leer los términos de uso', href: '/terminos' },
-} as const;
-
-/** CTA-04. También vuelve a pedir los permisos del registro si no quedaron guardados. */
+/** CTA-04. También vuelve a pedir los permisos que falten: porque no se guardaron o porque su texto cambió. */
 export default function NormasScreen() {
   const router = useRouter();
   const { missingConsents, acceptMissingConsents, signOut } = useSession();
@@ -61,6 +57,10 @@ export default function NormasScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const incomplete = missingConsents.some((type) => !checked.includes(type));
+
+  const needsData = missingConsents.includes('datos');
+  const others = missingConsents.filter((type) => type !== 'datos');
+  const showsRules = missingConsents.includes('normas');
 
   const toggle = (type: ConsentType, value: boolean) =>
     setChecked(value ? [...checked, type] : checked.filter((item) => item !== type));
@@ -80,7 +80,7 @@ export default function NormasScreen() {
 
   return (
     <AccountScreen
-      title="Antes de empezar"
+      title={showsRules ? 'Antes de empezar' : 'Revisa tu permiso'}
       back={{ label: 'Cerrar sesión', onPress: signOut }}
       footer={
         <>
@@ -88,40 +88,62 @@ export default function NormasScreen() {
           <Button label="Aceptar y seguir" onPress={submit} loading={loading} />
         </>
       }>
-      <View style={styles.grid}>
-        <View style={styles.main}>
-          <HouseLogo background={colors.turquesa} />
-          <Text style={styles.mainText}>Aquí nos ayudamos a volver a casa</Text>
-        </View>
-        {rules.map((row) => (
-          <View key={row[0].title} style={styles.row}>
-            {row.map(({ icon, color, title, text }) => (
-              <View key={title} style={styles.rule}>
-                <View style={[styles.icon, { backgroundColor: color }]}>
-                  <Icon name={icon} />
+      {showsRules ? (
+        <View style={styles.grid}>
+          <View style={styles.main}>
+            <HouseLogo background={colors.turquesa} />
+            <Text style={styles.mainText}>Aquí nos ayudamos a volver a casa</Text>
+          </View>
+          {rules.map((row) => (
+            <View key={row[0].title} style={styles.row}>
+              {row.map(({ icon, color, title, text }) => (
+                <View key={title} style={styles.rule}>
+                  <View style={[styles.icon, { backgroundColor: color }]}>
+                    <Icon name={icon} />
+                  </View>
+                  <Text style={styles.ruleTitle}>{title}</Text>
+                  <Text style={styles.ruleText}>{text}</Text>
                 </View>
-                <Text style={styles.ruleTitle}>{title}</Text>
-                <Text style={styles.ruleText}>{text}</Text>
-              </View>
+              ))}
+            </View>
+          ))}
+        </View>
+      ) : (
+        <Intro>
+          Ahora explicamos mejor qué hacemos con tus datos. Para seguir usando la app, léelo y
+          vuelve a aceptarlo.
+        </Intro>
+      )}
+      <View style={styles.consents}>
+        {needsData ? (
+          <PermissionCard
+            title="Así cuidamos tus datos"
+            icon="escudo"
+            points={dataPermission.points}
+            link={{ label: 'Leer la política completa', onPress: () => router.push('/politica') }}>
+            <Checkbox
+              label={consents.datos.label}
+              checked={checked.includes('datos')}
+              onChange={(value) => toggle('datos', value)}
+            />
+          </PermissionCard>
+        ) : null}
+        {others.length > 0 ? (
+          <View style={styles.others}>
+            {others.map((type) => (
+              <Checkbox
+                key={type}
+                label={consents[type].label}
+                checked={checked.includes(type)}
+                onChange={(value) => toggle(type, value)}
+                link={
+                  type === 'normas'
+                    ? { label: 'Leer los términos de uso', onPress: () => router.push('/terminos') }
+                    : undefined
+                }
+              />
             ))}
           </View>
-        ))}
-      </View>
-      <View>
-        {missingConsents.map((type) => {
-          const link = links[type];
-          return (
-            <Checkbox
-              key={type}
-              label={consents[type].label}
-              checked={checked.includes(type)}
-              onChange={(value) => toggle(type, value)}
-              link={link && { label: link.label, onPress: () => router.push(link.href) }}
-            />
-          );
-        })}
-        {missingConsents.includes('datos') ? (
-          <Text style={styles.ruleText}>{consents.datos.text}</Text>
         ) : null}
         {submitted && incomplete ? (
           <FieldError>
@@ -136,6 +158,13 @@ export default function NormasScreen() {
 }
 
 const styles = StyleSheet.create({
+  consents: { gap: spacing.sm },
+  others: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.bloque,
+    backgroundColor: colors.blanco,
+  },
   grid: { gap: spacing.sm },
   row: { flexDirection: 'row', gap: spacing.sm },
   main: {

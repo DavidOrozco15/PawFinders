@@ -7,10 +7,11 @@ import { Button } from '@/components/button';
 import { Checkbox } from '@/components/checkbox';
 import { FieldError } from '@/components/field-error';
 import { Icon } from '@/components/icon';
+import { PermissionCard } from '@/components/permission-card';
 import { EmailField, TextField } from '@/components/text-field';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { getAuthErrorMessage } from '@/lib/auth-errors';
-import { consents, PRIVACY_NOTICE } from '@/lib/consents';
+import { consents, dataPermission } from '@/lib/consents';
 import { useSession } from '@/lib/session';
 import { getEmailError, getPasswordChecks, getPasswordError } from '@/lib/validation';
 
@@ -98,14 +99,16 @@ export default function RegistroScreen() {
           : null}
       </View>
       <View style={styles.consents}>
-        <Checkbox label={consents.edad.label} checked={adult} onChange={setAdult} />
-        <Checkbox
-          label={consents.datos.label}
-          checked={dataUse}
-          onChange={setDataUse}
-          link={{ label: 'Leer la política', onPress: () => router.push('/politica') }}
-        />
-        <Text style={styles.notice}>{PRIVACY_NOTICE}</Text>
+        <View style={styles.age}>
+          <Checkbox label={consents.edad.label} checked={adult} onChange={setAdult} />
+        </View>
+        <PermissionCard
+          title="Así cuidamos tus datos"
+          icon="escudo"
+          points={dataPermission.points}
+          link={{ label: 'Leer la política completa', onPress: () => router.push('/politica') }}>
+          <Checkbox label={consents.datos.label} checked={dataUse} onChange={setDataUse} />
+        </PermissionCard>
         {submitted && consentsMissing ? (
           <FieldError>Marca las dos casillas para crear la cuenta</FieldError>
         ) : null}
@@ -118,11 +121,11 @@ const styles = StyleSheet.create({
   password: { gap: spacing.xs },
   check: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   checkText: { fontFamily: fonts.textoFuerte, fontSize: 15 },
-  consents: {
-    padding: spacing.md,
-    gap: 10,
+  consents: { gap: spacing.sm },
+  age: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
     borderRadius: radius.bloque,
     backgroundColor: colors.blanco,
   },
-  notice: { fontFamily: fonts.texto, fontSize: 14, lineHeight: 20, color: colors.tintaSuave },
 });

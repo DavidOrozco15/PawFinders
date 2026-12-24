@@ -7,7 +7,7 @@ import type {
 import type { NearAlert } from '@/lib/near-alerts';
 import type { Watched } from '@/lib/use-watched';
 
-const { defaultAlertSettings, getZoneConsentText } =
+const { defaultAlertSettings, getZonePermission } =
   jest.requireActual<typeof import('@/lib/alert-settings')>('@/lib/alert-settings');
 const { useWatched } = jest.requireActual<typeof import('@/lib/use-watched')>('@/lib/use-watched');
 
@@ -62,7 +62,7 @@ const watch: typeof watchAlertSettings = (_, onChange) =>
 
 export const fakeSettingsModule = {
   defaultAlertSettings,
-  getZoneConsentText,
+  getZonePermission,
   watchAlertSettings: watch,
   useAlertSettings: () => useWatched(watch),
   saveAlertChoices: jest.fn(async (_: string, __: AlertSettings, changes: Partial<AlertChoices>) =>

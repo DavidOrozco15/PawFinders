@@ -22,7 +22,7 @@ import { TextField } from '@/components/text-field';
 import { colors } from '@/constants/theme';
 import { describeCoords, getCurrentCoords, isLocationAllowed } from '@/lib/location';
 import { useMyNotice } from '@/lib/notice-list';
-import { getFinderShareText, getPetName } from '@/lib/notice-text';
+import { getFinderPermission, getPetName } from '@/lib/notice-text';
 import {
   getNoticeId,
   isNoticeLimitReached,
@@ -119,7 +119,7 @@ function NoticeForm({ uid, post, sending, onSending }: NoticeFormProps) {
     };
   }, [uid]);
 
-  const text = getFinderShareText(post.name);
+  const permission = getFinderPermission(post.name);
   const noteError = getNoticeTextError(note);
   const phoneError = getPhoneDraftError(phone);
 
@@ -139,7 +139,7 @@ function NoticeForm({ uid, post, sending, onSending }: NoticeFormProps) {
           location,
           place: place.place.trim(),
           note: note.trim(),
-          contact: toSharedPhone(phone, text),
+          contact: toSharedPhone(phone, permission),
         },
         (path) => setPhoto({ path, uri: null }),
       );
@@ -211,7 +211,12 @@ function NoticeForm({ uid, post, sending, onSending }: NoticeFormProps) {
         error={noteError}
       />
 
-      <PhoneConsent value={phone} onChange={setPhone} text={text} showError={submitted} />
+      <PhoneConsent
+        value={phone}
+        onChange={setPhone}
+        permission={permission}
+        showError={submitted}
+      />
 
       <PhotoSheet
         visible={open === 'foto'}

@@ -68,3 +68,6 @@ export const questions = [
 
 /** PRI-04: a dónde se escriben las consultas y los reclamos. Falta definirlo con el responsable. */
 export const PRIVACY_EMAIL: string | null = null;
+
+/** PRI-04: nombre de quien responde por los datos. Al definirlo, sube la versión del permiso `datos`. */
+export const DATA_CONTROLLER: string | null = null;

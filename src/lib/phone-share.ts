@@ -16,7 +16,7 @@ export type Contact = { phone: string; shareId: string; sharedAt: Date };
 export type SharedPhone = { phone: string; text: string };
 
 /** Sube si cambian los textos con los que se comparte un teléfono. */
-const SHARE_VERSION = 1;
+const SHARE_VERSION = 2;
 
 export const readContact = (contact: DocumentData | null): Contact | null =>
   contact && {

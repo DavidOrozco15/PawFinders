@@ -20,7 +20,7 @@ import {
   withdrawKeeperPhone,
   type Claim,
 } from '@/lib/claims';
-import { capitalize, getShareText } from '@/lib/notice-text';
+import { capitalize, getSharePermission } from '@/lib/notice-text';
 import { describeElapsed } from '@/lib/time-text';
 import { useAction } from '@/lib/use-action';
 import { useNow } from '@/lib/use-now';
@@ -165,7 +165,7 @@ export function ClaimCard({ claim, secretSign, active, order }: ClaimCardProps) 
       <SharePhoneSheet
         visible={sharing}
         who={who}
-        text={getShareText(who, 'reclamo')}
+        permission={getSharePermission(who, 'reclamo')}
         onShare={(phone, name) => shareKeeperPhone(claim, phone, name)}
         onClose={() => setSharing(false)}
       />

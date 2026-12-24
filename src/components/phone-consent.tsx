@@ -1,9 +1,11 @@
 import { useRouter } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Checkbox } from '@/components/checkbox';
+import { PermissionPoints } from '@/components/permission-card';
 import { TextField } from '@/components/text-field';
-import { colors, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { getPermissionText, type Permission } from '@/lib/permission';
 import type { SharedPhone } from '@/lib/phone-share';
 import { useProfile } from '@/lib/profile';
 import { cleanPhone, formatPhone, getPhoneError } from '@/lib/validation';
@@ -21,19 +23,22 @@ export function getPhoneDraftError({ phone, shares }: PhoneDraft): string | null
   );
 }
 
-/** `text` es lo que la persona aceptó en la casilla. */
-export const toSharedPhone = ({ phone, shares }: PhoneDraft, text: string): SharedPhone | null =>
-  shares ? { phone: cleanPhone(phone), text } : null;
+/** `permission` es lo que la persona aceptó en la casilla. */
+export const toSharedPhone = (
+  { phone, shares }: PhoneDraft,
+  permission: Permission,
+): SharedPhone | null =>
+  shares ? { phone: cleanPhone(phone), text: getPermissionText(permission) } : null;
 
 type PhoneConsentProps = {
   value: PhoneDraft;
   onChange: (value: PhoneDraft) => void;
-  text: string;
+  permission: Permission;
   showError: boolean;
 };
 
 /** PRI-02: teléfono opcional con su autorización, que empieza sin marcar. */
-export function PhoneConsent({ value, onChange, text, showError }: PhoneConsentProps) {
+export function PhoneConsent({ value, onChange, permission, showError }: PhoneConsentProps) {
   const router = useRouter();
   const { data: profile } = useProfile();
   return (
@@ -49,18 +54,27 @@ export function PhoneConsent({ value, onChange, text, showError }: PhoneConsentP
         placeholder="300 555 0142"
         error={showError ? getPhoneDraftError(value) : null}
       />
-      <Checkbox
-        label={text}
-        checked={value.shares}
-        onChange={(shares) =>
-          onChange({
-            shares,
-            // Al autorizarlo, trae el número del perfil para no escribirlo otra vez.
-            phone: shares && !value.phone.trim() ? formatPhone(profile?.phone ?? '') : value.phone,
-          })
-        }
-        link={{ label: 'Política de datos', onPress: () => router.push('/politica') }}
-      />
+      <PermissionPoints points={permission.points} />
+      <View style={styles.accept}>
+        <Checkbox
+          label={permission.label}
+          checked={value.shares}
+          onChange={(shares) =>
+            onChange({
+              shares,
+              // Al autorizarlo, trae el número del perfil para no escribirlo otra vez.
+              phone:
+                shares && !value.phone.trim() ? formatPhone(profile?.phone ?? '') : value.phone,
+            })
+          }
+        />
+      </View>
+      <Pressable
+        accessibilityRole="link"
+        onPress={() => router.push('/politica')}
+        style={styles.link}>
+        <Text style={styles.linkText}>Leer la política de datos</Text>
+      </Pressable>
     </View>
   );
 }
@@ -72,4 +86,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.bloque,
     backgroundColor: colors.blanco,
   },
+  accept: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: 20,
+    backgroundColor: colors.turquesaClaro,
+  },
+  link: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start', marginVertical: -10 },
+  linkText: { fontFamily: fonts.textoFuerte, fontSize: 15, color: colors.verdeProfundo },
 });

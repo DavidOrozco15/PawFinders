@@ -25,7 +25,7 @@ import {
   withdrawClaimantPhone,
   type Claim,
 } from '@/lib/claims';
-import { capitalize, getShareText } from '@/lib/notice-text';
+import { capitalize, getSharePermission } from '@/lib/notice-text';
 import { usePost } from '@/lib/posts';
 import { describeElapsed } from '@/lib/time-text';
 import { useAction } from '@/lib/use-action';
@@ -224,7 +224,7 @@ function SentClaim({ claim }: { claim: Claim }) {
       <SharePhoneSheet
         visible={sharing}
         who={keeper}
-        text={`${answer === 'aceptado' ? '' : 'Solo se verá si acepta tu reclamo. '}${getShareText(keeper, 'reclamo')}`}
+        permission={getSharePermission(keeper, 'reclamo', answer !== 'aceptado')}
         onShare={(phone) => shareClaimantPhone(claim, phone)}
         onClose={() => setSharing(false)}
       />
