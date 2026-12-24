@@ -1,5 +1,7 @@
 import { createContext, use, type PropsWithChildren } from 'react';
 
+import { useClaims } from './claim-list';
+import { isClaimAnswerUnread } from './claim-text';
 import { isAnswerUnread } from './notice-text';
 import { getNoticeId, watchNotices, type Notice } from './notices';
 import { useSession } from './session';
@@ -40,13 +42,16 @@ export function useMyNotice(postId: string): Watched<Notice | null> {
   return { ...sent, data: sent.data && (sent.data.find((notice) => notice.id === id) ?? null) };
 }
 
-/** Avisos y pistas sin abrir, y respuestas sin ver. */
+/** Avisos, pistas y reclamos sin abrir, y respuestas sin ver. */
 export function useUnreadCount(): number {
   const { received, sent } = useNotices();
   const { received: sightings } = useSightings();
+  const claims = useClaims();
   return (
     (received.data?.filter(({ openedAt }) => !openedAt).length ?? 0) +
     (sightings.data?.filter(({ openedAt }) => !openedAt).length ?? 0) +
-    (sent.data?.filter(isAnswerUnread).length ?? 0)
+    (sent.data?.filter(isAnswerUnread).length ?? 0) +
+    (claims.received.data?.filter(({ openedAt }) => !openedAt).length ?? 0) +
+    (claims.sent.data?.filter(isClaimAnswerUnread).length ?? 0)
   );
 }

@@ -15,7 +15,13 @@ import {
   useSending,
   type PendingPost,
 } from '@/lib/outbox';
-import { usePostDraft } from '@/lib/post-draft';
+import {
+  isFoundDraft,
+  isFoundStarted,
+  useFoundDraft,
+  usePostDraft,
+  getNextStep,
+} from '@/lib/post-draft';
 import { useSession } from '@/lib/session';
 
 const messages = {
@@ -50,10 +56,12 @@ function Pending({ item, onLeave }: { item: PendingPost; onLeave: () => void }) 
   const router = useRouter();
   const uid = useSession().user?.uid ?? '';
   const sending = useSending();
-  const { draft: openDraft } = usePostDraft();
+  const { draft: openLost } = usePostDraft();
+  const { draft: openFound } = useFoundDraft();
   const [tried, setTried] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const { draft, problem } = item;
+  const openDraft = isFoundDraft(draft) ? openFound && isFoundStarted(openFound) : openLost;
   const { title, text } = messages[problem ?? 'pendiente'];
   const goHome = () => router.dismissTo('/');
 
@@ -98,7 +106,7 @@ function Pending({ item, onLeave }: { item: PendingPost; onLeave: () => void }) 
                     onPress={async () => {
                       onLeave();
                       await reopenPending(uid, item);
-                      router.replace('/publicar/detalles');
+                      router.replace(getNextStep(draft));
                     }}
                   />
                 </View>

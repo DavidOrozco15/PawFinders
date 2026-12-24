@@ -11,8 +11,6 @@ import {
   where,
   writeBatch,
   type DocumentData,
-  type Transaction,
-  type WriteBatch,
 } from 'firebase/firestore';
 
 import { countToday } from './daily-limit';
@@ -20,12 +18,16 @@ import { db } from './firebase';
 import type { Coords } from './location';
 import { requireNetwork } from './network';
 import { deletePhoto, storePhoto, type PhotoDraft } from './photos';
+import {
+  authorizePhone,
+  readContact,
+  withdrawShare,
+  type Contact,
+  type SharedPhone,
+} from './phone-share';
 import type { Post } from './posts';
 import { UserError, withDeadline } from './saving';
 import type { Watched } from './use-watched';
-
-/** Teléfono que alguien compartió. `shareId` es la autorización que dio. */
-export type Contact = { phone: string; shareId: string; sharedAt: Date };
 
 /** CON-03: aviso de quien tiene a la mascota. Solo lo ven esa persona y el dueño. */
 export type Notice = {
@@ -61,26 +63,14 @@ export type NewNotice = {
   contact: SharedPhone | null;
 };
 
-export type SharedPhone = { phone: string; text: string };
-
 /** SEG-08: ya se enviaron los 5 avisos del día. */
 export class NoticeLimitError extends Error {}
 
 export const MAX_NOTICES = 5;
-/** Sube si cambian los textos con los que se comparte un teléfono. */
-const SHARE_VERSION = 1;
 
 export const getNoticeId = (postId: string, finderId: string) => `${postId}_${finderId}`;
 const getNoticeRef = (id: string) => doc(db, 'notices', id);
 const getLimitRef = (uid: string) => doc(db, 'users', uid, 'limits', 'notices');
-const getShareRef = (uid: string, id: string) => doc(db, 'users', uid, 'phoneShares', id);
-
-const readContact = (contact: DocumentData | null): Contact | null =>
-  contact && {
-    phone: contact.phone,
-    shareId: contact.shareId,
-    sharedAt: contact.sharedAt.toDate(),
-  };
 
 function readNotice(id: string, data: DocumentData): Notice {
   return {
@@ -128,26 +118,6 @@ export async function isNoticeLimitReached(uid: string) {
   }
 }
 
-/** PRI-02: guarda la autorización y devuelve lo que se anota en el aviso. */
-function authorize(
-  writer: Transaction | WriteBatch,
-  { phone, text }: SharedPhone,
-  { from, to, noticeId }: { from: string; to: string; noticeId: string },
-) {
-  const share = doc(collection(db, 'users', from, 'phoneShares'));
-  const data = {
-    noticeId,
-    withUid: to,
-    version: SHARE_VERSION,
-    text,
-    acceptedAt: serverTimestamp(),
-    withdrawnAt: null,
-  };
-  // Los dos tipos tienen el mismo `set`, pero TypeScript no los une.
-  (writer as WriteBatch).set(share, data);
-  return { phone, shareId: share.id, sharedAt: serverTimestamp() };
-}
-
 /**
  * CON-03: avisa al dueño. Se puede repetir: hay un solo aviso por persona y publicación.
  * `onUploaded` recibe la foto que ya subió, para no enviarla otra vez si algo falla después.
@@ -193,7 +163,8 @@ export async function sendNotice(
       location: new GeoPoint(location.latitude, location.longitude),
       createdAt: serverTimestamp(),
       finderContact:
-        contact && authorize(transaction, contact, { from: finderId, to: post.ownerId, noticeId }),
+        contact &&
+        authorizePhone(transaction, contact, { from: finderId, to: post.ownerId, noticeId }),
       finderSeenAt: null,
       ownerName: '',
       ownerContact: null,
@@ -219,7 +190,7 @@ export async function sharePhone(
 ) {
   await requireNetwork();
   const batch = writeBatch(db);
-  const contact = authorize(batch, phone, { ...getSides(notice, side), noticeId: notice.id });
+  const contact = authorizePhone(batch, phone, { ...getSides(notice, side), noticeId: notice.id });
   batch.update(
     getNoticeRef(notice.id),
     side === 'finder' ? { finderContact: contact } : { ownerContact: contact, ownerName: name },
@@ -237,9 +208,7 @@ export async function withdrawPhone(notice: Notice, side: Side) {
     getNoticeRef(notice.id),
     side === 'finder' ? { finderContact: null } : { ownerContact: null, ownerName: '' },
   );
-  batch.update(getShareRef(getSides(notice, side).from, contact.shareId), {
-    withdrawnAt: serverTimestamp(),
-  });
+  withdrawShare(batch, getSides(notice, side).from, contact);
   await withDeadline(batch.commit());
 }
 
@@ -248,11 +217,7 @@ export async function deleteNotice(notice: Notice) {
   await requireNetwork();
   const batch = writeBatch(db);
   batch.delete(getNoticeRef(notice.id));
-  if (notice.finderContact) {
-    batch.update(getShareRef(notice.finderId, notice.finderContact.shareId), {
-      withdrawnAt: serverTimestamp(),
-    });
-  }
+  if (notice.finderContact) withdrawShare(batch, notice.finderId, notice.finderContact);
   await withDeadline(batch.commit());
   deletePhoto(notice.photoPath);
 }

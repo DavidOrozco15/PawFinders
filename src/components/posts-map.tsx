@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import MapView, { Circle } from 'react-native-maps';
 
-import { ClusterPin, PetPin, UserDot } from '@/components/pet-pin';
+import { ClusterPin, getClusterLook, PetPin, UserDot } from '@/components/pet-pin';
 import { StillMarker } from '@/components/still-marker';
 import { mapStyle, offlineMapStyle } from '@/constants/map-style';
 import { colors } from '@/constants/theme';
@@ -115,10 +115,10 @@ export function PostsMap({
             <StillMarker
               key={id}
               center={center}
-              look={String(members.length)}
+              look={`${members.length} ${getClusterLook(members)}`}
               zIndex={2}
               onPress={() => onSelectCluster?.(members)}>
-              {() => <ClusterPin amount={members.length} />}
+              {() => <ClusterPin posts={members} />}
             </StillMarker>
           ),
         )}

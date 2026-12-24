@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Strong } from '@/components/account-screen';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { Photo } from '@/components/photo';
@@ -9,16 +10,23 @@ import { PlaceMap } from '@/components/place-map';
 import { PostMissing } from '@/components/post-missing';
 import { ClosedPost } from '@/components/closed-post';
 import { StatusBadge } from '@/components/status-badge';
+import { Tip } from '@/components/tip';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { useMyClaim, usePostClaims } from '@/lib/claim-list';
+import { describeClaims } from '@/lib/claim-text';
 import { useMyNotice, usePostNotices } from '@/lib/notice-list';
-import { describeBehavior, getStatusLabel, matchSex } from '@/lib/pet-text';
-import { usePost, type Post } from '@/lib/posts';
+import {
+  describeBehavior,
+  getPostTitle,
+  getSpeciesName,
+  getStatusLabel,
+  matchSex,
+} from '@/lib/pet-text';
+import { usePost, useSecretSign, type Post } from '@/lib/posts';
 import { useSession } from '@/lib/session';
 import { usePostSightings } from '@/lib/sighting-list';
 import { describeDay, describeElapsed, describeHour } from '@/lib/time-text';
 import { describeActivity } from '@/lib/trail';
-
-const speciesNames = { perro: 'Perro', gato: 'Gato', otra: 'Otra' } as const;
 
 /** CON-01 y PRI-01: detalle de un reporte, sin teléfonos. */
 export default function PublicacionScreen() {
@@ -39,10 +47,11 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
   const { data: sightings = [] } = usePostSightings(post.id);
   const activity = describeActivity(notices, sightings);
   const { data: myNotice } = useMyNotice(post.id);
+  const { data: myClaim } = useMyClaim(post.id);
   const params = { id: post.id };
   const found = post.status === 'encontrada';
   const facts = [
-    { label: 'Especie', value: speciesNames[post.species] },
+    { label: 'Especie', value: getSpeciesName(post) },
     { label: post.species === 'otra' ? 'Animal' : 'Raza', value: post.breed },
     { label: 'Color', value: post.color },
   ].filter(({ value }) => value);
@@ -72,7 +81,7 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
       <View style={styles.body}>
         <View style={styles.heading}>
           <Text accessibilityRole="header" style={styles.name}>
-            {post.name || 'Sin nombre'}
+            {found && own ? 'Mascota encontrada' : getPostTitle(post)}
           </Text>
           <StatusBadge status={post.status}>
             {`${getStatusLabel(post)} ${describeElapsed(post.lostAt)}`}
@@ -89,16 +98,31 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
         </View>
 
         <View style={styles.row}>
-          <PlaceMap
-            initial={post.location}
-            close
-            label={
-              found
-                ? 'Mapa con el lugar donde apareció'
-                : 'Mapa con el último lugar donde la vieron'
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Ver en el mapa"
+            onPress={() =>
+              router.dismissTo({
+                pathname: '/mapa',
+                params: { id: post.id, vez: String(Date.now()) },
+              })
             }
-            style={styles.map}
-          />
+            style={styles.map}>
+            {/* El mapa se quedaría con el toque. */}
+            <View pointerEvents="none" style={styles.fill}>
+              <PlaceMap
+                initial={post.location}
+                found={found}
+                close
+                label={
+                  found
+                    ? 'Mapa con el lugar donde apareció'
+                    : 'Mapa con el último lugar donde la vieron'
+                }
+                style={styles.fill}
+              />
+            </View>
+          </Pressable>
           <View style={styles.place}>
             <Text style={styles.label}>{found ? 'Dónde apareció' : 'Última vez'}</Text>
             <Text style={styles.placeName}>{post.place || 'Punto marcado en el mapa'}</Text>
@@ -110,10 +134,19 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
         </View>
 
         {post.description ? <Text style={styles.description}>{post.description}</Text> : null}
+        {found && !own ? (
+          <Tip icon="escudo" color={colors.turquesaClaro}>
+            La persona que {matchSex(post.sex, 'la')} cuida pide una seña para{' '}
+            {matchSex(post.sex, 'entregarla')}.
+          </Tip>
+        ) : null}
+        {found && own ? <SecretSign id={post.id} /> : null}
       </View>
 
       <View style={styles.footer}>
-        {own ? (
+        {own && found ? (
+          <FoundOwnerButtons post={post} />
+        ) : own ? (
           <>
             <Button
               label="Abrir panel de búsqueda"
@@ -142,10 +175,24 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
             </Text>
           </>
         ) : found ? (
-          // Reclamarla llega con el módulo 8.
-          <Text style={styles.note}>
-            Alguien la cuida. Muy pronto podrás reclamarla desde aquí si es tuya.
-          </Text>
+          <>
+            {myClaim ? (
+              <Button
+                label="Ver mi reclamo"
+                onPress={() =>
+                  router.push({ pathname: '/reclamo/[id]', params: { id: myClaim.id } })
+                }
+              />
+            ) : (
+              <Button
+                label="Es mi mascota"
+                onPress={() => router.push({ pathname: '/publicacion/[id]/reclamar', params })}
+              />
+            )}
+            <Text style={styles.note}>
+              Quien {matchSex(post.sex, 'la')} cuida no muestra su teléfono. Le avisamos por ti.
+            </Text>
+          </>
         ) : (
           <>
             <View style={styles.actions}>
@@ -182,6 +229,55 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
   );
 }
 
+/** PUB-08: solo la persona que la guardó llega aquí, y las reglas no se la dan a nadie más. */
+function SecretSign({ id }: { id: string }) {
+  const { data: sign } = useSecretSign(id);
+  if (!sign) return null;
+  return (
+    <Tip icon="candado">
+      <Strong>Tu seña secreta: </Strong>
+      {sign}
+      {'\n'}Solo la ves tú.
+    </Tip>
+  );
+}
+
+function FoundOwnerButtons({ post }: { post: Post }) {
+  const router = useRouter();
+  const { data: claims = [] } = usePostClaims(post.id);
+  const params = { id: post.id };
+  return (
+    <>
+      {claims.length > 0 ? (
+        <Button
+          label={`Ver ${describeClaims(claims)}`}
+          variant={claims.some(({ openedAt }) => !openedAt) ? 'urgente' : 'suave'}
+          icon={<Icon name="escudo" />}
+          onPress={() => router.push({ pathname: '/publicacion/[id]/reclamos', params })}
+        />
+      ) : null}
+      <View style={styles.actions}>
+        <View style={styles.action}>
+          <Button
+            label="Editar"
+            variant="suave"
+            onPress={() => router.push({ pathname: '/publicacion/[id]/editar', params })}
+          />
+        </View>
+        <View style={styles.action}>
+          <Button
+            label={`Ya ${matchSex(post.sex, 'la')} entregué`}
+            onPress={() => router.push({ pathname: '/publicacion/[id]/cerrar', params })}
+          />
+        </View>
+      </View>
+      <Text style={styles.note}>
+        Es tu publicación. Así la ven los demás, sin tu teléfono ni la seña secreta.
+      </Text>
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.hueso },
   content: { flexGrow: 1 },
@@ -209,7 +305,8 @@ const styles = StyleSheet.create({
   fact: { flex: 1, padding: 14, gap: 2, borderRadius: 22, backgroundColor: colors.blanco },
   label: { fontFamily: fonts.textoSemi, fontSize: 14, color: colors.tintaSuave },
   value: { fontFamily: fonts.textoFuerte, fontSize: 16, color: colors.tinta },
-  map: { flex: 1, minHeight: 160, borderRadius: radius.bloque },
+  map: { flex: 1, minHeight: 160, borderRadius: radius.bloque, overflow: 'hidden' },
+  fill: { flex: 1 },
   place: {
     flex: 1,
     padding: spacing.md,

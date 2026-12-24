@@ -12,7 +12,7 @@ const DEGREES_PER_PIXEL = 0.006 / 360;
  * El mapa de Google solo existe en el teléfono. En el navegador, que sirve para probar con
  * otra cuenta, queda una cuadrícula que también se arrastra.
  */
-export function PlaceMap({ initial, target, onMove, label, style }: PlaceMapProps) {
+export function PlaceMap({ initial, target, onMove, label, found, style }: PlaceMapProps) {
   const [center, setCenter] = useState(initial);
   const [lastTarget, setLastTarget] = useState(target);
   const drag = useRef<{ x: number; y: number } | null>(null);
@@ -49,7 +49,7 @@ export function PlaceMap({ initial, target, onMove, label, style }: PlaceMapProp
       }}>
       <StreetGrid center={center} perPixel={DEGREES_PER_PIXEL} />
       <Text style={styles.note}>El mapa real se ve en el teléfono</Text>
-      <MapPin />
+      <MapPin found={found} />
     </View>
   );
 }

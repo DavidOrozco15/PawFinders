@@ -69,6 +69,12 @@ export const getSightingTextError = (value: string): string | null =>
     ? 'Quita el teléfono. Si la mascota está contigo, vuelve y toca “Está conmigo” para compartirlo.'
     : null;
 
+/** PRI-01: en una mascota encontrada, quien responde es su familia. */
+export const getFoundTextError = (value: string): string | null =>
+  hasPhone(value)
+    ? 'Quita el teléfono o el número largo. Su familia te responderá por la app.'
+    : null;
+
 /**
  * PRI-01: nadie puede dejar un teléfono en un texto público. El servidor repite esta
  * revisión en `firebase/firestore.rules`.

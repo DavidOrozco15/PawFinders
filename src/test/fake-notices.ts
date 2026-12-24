@@ -1,4 +1,5 @@
-import type { NewNotice, Notice, SharedPhone } from '@/lib/notices';
+import type { NewNotice, Notice } from '@/lib/notices';
+import type { SharedPhone } from '@/lib/phone-share';
 import type { Post } from '@/lib/posts';
 
 let notices: Notice[] = [];

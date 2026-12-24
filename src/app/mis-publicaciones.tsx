@@ -9,11 +9,14 @@ import { Icon } from '@/components/icon';
 import { LoadState } from '@/components/load-state';
 import { Photo } from '@/components/photo';
 import { colors, fonts, spacing } from '@/constants/theme';
+import { usePostClaims } from '@/lib/claim-list';
+import { describeClaims } from '@/lib/claim-text';
 import { usePostNotices } from '@/lib/notice-list';
 import { describeNotices } from '@/lib/notice-text';
 import { usePendingPosts, type PendingPost } from '@/lib/outbox';
-import { getLostLabel } from '@/lib/pet-text';
+import { getStatusLabel } from '@/lib/pet-text';
 import type { PhotoDraft } from '@/lib/photos';
+import { isFoundDraft } from '@/lib/post-draft';
 import { useMyPosts, type Post } from '@/lib/posts';
 import { usePostSightings } from '@/lib/sighting-list';
 import { describeDate, describeElapsed } from '@/lib/time-text';
@@ -76,6 +79,9 @@ export default function MisPublicacionesScreen() {
   );
 }
 
+/** Una mascota encontrada no tiene nombre. */
+const FOUND_NAME = 'La que encontré';
+
 const pendingDetails = {
   pendiente: 'Se publicará cuando vuelva internet',
   limite: 'Ya publicaste 2 ese día. Ábrelo para enviarlo',
@@ -87,7 +93,7 @@ function PendingCard({ item: { draft, problem } }: { item: PendingPost }) {
   return (
     <View style={styles.card}>
       <Summary
-        name={draft.name.trim()}
+        name={draft.name.trim() || (isFoundDraft(draft) ? FOUND_NAME : '')}
         photo={draft.photo}
         status="Por enviar"
         color={colors.amarilloClaro}
@@ -107,6 +113,8 @@ function PostCard({ post, order }: { post: Post; order: number }) {
   const params = { id: post.id };
   const open = () => router.push({ pathname: '/publicacion/[id]', params });
   const closed = post.status === 'en-casa';
+  const found = post.status === 'encontrada' || post.returnedBy === 'familia';
+  const { data: claims = [] } = usePostClaims(post.id);
   const { data: notices = [] } = usePostNotices(post.id);
   const { data: sightings = [] } = usePostSightings(post.id);
   return (
@@ -115,14 +123,14 @@ function PostCard({ post, order }: { post: Post; order: number }) {
       style={styles.card}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Ver el reporte de ${post.name || 'tu mascota'}`}
+        accessibilityLabel={`Ver el reporte de ${post.name || (found ? 'la mascota que encontraste' : 'tu mascota')}`}
         onPress={open}>
         <Summary
-          name={post.name}
+          name={post.name || (found ? FOUND_NAME : '')}
           photo={{ path: post.photoPath, uri: null }}
-          status={closed ? 'En casa' : getLostLabel(post.sex)}
-          color={closed ? colors.verdeProfundo : colors.amarillo}
-          textColor={closed ? colors.blanco : colors.tinta}
+          status={getStatusLabel(post)}
+          color={post.status === 'perdida' ? colors.amarillo : colors.verdeProfundo}
+          textColor={post.status === 'perdida' ? colors.tinta : colors.blanco}
           detail={
             closed
               ? `Cerrada el ${describeDate(post.closedAt ?? post.createdAt)}`
@@ -144,6 +152,14 @@ function PostCard({ post, order }: { post: Post; order: number }) {
           onPress={() => router.push({ pathname: '/publicacion/[id]/avisos', params })}
         />
       ) : null}
+      {claims.length > 0 ? (
+        <Button
+          label={`Ver ${describeClaims(claims)}`}
+          variant={claims.some(({ openedAt }) => !openedAt) ? 'urgente' : 'suave'}
+          icon={<Icon name="escudo" />}
+          onPress={() => router.push({ pathname: '/publicacion/[id]/reclamos', params })}
+        />
+      ) : null}
       {closed ? (
         <Button label="Ver reporte" variant="suave" onPress={open} />
       ) : (
@@ -156,10 +172,14 @@ function PostCard({ post, order }: { post: Post; order: number }) {
             />
           </View>
           <View style={styles.wideButton}>
-            <Button
-              label="Abrir panel"
-              onPress={() => router.push({ pathname: '/publicacion/[id]/busqueda', params })}
-            />
+            {found ? (
+              <Button label="Ver publicación" onPress={open} />
+            ) : (
+              <Button
+                label="Abrir panel"
+                onPress={() => router.push({ pathname: '/publicacion/[id]/busqueda', params })}
+              />
+            )}
           </View>
         </View>
       )}

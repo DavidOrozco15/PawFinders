@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { Photo } from '@/components/photo';
 import { colors, fonts } from '@/constants/theme';
@@ -52,11 +52,30 @@ export function PetPin({ post, selected, onReady }: PetPinProps) {
 
 export const CLUSTER_PIN_SIZE = 48;
 
-/** MAP-09: cuántas mascotas hay en un punto. */
-export function ClusterPin({ amount }: { amount: number }) {
+/** Qué estados hay en un grupo: decide los colores de su borde. */
+export const getClusterLook = (posts: Pick<Post, 'status'>[]) => {
+  const found = posts.filter(({ status }) => status === 'encontrada').length;
+  return found === 0 ? 'perdidas' : found === posts.length ? 'encontradas' : 'ambas';
+};
+
+/** MAP-09: cuántas mascotas hay en un punto. El borde es verde si hay encontradas. */
+export function ClusterPin({ posts }: { posts: Pick<Post, 'status'>[] }) {
+  const look = getClusterLook(posts);
+  const lost = look === 'encontradas' ? colors.verde : colors.amarillo;
+  const found = look === 'perdidas' ? colors.amarillo : colors.verde;
   return (
     <View collapsable={false} style={styles.cluster}>
-      <Text style={styles.amount}>{amount}</Text>
+      <Svg
+        width={CLUSTER_PIN_SIZE}
+        height={CLUSTER_PIN_SIZE}
+        viewBox="0 0 48 48"
+        style={StyleSheet.absoluteFill}>
+        <Circle cx={24} cy={24} r={24} fill={colors.blanco} />
+        <Path d="M24 2a22 22 0 0 0 0 44z" fill={lost} />
+        <Path d="M24 2a22 22 0 0 1 0 44z" fill={found} />
+        <Circle cx={24} cy={24} r={15} fill={colors.tinta} />
+      </Svg>
+      <Text style={styles.amount}>{posts.length}</Text>
     </View>
   );
 }
@@ -72,10 +91,6 @@ const styles = StyleSheet.create({
   cluster: {
     width: CLUSTER_PIN_SIZE,
     height: CLUSTER_PIN_SIZE,
-    borderRadius: CLUSTER_PIN_SIZE / 2,
-    borderWidth: 4,
-    borderColor: colors.blanco,
-    backgroundColor: colors.tinta,
     alignItems: 'center',
     justifyContent: 'center',
   },

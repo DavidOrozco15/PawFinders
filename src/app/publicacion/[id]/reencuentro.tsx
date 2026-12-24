@@ -22,6 +22,7 @@ export default function ReencuentroScreen() {
   const { data: notices = [] } = usePostNotices(id);
   const { busy, error, run } = useAction();
   const pending = notices.filter(({ thankedAt }) => !thankedAt);
+  const found = post?.returnedBy === 'familia';
   const names = capitalize(joinNames(notices.map(getFinderName)));
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
@@ -31,17 +32,19 @@ export default function ReencuentroScreen() {
         </Animated.View>
         <Animated.View entering={FadeInUp.duration(340).delay(180)}>
           <Text accessibilityRole="header" style={styles.title}>
-            {post?.name || 'Tu mascota'} volvió a casa
+            {found ? 'Volvió con su familia' : `${post?.name || 'Tu mascota'} volvió a casa`}
           </Text>
         </Animated.View>
       </View>
       <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
         <Text style={styles.text}>
-          {notices.length === 0
-            ? '¡Qué alegría! El reporte quedó cerrado.'
-            : pending.length > 0
-              ? `${names} ${notices.length === 1 ? 'ayudó' : 'ayudaron'} en esta búsqueda.`
-              : 'Ya les dimos las gracias de tu parte.'}
+          {found
+            ? 'Gracias por cuidarla. La publicación quedó cerrada.'
+            : notices.length === 0
+              ? '¡Qué alegría! El reporte quedó cerrado.'
+              : pending.length > 0
+                ? `${names} ${notices.length === 1 ? 'ayudó' : 'ayudaron'} en esta búsqueda.`
+                : 'Ya les dimos las gracias de tu parte.'}
         </Text>
         {error ? <FieldError>{error}</FieldError> : null}
         {pending.length > 0 ? (

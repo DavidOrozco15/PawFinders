@@ -12,8 +12,8 @@ import { SharePhoneSheet } from '@/components/share-phone-sheet';
 import { Tip } from '@/components/tip';
 import { colors, fonts, spacing } from '@/constants/theme';
 import { callPhone } from '@/lib/call';
-import { capitalize, getFinderName } from '@/lib/notice-text';
-import { withdrawPhone, type Notice } from '@/lib/notices';
+import { capitalize, getFinderName, getShareText } from '@/lib/notice-text';
+import { sharePhone, withdrawPhone, type Notice } from '@/lib/notices';
 import { describeElapsed } from '@/lib/time-text';
 import { useAction } from '@/lib/use-action';
 import { useNow } from '@/lib/use-now';
@@ -85,9 +85,9 @@ export function NoticeCard({ notice, order }: { notice: Notice; order: number })
 
       <SharePhoneSheet
         visible={sharing}
-        notice={notice}
-        side="owner"
         who={who}
+        text={getShareText(who)}
+        onShare={(phone, name) => sharePhone(notice, 'owner', phone, name)}
         onClose={() => setSharing(false)}
       />
     </Animated.View>

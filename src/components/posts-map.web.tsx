@@ -34,7 +34,7 @@ export function PostsMap({
   label,
   style,
 }: PostsMapProps) {
-  const [region, setRegion] = useState(initialRegion);
+  const [region, setRegion] = useState(target ?? initialRegion);
   const [lastTarget, setLastTarget] = useState(target);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const drag = useRef<{ x: number; y: number; moved: number } | null>(null);
@@ -65,7 +65,7 @@ export function PostsMap({
     return (
       <Pin
         key={post.id}
-        label={`Ver a ${post.name || 'una mascota sin nombre'} en el mapa`}
+        label={`Ver a ${post.name || (post.status === 'encontrada' ? 'una mascota encontrada' : 'una mascota sin nombre')} en el mapa`}
         point={toPoint(post.location)}
         offset={{ x: pin.width / 2, y: pin.height }}
         onPress={() => onSelect?.(post)}>
@@ -124,7 +124,7 @@ export function PostsMap({
             point={toPoint(center)}
             offset={{ x: CLUSTER_PIN_SIZE / 2, y: CLUSTER_PIN_SIZE / 2 }}
             onPress={() => onSelectCluster?.(members)}>
-            <ClusterPin amount={members.length} />
+            <ClusterPin posts={members} />
           </Pin>
         ),
       )}

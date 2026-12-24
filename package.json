@@ -67,6 +67,11 @@
     "demo:mira": "node scripts/demo.mjs mira",
     "demo:pista": "node scripts/demo.mjs pista",
     "demo:ve-pista": "node scripts/demo.mjs ve-pista",
+    "demo:reclamo": "node scripts/demo.mjs reclamo",
+    "demo:acepta": "node scripts/demo.mjs acepta",
+    "demo:rechaza": "node scripts/demo.mjs rechaza",
+    "demo:secreto": "node scripts/demo.mjs secreto",
+    "demo:cupo": "node scripts/demo.mjs cupo",
     "demo:borrar": "node scripts/demo.mjs borrar",
     "confirmar": "node scripts/confirmar.mjs"
   },

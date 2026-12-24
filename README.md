@@ -2,7 +2,7 @@
 
 App para reportar y encontrar mascotas perdidas en Bucaramanga y su área metropolitana. Está hecha con React Native, Expo y Firebase, primero para Android.
 
-Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto, el reporte de una mascota perdida, “Mis publicaciones”, el panel de inicio, el mapa en vivo con filtros y su lista, los avisos de quien encuentra una mascota, las pistas de quien la vio, el panel de búsqueda y la navegación de las 4 pestañas. Las demás pantallas dicen qué irá en ellas.
+Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto, el reporte de una mascota perdida, “Mis publicaciones”, el panel de inicio, el mapa en vivo con filtros y su lista, los avisos de quien encuentra una mascota, las pistas de quien la vio, el panel de búsqueda, las mascotas encontradas sin reporte, los reclamos de su familia y la navegación de las 4 pestañas. Las demás pantallas dicen qué irá en ellas.
 
 ## Qué necesitas
 
@@ -52,7 +52,7 @@ En Expo Go, el permiso de la cámara es de Expo Go: para volver a activarlo, abr
 
 El mapa usa Google Maps. Expo Go ya trae la clave; la app instalada necesitará una propia. En el navegador solo se ve una cuadrícula que se arrastra, porque ese mapa no existe para la web.
 
-Cada persona puede publicar 2 reportes al día, y el día cambia a la medianoche de Colombia. El límite lo aplican las reglas de Firestore con `users/{uid}/limits/posts`, que guarda la hora de las dos últimas publicaciones. Para probarlo otra vez el mismo día, borra ese documento en http://localhost:4000/firestore.
+Cada persona puede publicar 2 reportes al día, y el día cambia a la medianoche de Colombia. El límite lo aplican las reglas de Firestore con `users/{uid}/limits/posts`, que guarda la hora de las dos últimas publicaciones. Para probarlo otra vez el mismo día, corre `npm run demo:cupo`.
 
 Un reporte propio se edita, se elimina o se cierra desde "Mis publicaciones". Al cerrarlo pasa de `perdida` a `en-casa`, y ya no se edita ni se reabre. Eliminarlo no devuelve el cupo del día.
 
@@ -73,6 +73,12 @@ El centro es tu último reporte o, si no tienes, el centro de Bucaramanga. Para 
 
 La ubicación se lee solo con la app abierta en Inicio, Mapa o la lista, y no se guarda en Firebase.
 
+## Buscar un lugar
+
+Al marcar un lugar se puede escribir y elegir de una lista, usar la ubicación del teléfono o mover el mapa. Las sugerencias vienen de [Photon](https://photon.komoot.io), que usa datos de OpenStreetMap y no pide clave ni tarjeta. Las direcciones con número también se buscan con el buscador del teléfono.
+
+El servidor público de Photon es solo para pruebas y poco uso. Antes del lanzamiento hay que instalar uno propio o cambiar de proveedor en `src/lib/place-search.ts`.
+
 ## Avisos de quien encuentra una mascota
 
 "Está conmigo", en el detalle de un reporte ajeno, le envía al dueño una foto, el lugar, una nota y, si la persona lo autoriza, su teléfono. El dueño llama o comparte su número solo con esa persona, y cualquiera de los dos puede dejar de compartirlo.
@@ -85,7 +91,7 @@ Estos comandos hacen de la otra persona, para probar con una sola cuenta:
 | `npm run demo:mira`     | Dice si Laura, Andrés y una persona ajena ven tu número, con las reglas de seguridad puestas |
 | `npm run demo:responde` | El dueño inventado abre tu último aviso sobre una mascota de prueba y comparte su número     |
 
-Cada persona puede enviar 5 avisos al día. El límite lo aplican las reglas con `users/{uid}/limits/notices`. `npm run demo` y `npm run demo:borrar` lo reinician y borran los avisos con personas inventadas. Con las pistas hacen lo mismo.
+Cada persona puede enviar 5 avisos al día. El límite lo aplican las reglas con `users/{uid}/limits/notices`. `npm run demo` y `npm run demo:borrar` lo reinician y borran los avisos con personas inventadas. Con las pistas y los reclamos hacen lo mismo.
 
 Cada autorización para compartir un teléfono queda en `users/{uid}/phoneShares`, con el texto aceptado, la fecha y la hora en que se retiró. Nadie puede borrarla.
 
@@ -99,6 +105,22 @@ Cada autorización para compartir un teléfono queda en `users/{uid}/phoneShares
 | `npm run demo:ve-pista` | Muestra tu última pista como la ve el dueño inventado, y si una persona ajena la puede abrir |
 
 Cada persona puede enviar 10 pistas al día. El límite lo aplican las reglas con `users/{uid}/limits/sightings`. Los primeros pasos marcados se guardan solo en el teléfono, y sus consejos necesitan la revisión de un veterinario antes del lanzamiento.
+
+## Mascotas encontradas y reclamos
+
+"Está conmigo", en el botón de publicar, sirve para una mascota que no tiene reporte. Antes de publicarla, la app muestra las perdidas de la misma especie a menos de 5 km y de los últimos 30 días. El color solo cambia el orden, porque es un texto libre. La publicación sale en verde en el mapa y cuenta para las 2 del día.
+
+Quien la publica guarda una seña secreta en `users/{uid}/secretSigns`, que nadie más puede leer. Otra persona la reclama con "Es mi mascota" y cuenta su seña. Quien la cuida ve las dos juntas y responde. El teléfono de quien reclama va en `claims/{id}/private/contact` y solo se puede leer si se acepta el reclamo.
+
+| Comando                | Qué hace                                                                                                         |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `npm run demo:reclamo` | Andrés reclama la mascota que encontraste con una seña equivocada. La segunda vez reclama Laura, con la correcta |
+| `npm run demo:secreto` | Dice quién puede leer tu seña secreta y el teléfono de Laura, con las reglas de seguridad puestas                |
+| `npm run demo:acepta`  | La persona inventada acepta tu último reclamo de una mascota de prueba y comparte su número                      |
+| `npm run demo:rechaza` | Responde que tu seña no coincide                                                                                 |
+| `npm run demo:cupo`    | Reinicia el límite de publicaciones y reclamos del día                                                           |
+
+Cada persona puede enviar 5 reclamos al día y uno por publicación. Uno rechazado no se puede retirar, para que nadie pruebe una seña tras otra. El límite lo aplican las reglas con `users/{uid}/limits/claims`.
 
 ## Pruebas
 
@@ -125,6 +147,8 @@ GitHub las corre todas en cada pull request.
 - `src/lib/active-posts.tsx`: conexión en vivo que comparten Inicio, Mapa y la lista.
 - `src/lib/notices.ts`: avisos, que solo ven quien los envía y el dueño. `src/lib/notice-list.tsx` es su conexión en vivo.
 - `src/lib/sightings.ts`: pistas. `src/lib/sighting-list.tsx` es su conexión en vivo y `src/lib/trail.ts` las ordena en el recorrido.
+- `src/lib/claims.ts`: reclamos de mascotas encontradas. `src/lib/claim-list.tsx` es su conexión en vivo.
+- `src/lib/phone-share.ts`: autorización para compartir un teléfono, en avisos y reclamos.
 - `src/lib/first-steps.ts`: primeros pasos de cada reporte.
 - `src/lib/nearby.ts`: distancias, filtros, búsqueda y grupos de marcadores.
 - `src/lib/user-position.ts`: ubicación de la persona, solo en las pantallas que la usan.
@@ -134,7 +158,7 @@ GitHub las corre todas en cada pull request.
 - `src/lib/photos.ts`: elegir, comprimir, subir y borrar fotos.
 - `scripts/emulators.mjs`: prende los emuladores y guarda sus datos.
 - `scripts/confirmar.mjs`: confirma los correos de las cuentas de prueba.
-- `scripts/demo.mjs`: reportes, avisos y pistas de prueba.
+- `scripts/demo.mjs`: reportes, avisos, pistas y reclamos de prueba.
 - `firebase`: reglas de seguridad y sus pruebas. Todo está cerrado hasta que un módulo abra lo que necesita.
 
 ## Ramas

@@ -4,6 +4,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { AccountScreen } from '@/components/account-screen';
 import { Button } from '@/components/button';
+import { HouseLogo } from '@/components/house-logo';
 import { Photo } from '@/components/photo';
 import { colors, fonts, spacing } from '@/constants/theme';
 import { usePost } from '@/lib/posts';
@@ -14,6 +15,7 @@ export default function ListoScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: post } = usePost(id);
   const goHome = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  if (post?.status === 'encontrada') return <FoundPublished id={id} onClose={goHome} />;
   return (
     <AccountScreen
       back={{ cerrar: true, onPress: goHome }}
@@ -57,6 +59,44 @@ export default function ListoScreen() {
   );
 }
 
+/** PUB-08. */
+function FoundPublished({ id, onClose }: { id: string; onClose: () => void }) {
+  const router = useRouter();
+  return (
+    <AccountScreen
+      back={{ cerrar: true, onPress: onClose }}
+      footer={
+        <>
+          <Button
+            label="Ver en el mapa"
+            onPress={() =>
+              router.dismissTo({ pathname: '/mapa', params: { id, vez: String(Date.now()) } })
+            }
+          />
+          <Button
+            label="Ver la publicación"
+            variant="suave"
+            onPress={() => router.replace({ pathname: '/publicacion/[id]', params: { id } })}
+          />
+          <Button label="Volver al inicio" variant="texto" onPress={onClose} />
+        </>
+      }>
+      <Animated.View entering={FadeInDown.duration(340)} style={styles.house}>
+        <HouseLogo background={colors.turquesa} height={150} />
+      </Animated.View>
+      <View style={styles.text}>
+        <Text accessibilityRole="header" style={styles.title}>
+          Gracias por cuidarla
+        </Text>
+        <Text style={styles.detail}>
+          Ya aparece en verde en el mapa. Quien diga que es suya tendrá que contarte una seña que no
+          se ve en la foto.
+        </Text>
+      </View>
+    </AccountScreen>
+  );
+}
+
 const styles = StyleSheet.create({
   photo: { height: 280, borderRadius: 32 },
   badge: {
@@ -71,6 +111,13 @@ const styles = StyleSheet.create({
     fontFamily: fonts.textoFuerte,
     fontSize: 15,
     color: colors.tinta,
+  },
+  house: {
+    height: 260,
+    borderRadius: 32,
+    backgroundColor: colors.turquesa,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   text: { gap: spacing.sm },
   title: { fontFamily: fonts.titulo, fontSize: 32, lineHeight: 36, color: colors.tinta },

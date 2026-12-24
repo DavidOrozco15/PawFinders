@@ -15,8 +15,14 @@ import { Tip } from '@/components/tip';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { callPhone } from '@/lib/call';
 import { useNotices } from '@/lib/notice-list';
-import { capitalize, getOwnerName, getPetName, isAnswerUnread } from '@/lib/notice-text';
-import { deleteNotice, markNotice, withdrawPhone, type Notice } from '@/lib/notices';
+import {
+  capitalize,
+  getOwnerName,
+  getPetName,
+  getShareText,
+  isAnswerUnread,
+} from '@/lib/notice-text';
+import { deleteNotice, markNotice, sharePhone, withdrawPhone, type Notice } from '@/lib/notices';
 import { usePost } from '@/lib/posts';
 import { describeElapsed } from '@/lib/time-text';
 import { useAction } from '@/lib/use-action';
@@ -187,9 +193,9 @@ function SentNotice({ notice }: { notice: Notice }) {
 
       <SharePhoneSheet
         visible={sharing}
-        notice={notice}
-        side="finder"
         who={owner}
+        text={getShareText(owner)}
+        onShare={(phone, name) => sharePhone(notice, 'finder', phone, name)}
         onClose={() => setSharing(false)}
       />
     </AccountScreen>

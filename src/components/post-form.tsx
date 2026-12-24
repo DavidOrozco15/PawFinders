@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, StyleSheet, View } from 'react-native';
 
 import { AccountScreen } from '@/components/account-screen';
 import { Button } from '@/components/button';
@@ -10,17 +10,20 @@ import { FieldError } from '@/components/field-error';
 import { Icon } from '@/components/icon';
 import { Photo } from '@/components/photo';
 import { PhotoSheet } from '@/components/photo-sheet';
-import { isPlaceReady, PlaceFields, type LastSeen } from '@/components/place-fields';
+import { LastSeenSheet } from '@/components/last-seen-sheet';
+import type { LastSeen } from '@/components/place-fields';
+import { PlaceRow } from '@/components/place-row';
+import { SecretSignField } from '@/components/secret-sign-field';
 import { TextField } from '@/components/text-field';
-import { colors, fonts, spacing } from '@/constants/theme';
+import { colors, spacing } from '@/constants/theme';
 import { discardPending } from '@/lib/outbox';
 import { behaviorOptions, sexOptions, speciesOptions } from '@/lib/pet-text';
 import type { Sex, Species } from '@/lib/pets';
 import type { PhotoDraft } from '@/lib/photos';
-import { deletePost, updatePost, type Behavior, type Post } from '@/lib/posts';
+import { deletePost, updatePost, useSecretSign, type Behavior, type Post } from '@/lib/posts';
 import { getSaveErrorMessage } from '@/lib/saving';
 import { describeDay, describeHour } from '@/lib/time-text';
-import { getPublicTextError } from '@/lib/validation';
+import { getFoundTextError, getPublicTextError } from '@/lib/validation';
 
 export function PostForm({ post }: { post: Post }) {
   const router = useRouter();
@@ -45,13 +48,23 @@ export function PostForm({ post }: { post: Post }) {
   const [busy, setBusy] = useState<'guardar' | 'eliminar' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const invalid = !species || [name, breed, color, description].some(getPublicTextError);
+  const found = post.status === 'encontrada';
+  const getTextError = found ? getFoundTextError : getPublicTextError;
+  const { data: savedSign } = useSecretSign(post.id);
+  const [editedSign, setEditedSign] = useState<string | null>(null);
+  const sign = editedSign ?? savedSign;
+  const signMissing = found && sign !== undefined && !sign.trim();
+  const invalid = !species || signMissing || [name, breed, color, description].some(getTextError);
 
   const submit = async () => {
     setSubmitted(true);
     setError(null);
     const { location, place, lostAt } = lastSeen;
     if (invalid || !location) return;
+    if (found && sign === undefined) {
+      setError('No pudimos traer la seña secreta. Revisa tu conexión y vuelve a intentar.');
+      return;
+    }
     setBusy('guardar');
     try {
       await updatePost(
@@ -69,6 +82,7 @@ export function PostForm({ post }: { post: Post }) {
           behavior,
         },
         photo,
+        found ? (sign ?? '').trim() : null,
       );
       router.back();
     } catch (cause) {
@@ -139,14 +153,16 @@ export function PostForm({ post }: { post: Post }) {
           />
         </View>
       </View>
-      <TextField
-        label="Nombre (opcional)"
-        value={name}
-        onChangeText={setName}
-        maxLength={40}
-        autoCapitalize="words"
-        error={getPublicTextError(name)}
-      />
+      {found ? null : (
+        <TextField
+          label="Nombre (opcional)"
+          value={name}
+          onChangeText={setName}
+          maxLength={40}
+          autoCapitalize="words"
+          error={getTextError(name)}
+        />
+      )}
       <Chips
         label="Especie"
         options={speciesOptions}
@@ -162,7 +178,7 @@ export function PostForm({ post }: { post: Post }) {
             onChangeText={setBreed}
             maxLength={60}
             autoCapitalize="sentences"
-            error={getPublicTextError(breed)}
+            error={getTextError(breed)}
           />
         </View>
         <View style={styles.column}>
@@ -172,46 +188,49 @@ export function PostForm({ post }: { post: Post }) {
             onChangeText={setColor}
             maxLength={60}
             autoCapitalize="sentences"
-            error={getPublicTextError(color)}
+            error={getTextError(color)}
           />
         </View>
       </View>
       <Chips label="Sexo (opcional)" options={sexOptions} value={sex} onChange={setSex} />
-      <View style={styles.place}>
-        <View style={styles.placeIcon}>
-          <Icon name="marcador" />
-        </View>
-        <View style={styles.placeText}>
-          <Text style={styles.strong}>Última ubicación</Text>
-          <Text style={styles.detail}>{lastSeen.place.trim() || 'Punto marcado en el mapa'}</Text>
-          <Text style={styles.detail}>
-            {describeDay(new Date(lastSeen.lostAt))}, {describeHour(new Date(lastSeen.lostAt))}
-          </Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Cambiar la última ubicación"
-          onPress={() => setOpen('lugar')}
-          style={styles.change}>
-          <Text style={styles.changeText}>Cambiar</Text>
-        </Pressable>
-      </View>
+      <PlaceRow
+        title={found ? 'Donde la encontré' : 'Última ubicación'}
+        details={[
+          lastSeen.place.trim() || 'Punto marcado en el mapa',
+          `${describeDay(new Date(lastSeen.lostAt))}, ${describeHour(new Date(lastSeen.lostAt))}`,
+        ]}
+        marked
+        label={found ? 'Cambiar dónde la encontré' : 'Cambiar la última ubicación'}
+        onPress={() => setOpen('lugar')}
+      />
       <TextField
-        label="Descripción"
+        label={found ? '¿Cómo está?' : 'Descripción'}
         value={description}
         onChangeText={setDescription}
         maxLength={500}
         multiline
         autoCapitalize="sentences"
-        hint="Señas, collar y carácter. No escribas tu teléfono aquí."
-        error={getPublicTextError(description)}
+        hint={
+          found
+            ? 'La ven todos. No cuentes aquí la seña secreta.'
+            : 'Señas, collar y carácter. No escribas tu teléfono aquí.'
+        }
+        error={getTextError(description)}
       />
-      <Chips
-        label="Si alguien la ve"
-        options={behaviorOptions}
-        value={behavior}
-        onChange={setBehavior}
-      />
+      {found ? (
+        <SecretSignField
+          value={sign ?? ''}
+          onChange={setEditedSign}
+          error={signMissing ? 'Escribe la seña secreta' : null}
+        />
+      ) : (
+        <Chips
+          label="Si alguien la ve"
+          options={behaviorOptions}
+          value={behavior}
+          onChange={setBehavior}
+        />
+      )}
 
       <PhotoSheet
         visible={open === 'foto'}
@@ -220,7 +239,8 @@ export function PostForm({ post }: { post: Post }) {
         onPick={(uri) => setPhoto({ path: null, uri })}
       />
       <Modal visible={open === 'lugar'} animationType="slide" onRequestClose={() => setOpen(null)}>
-        <PlaceSheet
+        <LastSeenSheet
+          found={found}
           value={lastSeen}
           onClose={() => setOpen(null)}
           onSave={(next) => {
@@ -233,61 +253,10 @@ export function PostForm({ post }: { post: Post }) {
   );
 }
 
-type PlaceSheetProps = {
-  value: LastSeen;
-  onClose: () => void;
-  onSave: (value: LastSeen) => void;
-};
-
-/** Trabaja sobre una copia: al volver sin guardar, el reporte conserva su lugar. */
-function PlaceSheet({ value, onClose, onSave }: PlaceSheetProps) {
-  const [draft, setDraft] = useState(value);
-  return (
-    <AccountScreen
-      title="¿Dónde se perdió?"
-      back={{ onPress: onClose }}
-      footer={
-        <Button label="Usar este lugar" onPress={() => isPlaceReady(draft) && onSave(draft)} />
-      }>
-      <PlaceFields
-        value={draft}
-        onChange={(changes) => setDraft((current) => ({ ...current, ...changes }))}
-        onSuggestPlace={(place) =>
-          // Sin un nombre nuevo se queda el que escribió la persona.
-          setDraft((current) => (current.placeEdited || !place ? current : { ...current, place }))
-        }
-      />
-    </AccountScreen>
-  );
-}
-
 const styles = StyleSheet.create({
   photoRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   photo: { width: 104, height: 104, borderRadius: 24 },
   photoButton: { flex: 1 },
   row: { flexDirection: 'row', gap: spacing.sm },
   column: { flex: 1 },
-  place: {
-    paddingVertical: 10,
-    paddingLeft: 14,
-    paddingRight: spacing.xs,
-    gap: spacing.sm,
-    borderRadius: 24,
-    backgroundColor: colors.blanco,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  placeIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 16,
-    backgroundColor: colors.turquesaClaro,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  placeText: { flex: 1 },
-  strong: { fontFamily: fonts.textoFuerte, fontSize: 15, lineHeight: 20, color: colors.tinta },
-  detail: { fontFamily: fonts.textoSemi, fontSize: 15, lineHeight: 20, color: colors.tintaSuave },
-  change: { minHeight: 48, paddingHorizontal: spacing.sm, justifyContent: 'center' },
-  changeText: { fontFamily: fonts.textoFuerte, fontSize: 15, color: colors.verdeProfundo },
 });

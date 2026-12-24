@@ -4,7 +4,7 @@ import { AppState, Platform, ToastAndroid } from 'react-native';
 import { auth } from './firebase';
 import { dropPhoto, keepPhoto } from './kept-photos';
 import { isOffline, onReconnect } from './network';
-import { restoreDraft, toNewPost, type PostDraft } from './post-draft';
+import { isFoundDraft, restoreDraft, toNewPost, type PostDraft } from './post-draft';
 import { PostLimitError, publishPost } from './posts';
 import { isConnectionError } from './saving';
 import { createStoredValue } from './stored-value';
@@ -98,7 +98,8 @@ async function sendAll(uid: string) {
     const item = getItems(uid).find(({ problem }) => !problem);
     if (!item) return;
     const { draft } = item;
-    const name = draft.name.trim() || 'tu mascota';
+    const name =
+      draft.name.trim() || (isFoundDraft(draft) ? 'la mascota que encontraste' : 'tu mascota');
     const post = toNewPost(draft);
     try {
       if (!post) throw new Error('El reporte está incompleto.');
