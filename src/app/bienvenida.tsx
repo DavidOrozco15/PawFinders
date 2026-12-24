@@ -5,15 +5,25 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { IntroSlides } from '@/components/intro-slides';
 import { Logo } from '@/components/logo';
 import { Tip } from '@/components/tip';
 import { colors, fonts, spacing } from '@/constants/theme';
+import { useIntro } from '@/lib/intro';
 import { useSession } from '@/lib/session';
 
+/** La primera vez, antes de crear la cuenta, unas diapositivas cuentan qué es la app. */
 export default function BienvenidaScreen() {
+  const { accountDeleted } = useSession();
+  const { seen, finish } = useIntro();
+  if (seen || accountDeleted) return <Welcome accountDeleted={accountDeleted} />;
+  if (seen === null) return <View style={styles.loading} />;
+  return <IntroSlides lastLabel="Empezar" onDone={finish} />;
+}
+
+function Welcome({ accountDeleted }: { accountDeleted: boolean }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { accountDeleted } = useSession();
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
       <StatusBar style="light" />
@@ -47,6 +57,7 @@ export default function BienvenidaScreen() {
 }
 
 const styles = StyleSheet.create({
+  loading: { flex: 1, backgroundColor: colors.verde },
   root: { backgroundColor: colors.verde },
   content: { flexGrow: 1 },
   brand: {

@@ -281,6 +281,15 @@ describe('PER-04: borrar la cuenta', () => {
 });
 
 describe('PER-05: ayuda', () => {
+  it('muestra otra vez las diapositivas de bienvenida', async () => {
+    await open('/ayuda');
+    await press(/^Conoce PawFinders/);
+    await at('/conoce');
+    expect(screen.getByText('Juntos las traemos a casa')).toBeOnTheScreen();
+    await press('Saltar');
+    await at('/ayuda');
+  });
+
   it('llama al 123 sin indicativo y no deja llamar a un teléfono sin confirmar', async () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue();
     await open('/ayuda');
