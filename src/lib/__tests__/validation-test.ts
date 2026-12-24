@@ -6,6 +6,7 @@ import {
   getMicrochipError,
   getPasswordError,
   getPhoneError,
+  getPublicTextError,
 } from '../validation';
 
 describe('getEmailError', () => {
@@ -58,4 +59,16 @@ describe('edad y microchip', () => {
     for (const code of ['', '985 112 003 456 789']) expect(getMicrochipError(code)).toBeNull();
     for (const code of ['123', 'ABC123456789']) expect(getMicrochipError(code)).not.toBeNull();
   });
+});
+
+describe('getPublicTextError', () => {
+  it.each(['Collar verde', 'Calle 105 # 23-45, Provenza', 'Se perdió el 23/12/2026 a las 4:30'])(
+    'acepta "%s"',
+    (text) => expect(getPublicTextError(text)).toBeNull(),
+  );
+
+  it.each(['3005550142', 'Llamar al\n300 555 01-42', 'WhatsApp +57 (300) 555.0142'])(
+    'rechaza "%s"',
+    (text) => expect(getPublicTextError(text)).not.toBeNull(),
+  );
 });

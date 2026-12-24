@@ -66,6 +66,76 @@ service cloud.firestore {
       }
     }
 
+    // PUB-02: reporte de una mascota perdida. Lo lee cualquier cuenta con el correo confirmado.
+    match /posts/{postId} {
+      allow read: if request.auth.token.email_verified == true;
+      allow create: if isOwner(request.resource.data.ownerId)
+        && isPost(request.resource.data)
+        && isCounted(request.resource.data.ownerId);
+
+      // PRI-01: ningún texto puede llevar un número de 10 cifras o más, aunque use espacios.
+      function isPublicText(value, max) {
+        return value is string
+          && value.size() <= max
+          && !value.matches('(?s).*[0-9]([\\s.()+-]*[0-9]){9,}.*');
+      }
+
+      function isPost(data) {
+        return data.keys().hasOnly([
+            'ownerId', 'petId', 'status', 'name', 'species', 'breed', 'color', 'sex', 'photoPath',
+            'location', 'place', 'lostAt', 'description', 'behavior', 'createdAt'
+          ])
+          && (data.petId == null || (data.petId is string && data.petId.size() <= 40))
+          && data.status == 'perdida'
+          && isPublicText(data.name, 40)
+          && data.species in ['perro', 'gato', 'otra']
+          && isPublicText(data.breed, 60)
+          && isPublicText(data.color, 60)
+          && data.sex in ['macho', 'hembra', null]
+          && data.photoPath != null
+          && isPhoto(data.photoPath, 'posts/' + data.ownerId + '/' + postId)
+          && data.location is latlng
+          && isPublicText(data.place, 100)
+          // El reloj del teléfono puede ir un poco adelantado.
+          && data.lostAt <= request.time + duration.value(10, 'm')
+          && isPublicText(data.description, 500)
+          && data.behavior in ['mansa', 'asustadiza', 'no-perseguir', null]
+          && data.createdAt == request.time;
+      }
+
+      // SEG-08: cada publicación se guarda junto con su anotación en el límite diario.
+      function isCounted(uid) {
+        let limit = getAfter(/databases/$(database)/documents/users/$(uid)/limits/posts).data;
+        return limit.postId == postId && limit.last == request.time;
+      }
+    }
+
+    // SEG-08: hora de las dos últimas publicaciones. Si la penúltima es de hoy, ya se hicieron 2.
+    // Nadie la borra: así, eliminar una publicación no permite pasar el límite.
+    match /users/{uid}/limits/posts {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && isLimit(request.resource.data)
+        && request.resource.data.previous == null;
+      allow update: if isOwner(uid)
+        && isLimit(request.resource.data)
+        && request.resource.data.previous == resource.data.last
+        && (resource.data.previous == null || day(resource.data.previous) < day(request.time));
+
+      // El día cambia a la medianoche de Colombia (UTC-5).
+      function day(time) {
+        return (time - duration.value(5, 'h')).date();
+      }
+
+      function isLimit(data) {
+        let post = /databases/$(database)/documents/posts/$(data.postId);
+        return data.keys().hasOnly(['postId', 'last', 'previous'])
+          && data.last == request.time
+          && !exists(post)
+          && existsAfter(post);
+      }
+    }
+
     // PRI-02: prueba de cada permiso. Solo su dueño la crea y la lee; nadie la cambia ni la borra.
     match /users/{uid}/consents/{consentId} {
       allow read: if request.auth.uid == uid;

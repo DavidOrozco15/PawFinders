@@ -38,6 +38,12 @@
           "photosPermission": "PawFinders usa solo las fotos que elijas para tu perfil y tus mascotas.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "PawFinders usa tu ubicación para llevar el mapa hasta donde estás."
+        }
       ]
     ],
     "experiments": {

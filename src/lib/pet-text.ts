@@ -1,4 +1,5 @@
 import type { Pet, PetData } from './pets';
+import type { Behavior } from './posts';
 
 const speciesNames = {
   perro: { macho: 'Perro', hembra: 'Perra' },
@@ -6,7 +7,12 @@ const speciesNames = {
 } as const;
 
 /** "Gata criolla, naranja". */
-export function describePet({ species, sex, breed, color }: PetData): string {
+export function describePet({
+  species,
+  sex,
+  breed,
+  color,
+}: Pick<PetData, 'species' | 'sex' | 'breed' | 'color'>): string {
   const details = breed.toLocaleLowerCase('es');
   const kind =
     species === 'otra'
@@ -14,6 +20,9 @@ export function describePet({ species, sex, breed, color }: PetData): string {
       : [speciesNames[species][sex ?? 'macho'], details].filter(Boolean).join(' ');
   return [kind, color.toLocaleLowerCase('es')].filter(Boolean).join(', ');
 }
+
+/** "Perdido" o "Perdida": sin el sexo se habla de la mascota. */
+export const getLostLabel = (sex: PetData['sex']) => (sex === 'macho' ? 'Perdido' : 'Perdida');
 
 /** "3 años, macho". */
 export function describeAge({ birthYear, sex }: PetData, year = new Date().getFullYear()): string {
@@ -33,4 +42,16 @@ export function describeHealth({ neutered, sex, allergies }: PetData): string {
   return [status, allergies && `Alergias: ${allergies}`].filter(Boolean).join('. ');
 }
 
-export const getPhotoLabel = (pet: Pet) => `Foto de ${pet.name}`;
+export const getPhotoLabel = (pet: Pick<Pet, 'name'>) => `Foto de ${pet.name}`;
+
+export const behaviorOptions = [
+  { value: 'mansa', label: 'Es mansa' },
+  { value: 'asustadiza', label: 'Es asustadiza' },
+  { value: 'no-perseguir', label: 'No perseguir' },
+] as const;
+
+/** "Es asustadizo" si se sabe que es macho. */
+export function describeBehavior(behavior: Behavior | null, sex: PetData['sex']): string | null {
+  const label = behaviorOptions.find(({ value }) => value === behavior)?.label ?? null;
+  return sex === 'macho' && label ? label.replace(/a$/, 'o') : label;
+}

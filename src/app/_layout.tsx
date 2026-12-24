@@ -61,7 +61,14 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
       }}>
       <Stack.Protected guard={status === 'lista'} redirectTo={entry}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="publicar" options={{ title: 'Publicar' }} />
+        <Stack.Screen name="publicar/index" options={{ headerShown: false }} />
+        <Stack.Screen name="publicar/mascota" options={{ headerShown: false }} />
+        <Stack.Screen name="publicar/datos" options={{ headerShown: false }} />
+        <Stack.Screen name="publicar/lugar" options={{ headerShown: false }} />
+        <Stack.Screen name="publicar/detalles" options={{ headerShown: false }} />
+        <Stack.Screen name="publicar/listo" options={{ headerShown: false }} />
+        <Stack.Screen name="publicar/limite" options={{ headerShown: false }} />
+        <Stack.Screen name="publicacion/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="editar-perfil" options={{ headerShown: false }} />
         <Stack.Screen name="mis-mascotas" options={{ headerShown: false }} />
         <Stack.Screen name="mascota/nueva" options={{ headerShown: false }} />

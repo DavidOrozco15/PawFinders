@@ -7,13 +7,15 @@ import { Icon } from '@/components/icon';
 import { LoadState } from '@/components/load-state';
 import { Photo } from '@/components/photo';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
-import { getPhotoLabel } from '@/lib/pet-text';
+import { getLostLabel, getPhotoLabel } from '@/lib/pet-text';
 import { usePets, type Pet } from '@/lib/pets';
+import { useMyPosts } from '@/lib/posts';
 
 /** PER-02: mascotas registradas. */
 export default function MisMascotasScreen() {
   const router = useRouter();
   const { data: pets, failed } = usePets();
+  const { data: posts } = useMyPosts();
   return (
     <AccountScreen
       title="Mis mascotas"
@@ -31,6 +33,8 @@ export default function MisMascotasScreen() {
             <PetCard
               key={pet.id}
               pet={pet}
+              // Sin conexión no se sabe si hay un reporte, así que no se dice nada.
+              lost={posts?.some((post) => post.petId === pet.id)}
               order={index}
               onPress={() => router.push({ pathname: '/mascota/[id]', params: { id: pet.id } })}
             />
@@ -54,9 +58,9 @@ export default function MisMascotasScreen() {
   );
 }
 
-type PetCardProps = { pet: Pet; order: number; onPress: () => void };
+type PetCardProps = { pet: Pet; lost?: boolean; order: number; onPress: () => void };
 
-function PetCard({ pet, order, onPress }: PetCardProps) {
+function PetCard({ pet, lost, order, onPress }: PetCardProps) {
   return (
     <Animated.View entering={FadeInDown.duration(340).delay(Math.min(order, 6) * 45)}>
       <Pressable
@@ -73,8 +77,11 @@ function PetCard({ pet, order, onPress }: PetCardProps) {
         />
         <View style={styles.cardFooter}>
           <Text style={styles.name}>{pet.name}</Text>
-          {/* El módulo 3 cambia este estado cuando hay un reporte activo. */}
-          <Text style={styles.status}>En casa</Text>
+          {lost === undefined ? null : (
+            <Text style={[styles.status, lost && styles.statusLost]}>
+              {lost ? getLostLabel(pet.sex) : 'En casa'}
+            </Text>
+          )}
         </View>
       </Pressable>
     </Animated.View>
@@ -105,6 +112,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.tinta,
   },
+  statusLost: { backgroundColor: colors.amarillo },
   add: {
     padding: spacing.md,
     gap: 14,

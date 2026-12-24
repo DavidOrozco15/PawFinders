@@ -2,7 +2,7 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // SEG-07: solo su dueño sube y ve estas fotos, en JPG o PNG de menos de 5 MB.
+    // SEG-07: solo su dueño sube cada foto, en JPG o PNG de menos de 5 MB.
     // Una foto no se reemplaza: la nueva usa otro nombre y la anterior se borra.
     function isOwner(uid) {
       return request.auth.uid == uid && request.auth.token.email_verified == true;
@@ -21,6 +21,12 @@ service firebase.storage {
 
     match /users/{uid}/pets/{petId}/{photo} {
       allow get, delete: if isOwner(uid);
+      allow create: if isOwner(uid) && isNewPhoto();
+    }
+
+    // PUB-02: la foto de una publicación la ve cualquier cuenta con el correo confirmado.
+    match /posts/{uid}/{postId}/{photo} {
+      allow get: if request.auth.token.email_verified == true;
       allow create: if isOwner(uid) && isNewPhoto();
     }
 

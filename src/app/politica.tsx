@@ -11,11 +11,11 @@ export default function PoliticaScreen() {
         },
         {
           title: 'Qué guardamos hoy',
-          text: 'Tu correo, tu contraseña cifrada y la fecha en que diste cada permiso. Si los agregas, también tu nombre, tu foto, tu teléfono y las fichas de tus mascotas. A las fotos les quitamos el lugar donde se tomaron.',
+          text: 'Tu correo, tu contraseña cifrada y la fecha en que diste cada permiso. Si los agregas, también tu nombre, tu foto, tu teléfono y las fichas de tus mascotas. Si publicas una mascota perdida, guardamos su foto, el punto del mapa, la fecha y lo que escribas. A las fotos les quitamos el lugar donde se tomaron.',
         },
         {
           title: 'Para qué lo usamos',
-          text: 'Para que entres a tu cuenta, para cuidarla y para avisarte. Las fichas sirven para reportar más rápido a una mascota perdida, y solo tú las ves. Tu teléfono nunca sale en una publicación.',
+          text: 'Para que entres a tu cuenta, para cuidarla y para avisarte. Las fichas sirven para reportar más rápido a una mascota perdida, y solo tú las ves. Un reporte lo ve cualquier persona con cuenta, con el punto del mapa que marcaste. Leemos tu ubicación solo cuando tocas “Usar mi ubicación”. Tu teléfono nunca sale en una publicación.',
         },
         {
           title: 'Tus derechos',

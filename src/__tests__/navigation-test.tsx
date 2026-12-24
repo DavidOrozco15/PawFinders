@@ -14,6 +14,7 @@ jest.mock('firebase/auth', () => jest.requireActual('@/test/fake-firebase').fake
 jest.mock('@/lib/firebase', () => jest.requireActual('@/test/fake-firebase').fakeFirebaseModule);
 jest.mock('@/lib/profile', () => jest.requireActual('@/test/fake-data').fakeProfileModule);
 jest.mock('@/lib/pets', () => jest.requireActual('@/test/fake-data').fakePetsModule);
+jest.mock('@/lib/posts', () => jest.requireActual('@/test/fake-data').fakePostsModule);
 jest.mock('@/lib/consents', () => ({
   ...jest.requireActual('@/lib/consents'),
   ...jest.requireActual('@/test/fake-firebase').fakeConsentsModule,
@@ -52,13 +53,13 @@ describe('barra inferior', () => {
 describe('panel de inicio', () => {
   it.each([
     ['Ver el mapa', '/mapa'],
-    ['Perdí mi mascota', '/publicar'],
+    ['Perdí mi mascota', '/publicar/datos'],
     ['Vi o encontré una mascota', '/publicar'],
     ['Mis mascotas', '/mis-mascotas'],
     ['Ayuda y emergencias', '/ayuda'],
   ])('el bloque "%s" abre %s', async (label, path) => {
     await openApp();
     await fireEvent.press(screen.getByText(label));
-    expect(screen).toHavePathname(path);
+    await waitFor(() => expect(screen).toHavePathname(path));
   });
 });
