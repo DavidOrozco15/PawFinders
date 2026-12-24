@@ -33,6 +33,8 @@ export type SessionUser = {
   uid: string;
   email: string;
   emailVerified: boolean;
+  /** El nombre que dio Google. */
+  name: string;
   /** Entra con Google: puede no tener contraseña. */
   google: boolean;
 };
@@ -171,6 +173,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
             uid: next.uid,
             email: next.email ?? '',
             emailVerified: next.emailVerified,
+            name: next.displayName ?? '',
             google: usesGoogle(next),
           },
         );

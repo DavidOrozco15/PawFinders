@@ -283,7 +283,9 @@ describe('PER-04: borrar la cuenta', () => {
   describe('de una cuenta de Google', () => {
     const openGoogle = async () => {
       await open('/borrar-cuenta');
-      await act(async () => fake.setUser('camila.prueba@gmail.com', true, 'google.com'));
+      await act(async () =>
+        fake.setUser('camila.prueba@gmail.com', true, { provider: 'google.com' }),
+      );
       expect(screen.queryByLabelText('Escribe tu contraseña para confirmar')).toBeNull();
       await press('Entiendo que voy a perder mi cuenta y mis datos', 'checkbox');
       await press('Borrar mi cuenta');

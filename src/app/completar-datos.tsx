@@ -27,7 +27,9 @@ export default function CompletarDatosScreen() {
 function DataForm({ profile }: { profile: Profile }) {
   const router = useRouter();
   const { user, signOut } = useSession();
-  const [draft, setDraft] = useState(() => toPersonalDraft(profile));
+  const [draft, setDraft] = useState(() =>
+    toPersonalDraft({ ...profile, name: profile.name || (user?.name ?? '') }),
+  );
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);

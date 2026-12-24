@@ -6,6 +6,7 @@ import { AccountScreen } from '@/components/account-screen';
 import { Button } from '@/components/button';
 import { Checkbox } from '@/components/checkbox';
 import { FieldError } from '@/components/field-error';
+import { GoogleButton } from '@/components/google-button';
 import { Icon } from '@/components/icon';
 import { PermissionCard } from '@/components/permission-card';
 import { emptyPersonal, PersonalFields, readPersonal } from '@/components/personal-fields';
@@ -65,6 +66,7 @@ export default function RegistroScreen() {
           />
         </>
       }>
+      <GoogleButton divider />
       <PersonalFields value={personal} onChange={setPersonal} showErrors={submitted} />
       <EmailField
         value={email}

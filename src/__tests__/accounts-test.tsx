@@ -267,6 +267,16 @@ describe('entrar con Google', () => {
     await waitFor(() => expect(screen).toHavePathname('/'));
   });
 
+  it('pide los datos que Google no da, con el nombre ya escrito', async () => {
+    fakeData.set({ personal: noData });
+    fake.setConsents(allConsents);
+    await openApp();
+    await choose(/Camila Rojas/);
+    await waitFor(() => expect(screen).toHavePathname('/completar-datos'));
+    expect(screen.getByLabelText('Nombre')).toHaveDisplayValue('Camila Rojas');
+    expect(screen.getByLabelText('Teléfono')).toHaveDisplayValue('');
+  });
+
   it('sirve con otro correo, y siempre es la misma cuenta', async () => {
     await openApp();
     await choose('Usar otro correo');
