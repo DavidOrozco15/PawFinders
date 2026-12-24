@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AccountScreen } from '@/components/account-screen';
 import { Button } from '@/components/button';
 import { FieldError } from '@/components/field-error';
+import { GoogleButton } from '@/components/google-button';
 import { Icon } from '@/components/icon';
 import { EmailField, TextField } from '@/components/text-field';
 import { colors, fonts, spacing } from '@/constants/theme';
@@ -80,6 +81,7 @@ export default function IniciarSesionScreen() {
           </Text>
         </View>
       ) : null}
+      <GoogleButton divider />
       <EmailField
         value={email}
         onChangeText={edit(setEmail)}

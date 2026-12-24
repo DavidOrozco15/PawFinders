@@ -51,7 +51,7 @@ jest.mock('@/lib/consents', () => ({
 
 const { signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail } =
   fakeAuthModule;
-const { createUserWithEmailAndPassword } = fakeAuthModule;
+const { createUserWithEmailAndPassword, signInWithCredential } = fakeAuthModule;
 
 const openApp = async (path = '/bienvenida') => {
   await renderRouter('./src/app');
@@ -236,6 +236,75 @@ describe('iniciar sesión', () => {
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeDisabled();
     await write(PASSWORD, 'Bucara2026');
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled();
+  });
+});
+
+describe('entrar con Google', () => {
+  const choose = async (account: string | RegExp) => {
+    await press('Continuar con Google');
+    await press(account as string);
+  };
+
+  it('crea la cuenta sin confirmar el correo y pide los permisos', async () => {
+    await openApp();
+    await choose(/Camila Rojas/);
+    await waitFor(() => expect(screen).toHavePathname('/normas'));
+    const [, credential] = signInWithCredential.mock.calls[0];
+    expect(JSON.parse(credential.token)).toEqual({
+      sub: 'prueba-camila.prueba@gmail.com',
+      email: 'camila.prueba@gmail.com',
+      email_verified: true,
+      name: 'Camila Rojas',
+    });
+    expect(sendEmailVerification).not.toHaveBeenCalled();
+  });
+
+  it('abre Inicio si la cuenta ya está completa', async () => {
+    fake.setConsents(allConsents);
+    await openApp();
+    await press('Ya tengo cuenta');
+    await choose(/Mateo Díaz/);
+    await waitFor(() => expect(screen).toHavePathname('/'));
+  });
+
+  it('pide los datos que Google no da, con el nombre ya escrito', async () => {
+    fakeData.set({ personal: noData });
+    fake.setConsents(allConsents);
+    await openApp();
+    await choose(/Camila Rojas/);
+    await waitFor(() => expect(screen).toHavePathname('/completar-datos'));
+    expect(screen.getByLabelText('Nombre')).toHaveDisplayValue('Camila Rojas');
+    expect(screen.getByLabelText('Teléfono')).toHaveDisplayValue('');
+  });
+
+  it('sirve con otro correo, y siempre es la misma cuenta', async () => {
+    await openApp();
+    await choose('Usar otro correo');
+    await press('Usar este correo');
+    expect(screen.getByText('Escribe tu correo')).toBeOnTheScreen();
+    await write(EMAIL, ' Ana@Gmail.com ');
+    await press('Usar este correo');
+    await waitFor(() => expect(signInWithCredential).toHaveBeenCalledTimes(1));
+    const [, credential] = signInWithCredential.mock.calls[0];
+    expect(JSON.parse(credential.token)).toMatchObject({
+      sub: 'prueba-ana@gmail.com',
+      email: 'ana@gmail.com',
+    });
+  });
+
+  it('se puede cancelar', async () => {
+    await openApp();
+    await choose('Cancelar');
+    await waitFor(() => expect(screen.queryByText('Elige una cuenta de prueba')).toBeNull());
+    expect(signInWithCredential).not.toHaveBeenCalled();
+  });
+
+  it('dice qué falló y deja repetir', async () => {
+    signInWithCredential.mockRejectedValueOnce({ code: 'auth/network-request-failed' });
+    await openApp();
+    await choose(/Camila Rojas/);
+    expect(await screen.findByText(/No pudimos conectarnos/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Continuar con Google' })).toBeEnabled();
   });
 });
 

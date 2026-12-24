@@ -24,6 +24,7 @@ import { getMetadata, ref, uploadBytes } from 'firebase/storage';
 
 import { emulators } from '../../firebase.json';
 import { getCell } from '../../functions/zone.js';
+import { getTestGoogleToken } from '../../src/lib/test-google';
 
 const rules = readFileSync(join(__dirname, '..', 'firestore.rules'), 'utf8');
 
@@ -247,6 +248,42 @@ describe('borrar datos en el servidor', () => {
       expect(JSON.stringify(proof)).not.toContain(secret);
     }
   }, 40_000);
+
+  describe('CTA-05: cuentas de Google', () => {
+    const enter = (token: string) =>
+      callAuth('signInWithIdp', {
+        postBody: `id_token=${encodeURIComponent(token)}&providerId=google.com`,
+        requestUri: 'http://localhost',
+        returnSecureToken: true,
+        returnIdpCredential: true,
+      });
+    const makeToken = (name: string) =>
+      getTestGoogleToken({ email: `${name}-${Date.now()}@gmail.com`, name: 'Camila Rojas' });
+    const getEmail = (token: string): string => JSON.parse(token).email;
+
+    it('entra siempre a la misma, con el correo confirmado, y se puede borrar sin contraseña', async () => {
+      const token = makeToken('camila');
+      const first = await enter(token);
+      expect(first.data).toMatchObject({ isNewUser: true, emailVerified: true });
+      const second = await enter(token);
+      expect(second.data.localId).toBe(first.data.localId);
+      expect(second.data.isNewUser).toBeFalsy();
+      expect((await erase(second.data.idToken, 'app')).status).toBe(200);
+      expect((await enter(token)).data.localId).not.toBe(first.data.localId);
+    }, 20_000);
+
+    it('con el mismo correo entra a la cuenta que ya existía', async () => {
+      const token = makeToken('ana');
+      const { data } = await callAuth('signUp', {
+        email: getEmail(token),
+        password: 'Clave123',
+        returnSecureToken: true,
+      });
+      const google = await enter(token);
+      expect(google.data.localId).toBe(data.localId);
+      expect(google.data.emailVerified).toBe(true);
+    }, 20_000);
+  });
 
   it('no acepta una sesión de hace rato: hay que escribir la contraseña', async () => {
     const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');

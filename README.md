@@ -39,6 +39,7 @@ Los emuladores no envían correos: cada enlace aparece en la terminal donde corr
 
 - **Confirmar el correo:** corre `npm run confirmar` en otra terminal y toca "Ya lo confirmé" en la app. También puedes copiar el enlace que sigue a `To verify the email address` y abrirlo en el navegador del computador.
 - **Cambiar la contraseña:** copia el enlace que sigue a `To reset the password`, pégalo en el navegador y, antes de abrirlo, cambia `NEW_PASSWORD_HERE` del final por la contraseña nueva.
+- **Entrar con Google:** "Continuar con Google" abre una lista de cuentas inventadas, y "Usar otro correo" deja escribir cualquiera. No se conecta con Google. El Google real no funciona en Expo Go: falta conectarlo en la app instalada, y hasta entonces una versión publicada no muestra el botón (`src/lib/google.ts`).
 
 Usa un correo y una contraseña inventados: los emuladores guardan la contraseña sin cifrar. Las cuentas, publicaciones y fotos se guardan solas unos segundos después de cada cambio en la carpeta `.emuladores`, que no se sube a GitHub, y vuelven al prender los emuladores otra vez. Para empezar de cero, apágalos y borra esa carpeta. También puedes verlas en http://localhost:4000.
 

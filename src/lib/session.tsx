@@ -18,6 +18,7 @@ import {
   type ConsentType,
 } from './consents';
 import { auth } from './firebase';
+import { signInWithGoogle, usesGoogle } from './google';
 import { watchSuspension, type Suspension } from './moderation';
 import {
   saveProfile,
@@ -28,7 +29,15 @@ import {
 import { forgetDevice } from './push';
 import { registerUse } from './session-expiry';
 
-export type SessionUser = { uid: string; email: string; emailVerified: boolean };
+export type SessionUser = {
+  uid: string;
+  email: string;
+  emailVerified: boolean;
+  /** El nombre que dio Google. */
+  name: string;
+  /** Entra con Google: puede no tener contraseña. */
+  google: boolean;
+};
 
 /** Decide qué pantallas puede abrir la persona. */
 export type SessionStatus =
@@ -73,6 +82,8 @@ type Session = {
   verificationFailed: boolean;
   signUp: (email: string, password: string, data: PersonalData) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
+  /** Crea la cuenta la primera vez. `token` es el permiso de la cuenta de Google elegida. */
+  signInWithGoogle: (token: string) => Promise<void>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   resendVerification: () => Promise<void>;
@@ -158,7 +169,13 @@ export function SessionProvider({ children }: PropsWithChildren) {
       if (!active) return;
       unsubscribe = onIdTokenChanged(auth, (next) => {
         setUser(
-          next && { uid: next.uid, email: next.email ?? '', emailVerified: next.emailVerified },
+          next && {
+            uid: next.uid,
+            email: next.email ?? '',
+            emailVerified: next.emailVerified,
+            name: next.displayName ?? '',
+            google: usesGoogle(next),
+          },
         );
       });
     };
@@ -245,6 +262,10 @@ export function SessionProvider({ children }: PropsWithChildren) {
         signUp,
         signIn: async (email, password) => {
           await signIn(email, password);
+          setAccountDeleted(false);
+        },
+        signInWithGoogle: async (token) => {
+          await signInWithGoogle(token);
           setAccountDeleted(false);
         },
         signOut,

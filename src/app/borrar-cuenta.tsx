@@ -6,10 +6,11 @@ import { AccountScreen, Strong } from '@/components/account-screen';
 import { Button } from '@/components/button';
 import { Checkbox } from '@/components/checkbox';
 import { FieldError } from '@/components/field-error';
+import { GoogleSheet } from '@/components/google-sheet';
 import { TextField } from '@/components/text-field';
 import { Tip } from '@/components/tip';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
-import { eraseAccount } from '@/lib/account';
+import { eraseAccount, type Proof } from '@/lib/account';
 import { useSession } from '@/lib/session';
 import { useAction } from '@/lib/use-action';
 
@@ -22,13 +23,21 @@ export default function BorrarCuentaScreen() {
   const [accepted, setAccepted] = useState(false);
   const [password, setPassword] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const google = user?.google ?? false;
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+  const erase = async (proof: Proof) => {
+    if (!user) return;
+    // Al terminar, la sesión se cierra y la app vuelve sola a la bienvenida.
+    await run(() => leaveAfter(() => eraseAccount(user.uid, proof)));
+  };
 
   const submit = async () => {
     setSubmitted(true);
-    if (!accepted || !password || !user) return;
-    // Al terminar, la sesión se cierra y la app vuelve sola a la bienvenida.
-    await run(() => leaveAfter(() => eraseAccount(user.uid, password)));
+    if (!accepted) return;
+    if (google) setChoosing(true);
+    else if (password) await erase({ password });
   };
 
   return (
@@ -69,16 +78,32 @@ export default function BorrarCuentaScreen() {
         />
         {submitted && !accepted ? <FieldError>Marca la casilla para seguir</FieldError> : null}
       </View>
-      <TextField
-        label="Escribe tu contraseña para confirmar"
-        password
-        value={password}
-        onChangeText={setPassword}
-        editable={!busy}
-        autoComplete="current-password"
-        textContentType="password"
-        error={submitted && !password ? 'Escribe tu contraseña' : null}
-      />
+      {google ? (
+        <>
+          <Tip icon="candado" color={colors.turquesaClaro}>
+            Para confirmar que eres tú, te pediremos elegir tu cuenta de Google: {user?.email}.
+          </Tip>
+          <GoogleSheet
+            visible={choosing}
+            onClose={() => setChoosing(false)}
+            onToken={(googleToken) => {
+              setChoosing(false);
+              erase({ googleToken });
+            }}
+          />
+        </>
+      ) : (
+        <TextField
+          label="Escribe tu contraseña para confirmar"
+          password
+          value={password}
+          onChangeText={setPassword}
+          editable={!busy}
+          autoComplete="current-password"
+          textContentType="password"
+          error={submitted && !password ? 'Escribe tu contraseña' : null}
+        />
+      )}
     </AccountScreen>
   );
 }
