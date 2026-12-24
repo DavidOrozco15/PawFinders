@@ -73,8 +73,15 @@ const claimants = [
   { ...finders[0], sign: null },
 ];
 
+/** Si los emuladores se quedan pegados, se avisa en vez de esperar para siempre. */
+const DEADLINE = 20_000;
+
 async function request(url, options = {}) {
-  const response = await fetch(url, { ...options, headers: { ...headers, ...options.headers } });
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(DEADLINE),
+    ...options,
+    headers: { ...headers, ...options.headers },
+  });
   if (!response.ok) throw new Error(`${response.status}: ${await response.text()}`);
   return response.json();
 }
@@ -123,8 +130,14 @@ async function findPosts() {
     .sort((a, b) => b.createdAt - a.createdAt);
 }
 
-/** El punto escrito en el comando, el último reporte propio o el centro de Bucaramanga. */
-function getCenter(saved, args) {
+/** Dónde estaba el teléfono la última vez que se abrió la app. La anota `src/lib/test-position.ts`. */
+async function findPhone() {
+  const [phone] = await readDocuments('pruebas');
+  return phone?.document.fields.location.geoPointValue ?? null;
+}
+
+/** El punto escrito en el comando, el teléfono, el último reporte propio o el centro de Bucaramanga. */
+async function getCenter(saved, args) {
   const numbers =
     args
       .join(' ')
@@ -132,6 +145,8 @@ function getCenter(saved, args) {
       ?.map(Number) ?? [];
   if (numbers.length === 2) return { center: numbers, source: 'el punto que escribiste' };
   if (args.length > 0) throw new Error('Escribe el punto así: "7.1193, -73.1227"');
+  const phone = await findPhone();
+  if (phone) return { center: [phone.latitude, phone.longitude], source: 'donde está tu teléfono' };
   const own = saved.find((post) => !post.demo && post.location);
   if (own) {
     const { latitude, longitude } = own.location;
@@ -188,11 +203,16 @@ async function savePost(id, item, center, extra = {}) {
 }
 
 async function remove(document, photoPath) {
-  await fetch(`${FIRESTORE}/${document}`, { method: 'DELETE', headers });
+  await fetch(`${FIRESTORE}/${document}`, {
+    method: 'DELETE',
+    headers,
+    signal: AbortSignal.timeout(DEADLINE),
+  });
   if (!photoPath) return;
   await fetch(`${STORAGE}/v0/b/${BUCKET}/o/${encodeURIComponent(photoPath)}`, {
     method: 'DELETE',
     headers,
+    signal: AbortSignal.timeout(DEADLINE),
   });
 }
 
@@ -262,6 +282,14 @@ async function removeDemo(saved) {
   for (const { document } of await readDocuments('limits', true)) {
     const [, limit] = document.name.split('/documents/');
     if (/\/(notices|sightings|claims)$/.test(limit)) await remove(limit);
+  }
+}
+
+/** Una persona bloqueada no se ve en la app, y las de prueba siempre se llaman igual. */
+async function unblockDemo() {
+  for (const { document } of await readDocuments('blocks', true)) {
+    const [, block] = document.name.split('/documents/');
+    if (/\/blocks\/demo-/.test(block)) await remove(block);
   }
 }
 
@@ -380,8 +408,9 @@ const commands = {
     console.log('Listo: Pelusa se perdió a 12 km de tu zona. No debe llegar ningún aviso.');
   },
   async poner(saved, args) {
-    const { center, source } = getCenter(saved, args);
+    const { center, source } = await getCenter(saved, args);
     await removeDemo(saved);
+    await unblockDemo();
     for (const [index, item] of posts.entries()) {
       // Radio 0: son muchos a la vez y no deben llenar el teléfono de notificaciones.
       await savePost(`prueba-${String(index + 1).padStart(2, '0')}`, item, center, {
@@ -389,9 +418,17 @@ const commands = {
       });
     }
     console.log(`Listo: ${posts.length} reportes de prueba. Centro: ${source}.`);
+    if (args.length === 0 && !(await findPhone())) {
+      console.log(
+        'La app solo muestra los que están a menos de 5 km de tu teléfono. Si no los ves,',
+      );
+      console.log(
+        'abre la app en Inicio con la ubicación encendida y corre este comando otra vez.',
+      );
+    }
   },
   async nuevo(saved, args) {
-    const { center, source } = getCenter(saved, args);
+    const { center, source } = await getCenter(saved, args);
     await savePost(`prueba-nuevo-${Date.now()}`, newPost, center);
     console.log(`Listo: se acaba de perder ${newPost.name}. Centro: ${source}.`);
   },
@@ -745,10 +782,12 @@ const [command, ...args] = process.argv.slice(2);
 try {
   await commands[command](await findPosts(), args);
 } catch (error) {
-  console.error(
-    error.message === 'fetch failed'
-      ? 'Los emuladores están apagados. Préndelos en otra ventana con: npm run emulators'
-      : error.message,
-  );
+  const problems = {
+    'fetch failed':
+      'Los emuladores están apagados. Préndelos en otra ventana con: npm run emulators',
+    TimeoutError:
+      'Los emuladores no responden. Apágalos con Ctrl + C, préndelos con npm run emulators y repite.',
+  };
+  console.error(problems[error.name] ?? problems[error.message] ?? error.message);
   process.exitCode = 1;
 }

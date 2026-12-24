@@ -69,9 +69,9 @@ El mapa muestra en vivo los reportes activos de todas las cuentas. Con una sola 
 | `npm run demo:en-casa` | Cierra el más reciente                                                            |
 | `npm run demo:borrar`  | Borra los de prueba y deja los tuyos                                              |
 
-El centro es tu último reporte o, si no tienes, el centro de Bucaramanga. Para usar otro punto, escríbelo: `npm run demo "7.0622, -73.0864"`.
+El centro es donde está tu teléfono, si abriste la app en Inicio o Mapa con la ubicación encendida. Si no, es tu último reporte o el centro de Bucaramanga. `npm run demo` también desbloquea a las personas de prueba. Para usar otro punto, escríbelo: `npm run demo "7.0622, -73.0864"`.
 
-La ubicación se lee solo con la app abierta en Inicio, Mapa o la lista, y no se guarda en Firebase, salvo que la persona la elija como zona de sus avisos.
+La ubicación se lee solo con la app abierta en Inicio, Mapa o la lista, y no se guarda en Firebase, salvo que la persona la elija como zona de sus avisos. Al programar, la app también la anota en los emuladores del computador, para poner cerca las mascotas de prueba.
 
 ## Buscar un lugar
 
