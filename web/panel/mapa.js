@@ -1,5 +1,5 @@
 // Mapa con las mascotas activas. Usa los mapas libres de OpenStreetMap: no piden clave ni tarjeta.
-import { data, getPetName, getUserName } from './datos.js';
+import { data, getPetName, getUserName, isOnMap } from './datos.js';
 import { postStatuses, species } from './textos.js';
 import {
   badge,
@@ -148,7 +148,7 @@ export function renderMap(root, focusId) {
     const shown = data.posts.filter(
       (post) =>
         post.point &&
-        ['perdida', 'encontrada'].includes(post.status) &&
+        isOnMap(post) &&
         (!filters.status || post.status === filters.status) &&
         (!filters.species || post.species === filters.species) &&
         post.createdAt >= since &&
@@ -195,4 +195,5 @@ export function renderMap(root, focusId) {
   return () => map.remove();
 }
 
-export const mapLink = (post) => post.point && link(`#/mapa/${post.id}`, 'Ver en el mapa');
+export const mapLink = (post) =>
+  post.point && !post.offMap && link(`#/mapa/${post.id}`, 'Ver en el mapa');

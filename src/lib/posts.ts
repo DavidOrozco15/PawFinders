@@ -71,6 +71,9 @@ export type Post = PostContent & {
   /** Las demás, hasta 3. */
   morePhotos: string[];
   createdAt: Date;
+  updatedAt: Date | null;
+  /** BUS-07: la última vez que su dueño dijo que sigue vigente. */
+  confirmedAt: Date | null;
   /** Cuándo se cerró el caso. */
   closedAt: Date | null;
   returnedBy: Return | null;
@@ -100,9 +103,20 @@ const getLimitRef = (uid: string) => doc(db, 'users', uid, 'limits', 'posts');
 export const createPostId = () => doc(collection(db, 'posts')).id;
 
 function readPost(id: string, data: DocumentData): Post {
-  const { location, lostAt, createdAt, closedAt, returnedBy, ...rest } = data;
+  const { location, lostAt, createdAt, updatedAt, confirmedAt, closedAt, returnedBy, ...rest } =
+    data;
   return {
-    ...(rest as Omit<Post, 'id' | 'location' | 'lostAt' | 'createdAt' | 'closedAt' | 'returnedBy'>),
+    ...(rest as Omit<
+      Post,
+      | 'id'
+      | 'location'
+      | 'lostAt'
+      | 'createdAt'
+      | 'updatedAt'
+      | 'confirmedAt'
+      | 'closedAt'
+      | 'returnedBy'
+    >),
     id,
     // Las publicaciones viejas solo tienen una foto.
     morePhotos: rest.morePhotos ?? [],
@@ -112,6 +126,8 @@ function readPost(id: string, data: DocumentData): Post {
       : BUCARAMANGA,
     lostAt: lostAt.toDate(),
     createdAt: createdAt.toDate(),
+    updatedAt: updatedAt?.toDate() ?? null,
+    confirmedAt: confirmedAt?.toDate() ?? null,
     closedAt: closedAt?.toDate() ?? null,
     returnedBy: returnedBy ?? null,
     removal: rest.removal ?? null,
@@ -360,6 +376,18 @@ export const closePost = (id: string, returnedBy: Return | null) =>
         returnedBy,
         closedAt: serverTimestamp(),
       });
+    },
+    failMissing,
+  );
+
+/** BUS-07: sigue vigente. Si ya había salido del mapa, vuelve. */
+export const confirmPost = (id: string) =>
+  changePost(
+    id,
+    (transaction, { status }) => {
+      if (status === 'retirada') throw new UserError('Esta publicación fue retirada.');
+      if (status === 'en-casa') throw new UserError('Este reporte ya se cerró.');
+      transaction.update(getPostRef(id), { confirmedAt: serverTimestamp() });
     },
     failMissing,
   );

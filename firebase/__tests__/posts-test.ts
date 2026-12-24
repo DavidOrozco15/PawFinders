@@ -217,6 +217,18 @@ describe('cambiar una publicación', () => {
     await assertFails(updateDoc(uno(), closing()));
   });
 
+  it('BUS-07: solo su dueña dice que sigue vigente, con la hora del servidor y sin cambiar nada más', async () => {
+    const confirm = { confirmedAt: serverTimestamp() };
+    await assertSucceeds(updateDoc(uno(), confirm));
+    await assertSucceeds(updateDoc(uno(), confirm));
+    await assertFails(updateDoc(uno(luis()), confirm));
+    await assertFails(updateDoc(uno(), { confirmedAt: hoursAgo(-24) }));
+    await assertFails(updateDoc(uno(), { ...confirm, name: 'Otro' }));
+    await assertFails(updateDoc(uno(), { remindedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(uno(), closing()));
+    await assertFails(updateDoc(uno(), confirm));
+  });
+
   it('borrarla no permite pasar el límite del día', async () => {
     await assertSucceeds(publish('dos'));
     await assertSucceeds(deleteDoc(uno()));

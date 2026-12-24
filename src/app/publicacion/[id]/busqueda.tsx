@@ -10,6 +10,7 @@ import { Photo } from '@/components/photo';
 import { PostMissing } from '@/components/post-missing';
 import { Press } from '@/components/press';
 import { StatusBadge } from '@/components/status-badge';
+import { StillSearching } from '@/components/still-searching';
 import { TrailMap } from '@/components/trail-map';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { firstSteps, useFirstSteps } from '@/lib/first-steps';
@@ -74,6 +75,7 @@ function SearchPanel({ post }: { post: Post }) {
           onPress={() => router.push({ pathname: '/publicacion/[id]/cerrar', params })}
         />
       }>
+      <StillSearching post={post} />
       <View style={styles.grid}>
         <View style={styles.row}>
           <Block half order={0}>

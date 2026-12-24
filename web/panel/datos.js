@@ -38,4 +38,7 @@ export const getUserName = (id) => {
 };
 export const getPetName = ({ name, status, removal }) =>
   name || ((removal?.from ?? status) === 'encontrada' ? 'Encontrada sin nombre' : 'Sin nombre');
+/** Lo que la app muestra en el mapa. */
+export const isOnMap = ({ status, offMap }) =>
+  ['perdida', 'encontrada'].includes(status) && !offMap;
 export const getPending = () => data.cases.filter(({ status }) => status === 'nuevo');

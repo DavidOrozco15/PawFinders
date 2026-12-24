@@ -1,5 +1,5 @@
 // Cifras de la app y lo que está por atender.
-import { data, getPending, getPetName, getUserName } from './datos.js';
+import { data, getPending, getPetName, getUserName, isOnMap } from './datos.js';
 import { barChart, timeChart } from './graficas.js';
 import { messageKinds, NO_CITY, postStatuses, reportKinds, returns, species } from './textos.js';
 import {
@@ -65,7 +65,7 @@ export function renderSummary(root) {
     ({ status, city }) =>
       status !== 'retirada' && (!filters.city || (city || NO_CITY) === filters.city),
   );
-  const active = (status) => posts.filter((post) => post.status === status).length;
+  const active = (status) => posts.filter((post) => post.status === status && isOnMap(post)).length;
   const created = posts.filter(({ createdAt }) => isRecent(createdAt));
   const home = posts.filter(({ closedAt }) => isRecent(closedAt));
   const closed = posts.filter(({ closedAt }) => closedAt);

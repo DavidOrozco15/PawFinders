@@ -64,6 +64,11 @@ export const questions = [
       'En su aviso, hazle una pregunta que solo sepa quien la tiene o pídele una foto de ahora. La foto debe mostrar a tu mascota junto a un número que le damos en ese momento. Ayuda a descubrir engaños, pero no es infalible.',
   },
   {
+    question: '¿Por qué mi reporte salió del mapa?',
+    answer:
+      'Cada semana te preguntamos si sigues buscando. Si en 30 días no respondes ni editas el reporte, sale del mapa. No se borra: ábrelo en Mis publicaciones y toca “Volver al mapa”.',
+  },
+  {
     question: '¿Dónde nos encontramos para la entrega?',
     answer:
       'En un lugar público y de día. Ve con alguien más y lleva fotos o el carné de vacunas para probar que es tuya.',

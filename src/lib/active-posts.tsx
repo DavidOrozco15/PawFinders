@@ -1,6 +1,7 @@
 import { createContext, use, useEffect, useState, type PropsWithChildren } from 'react';
 
 import { useBlocks } from './blocks';
+import { isOffMap } from './freshness';
 import { useOffline, wakeFirestore } from './network';
 import { watchActivePosts, type Post } from './posts';
 
@@ -48,7 +49,9 @@ export function ActivePostsProvider({ uid, children }: PropsWithChildren<{ uid: 
     let staleTimer: ReturnType<typeof setTimeout> | undefined;
 
     const unsubscribe = watchActivePosts(
-      (posts, synced) => {
+      (active, synced) => {
+        // BUS-07: nadie ha dicho en 30 días que siga vigente.
+        const posts = active.filter((post) => !isOffMap(post));
         if (synced) {
           clearTimeout(deadline);
           clearTimeout(staleTimer);

@@ -53,6 +53,10 @@ const findPosts = () =>
       ),
   );
 
+/** El estado, y si su dueño dejó de responder. */
+const renderStatus = (post) =>
+  badge(post.status, `${postStatuses[post.status]}${post.offMap ? ', fuera del mapa' : ''}`);
+
 const columns = [
   {
     title: 'Mascota',
@@ -72,7 +76,7 @@ const columns = [
         ),
       ),
   },
-  { title: 'Estado', render: (post) => badge(post.status, postStatuses[post.status]) },
+  { title: 'Estado', render: renderStatus },
   { title: 'Lugar', render: (post) => post.place || post.city || 'Ya no se guarda' },
   { title: 'Publicó', render: (post) => getUserName(post.ownerId) },
   { title: 'Fecha', className: 'fecha', render: (post) => describeDay(post.createdAt) },
@@ -248,7 +252,7 @@ export async function renderPost(root, id, refresh, isCurrent) {
         'div',
         { className: 'linea' },
         element('h1', { text: getPetName(post), tabIndex: -1 }),
-        badge(post.status, postStatuses[post.status]),
+        renderStatus(post),
       ),
       renderPostButtons(post, refresh),
     ),

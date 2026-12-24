@@ -177,7 +177,8 @@ service cloud.firestore {
         && resource.data.status in ['perdida', 'encontrada']
         && (isEdit(request.resource.data)
           || isClosing(request.resource.data)
-          || isReach(request.resource.data));
+          || isReach(request.resource.data)
+          || isStillActive(request.resource.data));
       allow delete: if isOwner(resource.data.ownerId);
 
       // Lo que la persona escribe al publicar y puede corregir después.
@@ -238,6 +239,11 @@ service cloud.firestore {
         return changesOnly(data, ['alertKm'])
           && resource.data.status == 'perdida'
           && isKm(data.alertKm);
+      }
+
+      // BUS-07: su dueño dice que sigue vigente. Con 30 días sin decirlo ni editarla, sale del mapa.
+      function isStillActive(data) {
+        return changesOnly(data, ['confirmedAt']) && data.confirmedAt == request.time;
       }
 
       // PUB-07: la mascota ya está en casa. `returnedBy` es cómo volvió, si la persona lo dijo, o

@@ -14,6 +14,7 @@ import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { useClaims } from '@/lib/claim-list';
 import { getClaimNewsDate, getKeeperName, isClaimAnswerUnread } from '@/lib/claim-text';
 import type { Claim } from '@/lib/claims';
+import { getAsk, type Ask } from '@/lib/freshness';
 import { useMatches } from '@/lib/match-list';
 import { getOpenMatches, isMatchUnread } from '@/lib/match-text';
 import type { Match } from '@/lib/matches';
@@ -34,6 +35,7 @@ import {
 } from '@/lib/notice-text';
 import type { Notice } from '@/lib/notices';
 import { describePet } from '@/lib/pet-text';
+import { useMyPosts, type Post } from '@/lib/posts';
 import { isPushAvailable } from '@/lib/push';
 import { useSightings } from '@/lib/sighting-list';
 import type { Sighting } from '@/lib/sightings';
@@ -191,6 +193,18 @@ const describeMatch = (match: Match): Item => ({
   href: { pathname: '/publicacion/[id]/coincidencias', params: { id: match.lostId } },
 });
 
+const describeAsk = (post: Post, ask: Ask): Item => ({
+  key: `sigue-${post.id}`,
+  group: 'busqueda',
+  title: ask.title,
+  detail: ask.offMap ? 'Vuelve a mostrar tu reporte con un toque' : ask.detail,
+  date: ask.askedAt,
+  unread: ask.urgent,
+  photoPath: post.photoPath,
+  icon: 'huella',
+  href: { pathname: '/publicacion/[id]', params: { id: post.id } },
+});
+
 const filters = [
   { value: 'todos', label: 'Todos' },
   { value: 'busqueda', label: 'Mi búsqueda' },
@@ -222,6 +236,7 @@ export default function AvisosScreen() {
   const claims = useClaims();
   const near = useNearAlerts();
   const matches = useMatches();
+  const posts = useMyPosts();
   const lists = [
     received,
     sent,
@@ -231,6 +246,7 @@ export default function AvisosScreen() {
     claims.sent,
     near,
     matches,
+    posts,
   ];
   const loaded = lists.every(({ data }) => data);
   const items = [
@@ -242,6 +258,10 @@ export default function AvisosScreen() {
     ...(claims.sent.data ?? []).map(describeSentClaim),
     ...(near.data ?? []).map(describeNear),
     ...getOpenMatches(matches.data).map(describeMatch),
+    ...(posts.data ?? []).flatMap((post) => {
+      const ask = getAsk(post, now);
+      return ask ? [describeAsk(post, ask)] : [];
+    }),
   ]
     .filter(({ group }) => filter === 'todos' || group === filter)
     .sort((a, b) => b.date.getTime() - a.date.getTime());

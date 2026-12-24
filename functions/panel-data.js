@@ -2,6 +2,7 @@
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 
+import { getFreshness } from './freshness.js';
 import { liftExpired } from './moderation.js';
 import { listCases } from './panel.js';
 import { PanelError } from './panel-error.js';
@@ -14,6 +15,7 @@ const MAX_ACTIONS = 300;
 const AUTH_PAGE = 1000;
 
 const toTime = (value) => value?.toMillis() ?? null;
+const toDate = (value) => value?.toDate() ?? null;
 const byDate = (a, b) => b.createdAt - a.createdAt;
 const count = async (query) => (await query.count().get()).data().count;
 const checkId = (id) => {
@@ -40,6 +42,14 @@ function readPost(item) {
     lostAt: toTime(post.lostAt),
     closedAt: toTime(post.closedAt),
     returnedBy: post.returnedBy ?? null,
+    /** Sigue activa, pero su dueño lleva 30 días sin responder. */
+    offMap:
+      ['perdida', 'encontrada'].includes(post.status) &&
+      getFreshness({
+        createdAt: toDate(post.createdAt),
+        updatedAt: toDate(post.updatedAt),
+        confirmedAt: toDate(post.confirmedAt),
+      }).offMap,
     removal: post.removal && {
       reason: post.removal.reason,
       message: post.removal.message,

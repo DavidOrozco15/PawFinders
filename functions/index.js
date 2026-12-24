@@ -24,6 +24,7 @@ initializeApp();
 
 export * from './alerts.js';
 export * from './matches.js';
+export { preguntarSiSigue } from './reminders.js';
 
 /** Dirección de la app en Google Play. Vacía hasta que se publique: va en `functions/.env`. */
 const STORE_URL = process.env.PLAY_STORE_URL ?? '';
