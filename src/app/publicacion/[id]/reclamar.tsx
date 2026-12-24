@@ -222,7 +222,7 @@ function ClaimForm({ uid, post, sending, onSending }: ClaimFormProps) {
         visible={photoOpen}
         reason="Una foto de antes, donde salgan juntos, ayuda a comprobar que es tu mascota."
         onClose={() => setPhotoOpen(false)}
-        onPick={(uri) => setPhoto({ path: null, uri })}
+        onPick={([uri]) => setPhoto({ path: null, uri })}
         onRemove={hasPhoto ? () => setPhoto({ path: null, uri: null }) : undefined}
       />
     </AccountScreen>

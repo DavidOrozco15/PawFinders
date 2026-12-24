@@ -26,7 +26,8 @@ import type { Sex, Species } from './pets';
 import type { Removal } from './moderation';
 import { requireNetwork } from './network';
 import { isActive } from './pet-text';
-import { deletePhoto, getPhotoUrl, storePhoto, type PhotoDraft } from './photos';
+import { getPhotoPaths } from './photo-list';
+import { deletePhoto, deleteUnused, getPhotoUrl, storePhotos, type PhotoDraft } from './photos';
 import { UserError, withDeadline } from './saving';
 import { isSameDay } from './time-text';
 import { useWatched, type Watched } from './use-watched';
@@ -65,7 +66,10 @@ export type Post = PostContent & {
   /** `encontrada`: alguien la cuida y busca a su familia. */
   /** `retirada`: SEG-09, la quitó el panel del dueño de la app. Solo la ve quien la publicó. */
   status: 'perdida' | 'encontrada' | 'en-casa' | 'retirada';
+  /** La foto principal. */
   photoPath: string;
+  /** Las demás, hasta 3. */
+  morePhotos: string[];
   createdAt: Date;
   /** Cuándo se cerró el caso. */
   closedAt: Date | null;
@@ -79,7 +83,8 @@ export type Post = PostContent & {
 export type NewPost = PostContent & {
   id: string;
   petId: string | null;
-  photo: PhotoDraft;
+  /** La principal va de primera. */
+  photos: PhotoDraft[];
   /** PUB-08: solo en una mascota encontrada. En una perdida es `null`. */
   secretSign: string | null;
 };
@@ -99,6 +104,8 @@ function readPost(id: string, data: DocumentData): Post {
   return {
     ...(rest as Omit<Post, 'id' | 'location' | 'lostAt' | 'createdAt' | 'closedAt' | 'returnedBy'>),
     id,
+    // Las publicaciones viejas solo tienen una foto.
+    morePhotos: rest.morePhotos ?? [],
     // PRI-03: un caso cerrado ya no guarda su lugar, y ninguna pantalla lo muestra.
     location: location
       ? { latitude: location.latitude, longitude: location.longitude }
@@ -211,10 +218,20 @@ export function useSecretSign(id: string): Watched<string> {
   return useWatched(watchSign);
 }
 
-/** La publicación lleva su propia copia: la foto de la ficha solo la puede ver su dueño. */
-async function storePostPhoto(uid: string, { id, photo }: NewPost) {
-  const uri = photo.uri ?? (await getPhotoUrl(photo.path ?? ''));
-  return (await storePhoto(`posts/${uid}/${id}`, { path: null, uri })) ?? '';
+/** La publicación lleva sus propias copias: las fotos de la ficha solo las puede ver su dueño. */
+async function storePostPhotos(
+  uid: string,
+  { id, photos }: NewPost,
+  uploaded: string[],
+  onUploaded: (paths: string[]) => void,
+) {
+  const copies = await Promise.all(
+    photos.map(async ({ path, uri }) => ({
+      path: null,
+      uri: uri ?? (await getPhotoUrl(path ?? '')),
+    })),
+  );
+  return storePhotos(`posts/${uid}/${id}`, copies, uploaded, onUploaded);
 }
 
 const saveSign = (transaction: Transaction, uid: string, id: string, text: string) =>
@@ -222,26 +239,25 @@ const saveSign = (transaction: Transaction, uid: string, id: string, text: strin
 
 /**
  * Publica el reporte. Se puede repetir con el mismo `id`: si un intento anterior alcanzó a
- * guardarse, no lo duplica. `uploaded` es la foto que ya subió ese intento.
+ * guardarse, no lo duplica. `uploaded` son las fotos que ya subió ese intento.
  */
 export async function publishPost(
   uid: string,
   post: NewPost,
-  uploaded: string | null,
-  onUploaded: (path: string) => void,
+  uploaded: string[],
+  onUploaded: (paths: string[]) => void,
 ) {
   const [saved, limit] = await withDeadline(
     Promise.all([getDoc(getPostRef(post.id)), getDoc(getLimitRef(uid))]),
   );
   if (saved.exists()) return;
   const previous: Timestamp | null = limit.data()?.previous ?? null;
-  // Evita subir la foto en vano. Quien decide es el servidor, en `firebase/firestore.rules`.
+  // Evita subir las fotos en vano. Quien decide es el servidor, en `firebase/firestore.rules`.
   if (previous && isSameDay(previous.toDate(), new Date())) throw new PostLimitError();
 
-  const photoPath = uploaded ?? (await storePostPhoto(uid, post));
-  onUploaded(photoPath);
+  const [photoPath, ...morePhotos] = await storePostPhotos(uid, post, uploaded, onUploaded);
 
-  const { id, photo: _photo, secretSign, location, lostAt, ...data } = post;
+  const { id, photos: _photos, secretSign, location, lostAt, ...data } = post;
   const save = runTransaction(db, async (transaction) => {
     const [current, count] = [
       await transaction.get(getPostRef(id)),
@@ -258,6 +274,7 @@ export async function publishPost(
       ownerId: uid,
       status: secretSign === null ? 'perdida' : 'encontrada',
       photoPath,
+      morePhotos,
       location: new GeoPoint(location.latitude, location.longitude),
       lostAt: Timestamp.fromDate(lostAt),
       createdAt: serverTimestamp(),
@@ -298,18 +315,19 @@ const failMissing = () => {
 };
 
 /**
- * PUB-06: corrige un reporte activo y borra la foto que ya no se usa. `secretSign` es `null` si la
+ * PUB-06: corrige un reporte activo y borra las fotos que ya no se usan. `secretSign` es `null` si la
  * mascota está perdida.
  */
 export async function updatePost(
   post: Post,
   content: PostContent,
-  photo: PhotoDraft,
+  photos: PhotoDraft[],
   secretSign: string | null,
 ) {
   await requireNetwork();
   const { location, lostAt, ...data } = content;
-  const photoPath = (await storePhoto(`posts/${post.ownerId}/${post.id}`, photo)) ?? post.photoPath;
+  const paths = await storePhotos(`posts/${post.ownerId}/${post.id}`, photos);
+  const [photoPath, ...morePhotos] = paths;
   await changePost(
     post.id,
     (transaction, { status }) => {
@@ -318,6 +336,7 @@ export async function updatePost(
       transaction.update(getPostRef(post.id), {
         ...data,
         photoPath,
+        morePhotos,
         location: new GeoPoint(location.latitude, location.longitude),
         lostAt: Timestamp.fromDate(lostAt),
         updatedAt: serverTimestamp(),
@@ -326,7 +345,7 @@ export async function updatePost(
     },
     failMissing,
   );
-  if (photoPath !== post.photoPath) deletePhoto(post.photoPath);
+  deleteUnused(getPhotoPaths(post), paths);
 }
 
 /** PUB-07: la mascota ya está en casa. Repetirlo no cambia nada. */
@@ -357,14 +376,15 @@ export const changeReach = (id: string, alertKm: number) =>
   );
 
 /**
- * PUB-06: borra el reporte, su foto, su seña secreta y los avisos, pistas y reclamos que recibió, con
+ * PUB-06: borra el reporte, sus fotos, su seña secreta y los avisos, pistas y reclamos que recibió, con
  * sus lugares y teléfonos.
  */
 export async function deletePost({
   id,
   ownerId,
   photoPath,
-}: Pick<Post, 'id' | 'ownerId' | 'photoPath'>) {
+  morePhotos,
+}: Pick<Post, 'id' | 'ownerId' | 'photoPath' | 'morePhotos'>) {
   await requireNetwork();
   const findReceived = async (name: string, owner: string) =>
     (
@@ -389,6 +409,6 @@ export async function deletePost({
     },
     () => {},
   );
-  deletePhoto(photoPath);
-  [...notices, ...claims].forEach((item) => deletePhoto(item.data().photoPath));
+  getPhotoPaths({ photoPath, morePhotos }).forEach(deletePhoto);
+  [...notices, ...sightings, ...claims].forEach((item) => deletePhoto(item.data().photoPath));
 }

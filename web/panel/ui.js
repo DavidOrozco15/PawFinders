@@ -111,7 +111,7 @@ const visible = new IntersectionObserver((entries) => {
   for (const { target, isIntersecting } of entries) {
     if (!isIntersecting) continue;
     visible.unobserve(target);
-    getPhoto(target.dataset.kind, target.dataset.id).then(
+    getPhoto(target.dataset.kind, target.dataset.id, target.dataset.index).then(
       (url) => {
         target.src = url;
       },
@@ -120,13 +120,25 @@ const visible = new IntersectionObserver((entries) => {
   }
 });
 
-export function photo(kind, id, alt, className = 'foto') {
+export function photo(kind, id, alt, className = 'foto', index = 0) {
   const image = element('img', { className, alt });
   image.dataset.kind = kind;
   image.dataset.id = id;
+  image.dataset.index = index;
   visible.observe(image);
   return image;
 }
+
+/** Las demás fotos de una publicación, o `false` si solo tiene la principal. */
+export const extraPhotos = (id, amount) =>
+  amount > 0 &&
+  element(
+    'div',
+    { className: 'mas-fotos' },
+    Array.from({ length: amount }, (_, index) =>
+      photo('publicacion', id, `Foto ${index + 2}`, 'foto', index + 1),
+    ),
+  );
 
 /** Círculo con la foto de la persona o su inicial. */
 export const avatar = (user) =>

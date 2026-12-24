@@ -1,6 +1,5 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 
 import { AccountScreen } from '@/components/account-screen';
 import { Button } from '@/components/button';
@@ -8,12 +7,12 @@ import { Chips } from '@/components/chips';
 import { ConfirmDelete } from '@/components/confirm-delete';
 import { FieldError } from '@/components/field-error';
 import { Icon } from '@/components/icon';
-import { Photo } from '@/components/photo';
-import { PhotoSheet } from '@/components/photo-sheet';
+import { PhotosField } from '@/components/photos-field';
 import { TextField } from '@/components/text-field';
-import { colors, radius, spacing } from '@/constants/theme';
+import { colors } from '@/constants/theme';
 import { getAge, sexOptions, speciesOptions } from '@/lib/pet-text';
 import { createPetId, deletePet, savePet, type Pet, type Sex, type Species } from '@/lib/pets';
+import { getPhotoPaths, toPhotoDrafts } from '@/lib/photo-list';
 import type { PhotoDraft } from '@/lib/photos';
 import { getSaveErrorMessage } from '@/lib/saving';
 import { useSession } from '@/lib/session';
@@ -30,9 +29,8 @@ export function PetForm({ pet }: { pet?: Pet }) {
   const uid = useSession().user?.uid ?? '';
   // El mismo identificador en cada intento evita fichas repetidas si la conexión falla.
   const [id] = useState(() => pet?.id ?? createPetId(uid));
-  const savedPhoto = pet?.photoPath ?? null;
 
-  const [photo, setPhoto] = useState<PhotoDraft>({ path: savedPhoto, uri: null });
+  const [photos, setPhotos] = useState<PhotoDraft[]>(pet ? toPhotoDrafts(pet) : []);
   const [name, setName] = useState(pet?.name ?? '');
   const [species, setSpecies] = useState<Species | null>(pet?.species ?? null);
   const [breed, setBreed] = useState(pet?.breed ?? '');
@@ -45,7 +43,6 @@ export function PetForm({ pet }: { pet?: Pet }) {
   const [neutered, setNeutered] = useState<boolean | null>(pet?.neutered ?? null);
   const [allergies, setAllergies] = useState(pet?.allergies ?? '');
 
-  const [photoOpen, setPhotoOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [busy, setBusy] = useState<'guardar' | 'eliminar' | null>(null);
@@ -56,7 +53,6 @@ export function PetForm({ pet }: { pet?: Pet }) {
   const ageError = getAgeError(age);
   const microchipError = getMicrochipError(microchip);
   const invalid = Boolean(nameError || ageError || microchipError);
-  const hasPhoto = Boolean(photo.uri ?? photo.path);
 
   const submit = async () => {
     setSubmitted(true);
@@ -80,8 +76,8 @@ export function PetForm({ pet }: { pet?: Pet }) {
           allergies: allergies.trim(),
           secretSign: secretSign.trim(),
         },
-        photo,
-        savedPhoto,
+        photos,
+        pet ? getPhotoPaths(pet) : [],
       );
       router.back();
     } catch (cause) {
@@ -141,22 +137,12 @@ export function PetForm({ pet }: { pet?: Pet }) {
           </>
         )
       }>
-      <View style={styles.photoRow}>
-        <Photo
-          path={photo.path}
-          uri={photo.uri}
-          label="Foto de tu mascota"
-          icon="huella"
-          iconSize={64}
-          style={styles.photo}
-        />
-        <Button
-          label={hasPhoto ? 'Cambiar foto' : 'Agregar foto'}
-          variant="suave"
-          icon={<Icon name="camara" />}
-          onPress={() => setPhotoOpen(true)}
-        />
-      </View>
+      <PhotosField
+        photos={photos}
+        onChange={setPhotos}
+        label="Foto de tu mascota"
+        reason="Una foto clara es lo que más ayuda a reconocer a una mascota."
+      />
 
       <TextField
         label="Nombre"
@@ -240,19 +226,6 @@ export function PetForm({ pet }: { pet?: Pet }) {
         autoCapitalize="sentences"
         placeholder="Si tiene"
       />
-
-      <PhotoSheet
-        visible={photoOpen}
-        reason="Una foto clara es lo que más ayuda a reconocer a una mascota."
-        onClose={() => setPhotoOpen(false)}
-        onPick={(uri) => setPhoto({ path: null, uri })}
-        onRemove={hasPhoto ? () => setPhoto({ path: null, uri: null }) : undefined}
-      />
     </AccountScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  photoRow: { gap: spacing.sm },
-  photo: { height: 212, borderRadius: radius.bloque },
-});

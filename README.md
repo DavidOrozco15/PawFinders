@@ -2,7 +2,7 @@
 
 App para reportar y encontrar mascotas perdidas en Bucaramanga y su área metropolitana. Está hecha con React Native, Expo y Firebase, primero para Android.
 
-Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto, el reporte de una mascota perdida, “Mis publicaciones”, el panel de inicio, el mapa en vivo con filtros y su lista, los avisos de quien encuentra una mascota, las pistas de quien la vio, el panel de búsqueda, las mascotas encontradas sin reporte, los reclamos de su familia, las coincidencias entre perdidas y encontradas, compartir una publicación con su página web y su cartel, las notificaciones por zona, reportar y bloquear, “Mis datos”, borrar la cuenta, la ayuda y los ajustes.
+Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con hasta 4 fotos, el reporte de una mascota perdida, “Mis publicaciones”, el panel de inicio, el mapa en vivo con filtros y su lista, los avisos de quien encuentra una mascota, las pistas de quien la vio, el panel de búsqueda, las mascotas encontradas sin reporte, los reclamos de su familia, las coincidencias entre perdidas y encontradas, compartir una publicación con su página web y su cartel, las notificaciones por zona, reportar y bloquear, “Mis datos”, borrar la cuenta, la ayuda y los ajustes.
 
 ## Qué necesitas
 
@@ -51,7 +51,9 @@ Una cuenta con el correo confirmado y sin esa fecha pasa por la pantalla "Comple
 
 ## Fotos
 
-La app convierte cada foto en un JPG de 1600 px como máximo, sin el lugar donde se tomó, y la guarda en Storage dentro de `users/{uid}`. Las reglas solo aceptan JPG o PNG de menos de 5 MB. Con los emuladores prendidos puedes verlas en http://localhost:4000/storage.
+Cada ficha y cada publicación tiene hasta 4 fotos (`MAX_PHOTOS` en `src/lib/photo-list.ts`, y el mismo límite en las reglas de Firestore). La primera es la principal: sale en el mapa, las listas, las notificaciones, el cartel y la página web. Las demás se ven al abrir la publicación, y se borran al cerrar el caso.
+
+La app convierte cada foto en un JPG de 1600 px como máximo, sin el lugar donde se tomó, y la guarda en Storage: las de las fichas en `users/{uid}`, las de las publicaciones en `posts/{uid}` y las de las pistas en `sightings`. Las reglas solo aceptan JPG o PNG de menos de 5 MB. Con los emuladores prendidos puedes verlas en http://localhost:4000/storage.
 
 En Expo Go, el permiso de la cámara es de Expo Go: para volver a activarlo, abre los ajustes de esa app en el teléfono.
 
@@ -69,12 +71,12 @@ Sin internet, el reporte queda guardado en el teléfono y se envía solo cuando 
 
 El mapa muestra en vivo los reportes activos de todas las cuentas. Con una sola cuenta casi no hay nada que ver, así que estos comandos ponen reportes de mascotas inventadas en los emuladores. Córrelos en otra terminal, con los emuladores prendidos:
 
-| Comando                | Qué hace                                                                          |
-| ---------------------- | --------------------------------------------------------------------------------- |
-| `npm run demo`         | Pone 14 reportes, 8 de ellos cerca del centro y el resto en el área metropolitana |
-| `npm run demo:nuevo`   | Agrega uno más, como si otra persona acabara de publicarlo                        |
-| `npm run demo:en-casa` | Cierra el más reciente                                                            |
-| `npm run demo:borrar`  | Borra los de prueba y deja los tuyos                                              |
+| Comando                | Qué hace                                                                                              |
+| ---------------------- | ----------------------------------------------------------------------------------------------------- |
+| `npm run demo`         | Pone 14 reportes, 8 de ellos cerca del centro y el resto en el área metropolitana. Toby tiene 3 fotos |
+| `npm run demo:nuevo`   | Agrega uno más, como si otra persona acabara de publicarlo                                            |
+| `npm run demo:en-casa` | Cierra el más reciente                                                                                |
+| `npm run demo:borrar`  | Borra los de prueba y deja los tuyos                                                                  |
 
 El centro es donde está tu teléfono, si abriste la app en Inicio o Mapa con la ubicación encendida. Si no, es tu último reporte o el centro de Bucaramanga. `npm run demo` también desbloquea a las personas de prueba. Para usar otro punto, escríbelo: `npm run demo "7.0622, -73.0864"`.
 
@@ -113,12 +115,12 @@ Cada autorización para compartir un teléfono queda en `users/{uid}/phoneShares
 
 ## Pistas y panel de búsqueda
 
-"La vi", en el detalle y en el mapa, le envía al dueño un lugar, una hora y hacia dónde iba la mascota. La pista no muestra quién la envió y solo la ven esa persona y el dueño. El panel de búsqueda junta los avisos, el recorrido de pistas y los primeros pasos.
+"La vi", en el detalle y en el mapa, le envía al dueño un lugar, una hora, hacia dónde iba la mascota y, si la persona quiere, una foto. La pista no muestra quién la envió y solo la ven esa persona y el dueño. El panel de búsqueda junta los avisos, el recorrido de pistas y los primeros pasos.
 
-| Comando                 | Qué hace                                                                                     |
-| ----------------------- | -------------------------------------------------------------------------------------------- |
-| `npm run demo:pista`    | Alguien vio a tu mascota. Cada vez agrega una pista más nueva, hasta 4                       |
-| `npm run demo:ve-pista` | Muestra tu última pista como la ve el dueño inventado, y si una persona ajena la puede abrir |
+| Comando                 | Qué hace                                                                                      |
+| ----------------------- | --------------------------------------------------------------------------------------------- |
+| `npm run demo:pista`    | Alguien vio a tu mascota. Cada vez agrega una pista más nueva, hasta 4. La primera lleva foto |
+| `npm run demo:ve-pista` | Muestra tu última pista como la ve el dueño inventado, y si una persona ajena la puede abrir  |
 
 Cada persona puede enviar 10 pistas al día. El límite lo aplican las reglas con `users/{uid}/limits/sightings`. Los primeros pasos marcados se guardan solo en el teléfono, y sus consejos necesitan la revisión de un veterinario antes del lanzamiento.
 
@@ -153,7 +155,7 @@ Las coincidencias están en `users/{uid}/matches`, que escribe la función `cruz
 
 ## Compartir, página pública y cartel
 
-Cada publicación activa tiene una página web que abre sin cuenta, en `/p/{id}`. Muestra la foto, el nombre, la raza, el color, la fecha y la zona. No lleva teléfonos, el punto del mapa, la descripción, la seña secreta ni quién la publicó. Al cerrar el caso, la página solo dice que ya está en casa.
+Cada publicación activa tiene una página web que abre sin cuenta, en `/p/{id}`. Muestra la foto principal, el nombre, la raza, el color, la fecha y la zona. No lleva teléfonos, el punto del mapa, la descripción, la seña secreta ni quién la publicó. Al cerrar el caso, la página solo dice que ya está en casa.
 
 La arma una función del servidor, en `functions`, y sale por Firebase Hosting. Las reglas de Firestore y Storage siguen cerradas para quien no tiene cuenta. A la zona se le quita el número de la casa: "Calle 105 # 23-45, Provenza" queda en "Calle 105, Provenza".
 
@@ -295,7 +297,7 @@ GitHub las corre todas en cada pull request.
 - `src/lib/post-draft.ts`: reporte sin publicar, guardado en el teléfono.
 - `src/lib/outbox.ts`: reportes por enviar. `src/lib/network.ts` avisa cuando vuelve la red.
 - `src/lib/location.ts`: ubicación y nombre del barrio.
-- `src/lib/photos.ts`: elegir, comprimir, subir y borrar fotos.
+- `src/lib/photos.ts`: elegir, comprimir, subir y borrar fotos. `src/lib/photo-list.ts`: varias fotos por mascota.
 - `scripts/emulators.mjs`: prende los emuladores y guarda sus datos.
 - `scripts/confirmar.mjs`: confirma los correos de las cuentas de prueba.
 - `scripts/panel.mjs`: da el permiso para entrar al panel.

@@ -107,6 +107,11 @@ describe.each([
   });
 });
 
+it('una ficha guarda hasta 4 fotos', async () => {
+  const morePhotos = [2, 3, 4].map((name) => `${PET}/${name}.jpg`);
+  await assertSucceeds(setDoc(doc(ana().firestore(), PET), pet({ morePhotos })));
+});
+
 it('su dueña borra las fichas, pero no el teléfono, y lista solo sus mascotas', async () => {
   const db = ana().firestore();
   await setDoc(doc(db, CONTACT), contact());
@@ -128,6 +133,8 @@ it.each([
   ['un año en texto', PET, pet({ birthYear: '2023' })],
   ['una seña demasiado larga', PET, pet({ secretSign: 'a'.repeat(301) })],
   ['la foto de otra mascota', PET, pet({ photoPath: 'users/ana/pets/canela/1.jpg' })],
+  ['más de 4 fotos', PET, pet({ morePhotos: [2, 3, 4, 5].map((name) => `${PET}/${name}.jpg`) })],
+  ['otra foto de otra mascota', PET, pet({ morePhotos: ['users/ana/pets/canela/2.jpg'] })],
 ])('rechaza %s', async (_, path, data) => {
   await assertFails(setDoc(doc(ana().firestore(), path), data));
 });

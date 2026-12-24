@@ -35,6 +35,9 @@ const pets = {
   garfio: ['Garfio', 'gato', 'Criollo', 'Naranja', 'macho', 'gato-naranja'],
 };
 
+/** Las demás fotos de Toby, para ver cómo se pasan. */
+const morePhotos = { toby: ['perro-cafe-cara', 'perro-cafe-collar'] };
+
 /** Metros al norte y al este del centro. `null` en `base` es cerca de la persona que prueba. */
 const posts = [
   { pet: 'toby', base: null, north: 380, east: -150, hours: 2, behavior: 'asustadiza' },
@@ -61,7 +64,7 @@ const finders = [
 ];
 /** Metros desde donde se perdió: el recorrido avanza hacia el oriente. */
 const clues = [
-  { north: 160, east: 210, place: 'Panadería de la esquina', direction: 'oriente' },
+  { north: 160, east: 210, place: 'Panadería de la esquina', direction: 'oriente', photo: true },
   { north: 60, east: 520, place: 'Parque San Pío', direction: null, note: 'Olía las matas.' },
   { north: -180, east: 790, place: 'Calle 45', direction: 'sur', note: 'Cruzó con calma.' },
   { north: -420, east: 980, place: 'Portería de un conjunto', direction: 'quieta' },
@@ -113,7 +116,7 @@ const reunions = [
 ];
 const complaints = [
   ['demo-laura', 'queja', 'Una persona me escribió groserías por fuera de la app.', 3],
-  ['demo-andres', 'sugerencia', 'Me gustaría poder poner dos fotos de mi mascota.', 28],
+  ['demo-andres', 'sugerencia', 'Me gustaría poder cambiar el color del cartel.', 28],
   ['demo-camila', 'problema', 'A veces el mapa se demora en mostrar las mascotas.', 50],
 ];
 
@@ -172,7 +175,10 @@ async function findPosts() {
       // Un caso cerrado ya no guarda su lugar.
       location: fields.location.geoPointValue ?? null,
       lostAt: Date.parse(fields.lostAt.timestampValue),
-      photoPath: fields.photoPath.stringValue,
+      photoPaths: [
+        fields.photoPath.stringValue,
+        ...(fields.morePhotos?.arrayValue.values ?? []).map(({ stringValue }) => stringValue),
+      ],
     }))
     .sort((a, b) => b.createdAt - a.createdAt);
 }
@@ -222,7 +228,12 @@ async function savePost(id, item, center, extra = {}) {
   const ownerId = `demo-${id}`;
   const photoPath = `posts/${ownerId}/${id}/1.jpg`;
 
+  // Un caso cerrado solo conserva la principal.
+  const more = item.status === 'en-casa' ? [] : (morePhotos[item.pet] ?? []);
+  const morePaths = more.map((_, index) => `posts/${ownerId}/${id}/${index + 2}.jpg`);
+
   await savePhoto(photoPath, photo);
+  for (const [index, name] of more.entries()) await savePhoto(morePaths[index], name);
   await sendJson(`${FIRESTORE}/posts/${id}`, 'PATCH', {
     fields: {
       ownerId: text(ownerId),
@@ -234,6 +245,7 @@ async function savePost(id, item, center, extra = {}) {
       color: text(color),
       sex: text(sex),
       photoPath: text(photoPath),
+      morePhotos: { arrayValue: { values: morePaths.map(text) } },
       location: point(latitude, longitude, item),
       place: text('Lugar de prueba'),
       lostAt: time(now - item.hours * HOUR),
@@ -249,13 +261,13 @@ async function savePost(id, item, center, extra = {}) {
   });
 }
 
-async function remove(document, photoPath) {
+async function remove(document, ...photoPaths) {
   await fetch(`${FIRESTORE}/${document}`, {
     method: 'DELETE',
     headers,
     signal: AbortSignal.timeout(DEADLINE),
   });
-  if (photoPath) await removePhoto(photoPath);
+  for (const photoPath of photoPaths) if (photoPath) await removePhoto(photoPath);
 }
 
 const removePhoto = (photoPath) =>
@@ -322,6 +334,7 @@ async function findSightings() {
       petName: fields.petName.stringValue || 'la mascota',
       ownerId: fields.ownerId.stringValue,
       spotterId: fields.spotterId.stringValue,
+      photoPath: fields.photoPath?.stringValue,
       createdAt: Date.parse(fields.createdAt.timestampValue),
     }))
     .sort((a, b) => b.createdAt - a.createdAt);
@@ -346,7 +359,7 @@ async function findClaims() {
 /** Borra los reportes de prueba, lo enviado por personas inventadas o a ellas y los límites del día. */
 async function removeDemo(saved) {
   for (const post of saved.filter(({ demo }) => demo)) {
-    await remove(`posts/${post.id}`, post.photoPath);
+    await remove(`posts/${post.id}`, ...post.photoPaths);
     if (post.status === 'encontrada') await remove(`users/${post.ownerId}/secretSigns/${post.id}`);
   }
   for (const notice of await findNotices()) {
@@ -355,9 +368,9 @@ async function removeDemo(saved) {
       if (notice.livePhoto?.photoPath) await removePhoto(notice.livePhoto.photoPath);
     }
   }
-  for (const { id, ownerId, spotterId } of await findSightings()) {
+  for (const { id, ownerId, spotterId, photoPath } of await findSightings()) {
     if ([ownerId, spotterId].some((uid) => uid.startsWith('demo-'))) {
-      await remove(`sightings/${id}`);
+      await remove(`sightings/${id}`, photoPath);
     }
   }
   for (const { id, keeperId, claimantId, photoPath } of await findClaims()) {
@@ -746,8 +759,12 @@ const commands = {
     // Cada pista queda después de la anterior y antes de ahora.
     const seenAt = post.lostAt + (1 - 0.6 ** (sent + 1)) * (now - post.lostAt);
     const { latitude, longitude } = post.location;
-    await sendJson(`${FIRESTORE}/sightings/demo-${post.id}-${sent + 1}`, 'PATCH', {
+    const id = `demo-${post.id}-${sent + 1}`;
+    const photoPath = `sightings/${post.ownerId}/demo-camila/${id}/1.jpg`;
+    if (clue.photo) await savePhoto(photoPath, photosBySpecies[post.species]);
+    await sendJson(`${FIRESTORE}/sightings/${id}`, 'PATCH', {
       fields: {
+        photoPath: clue.photo ? text(photoPath) : none,
         postId: text(post.id),
         petName: text(post.name),
         ownerId: text(post.ownerId),
@@ -762,7 +779,7 @@ const commands = {
       },
     });
     console.log(
-      `Listo: alguien vio a ${post.name || 'tu mascota'}. Pista ${sent + 1} de ${clues.length}: ${clue.place}.`,
+      `Listo: alguien vio a ${post.name || 'tu mascota'}. Pista ${sent + 1} de ${clues.length}${clue.photo ? ', con foto' : ''}: ${clue.place}.`,
     );
   },
   async 've-pista'() {
@@ -789,6 +806,7 @@ const commands = {
       console.log(`    Hora: ${seenAt}`);
       console.log(`    Iba hacia: ${seen.direction.stringValue ?? 'no se sabe'}`);
       console.log(`    Nota: ${seen.note.stringValue || 'ninguna'}`);
+      console.log(`    Foto: ${seen.photoPath?.stringValue ? 'sí' : 'ninguna'}`);
     } else console.log('  El dueño NO la puede abrir.');
     console.log(`  Otra persona con cuenta ${stranger ? 'SÍ' : 'no'} la puede abrir.`);
   },

@@ -7,7 +7,7 @@ import { AccountScreen, Hero, Strong } from '@/components/account-screen';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { IconButton } from '@/components/icon-button';
-import { Photo } from '@/components/photo';
+import { PhotoGallery } from '@/components/photo-gallery';
 import { PlaceMap } from '@/components/place-map';
 import { PostMissing } from '@/components/post-missing';
 import { RemovedPost } from '@/components/removed-post';
@@ -31,6 +31,7 @@ import {
   getStatusLabel,
   matchSex,
 } from '@/lib/pet-text';
+import { getPhotoPaths } from '@/lib/photo-list';
 import { usePost, useSecretSign, type Post } from '@/lib/posts';
 import { useSession } from '@/lib/session';
 import { usePostSightings } from '@/lib/sighting-list';
@@ -101,10 +102,9 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
       style={styles.root}
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.md }]}>
       <View>
-        <Photo
-          path={post.photoPath}
+        <PhotoGallery
+          paths={getPhotoPaths(post)}
           label={post.name ? `Foto de ${post.name}` : 'Foto de la mascota'}
-          icon="huella"
           iconSize={96}
           style={styles.photo}
         />

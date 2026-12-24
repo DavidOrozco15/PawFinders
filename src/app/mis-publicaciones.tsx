@@ -19,6 +19,7 @@ import { usePostNotices } from '@/lib/notice-list';
 import { describeNotices, isNoticeUnread } from '@/lib/notice-text';
 import { usePendingPosts, type PendingPost } from '@/lib/outbox';
 import { getStatusLabel, isActive } from '@/lib/pet-text';
+import { getMainPhoto } from '@/lib/photo-list';
 import type { PhotoDraft } from '@/lib/photos';
 import { isFoundDraft } from '@/lib/post-draft';
 import { useMyPosts, type Post } from '@/lib/posts';
@@ -98,7 +99,7 @@ function PendingCard({ item: { draft, problem } }: { item: PendingPost }) {
     <View style={styles.card}>
       <Summary
         name={draft.name.trim() || (isFoundDraft(draft) ? FOUND_NAME : '')}
-        photo={draft.photo}
+        photo={getMainPhoto(draft.photos)}
         status="Por enviar"
         color={colors.amarilloClaro}
         detail={pendingDetails[problem ?? 'pendiente']}

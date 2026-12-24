@@ -38,8 +38,8 @@ export function usePublish() {
       return;
     }
     try {
-      await publishPost(uid, post, draft.uploadedPhoto, (uploadedPhoto) =>
-        changeSameDraft(draft, { uploadedPhoto }),
+      await publishPost(uid, post, draft.uploadedPhotos, (uploadedPhotos) =>
+        changeSameDraft(draft, { uploadedPhotos }),
       );
     } catch (cause) {
       if (isConnectionError(cause)) {

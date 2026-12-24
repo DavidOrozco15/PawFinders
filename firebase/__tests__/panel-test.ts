@@ -406,6 +406,23 @@ describe('CON-08: servidor del panel', () => {
     return users && JSON.parse(users[0].customAttributes || '{}');
   };
 
+  it('SEG-09: muestra todas las fotos de una publicación', async () => {
+    const owner = await createAccount('dueno-fotos', { admin: true });
+    const id = `fotos-${mark}`;
+    await savePost(id, 'laura', { morePhotos: [`posts/laura/${id}/2.jpg`] });
+    expect((await call(`publicacion?id=${id}`, owner.token)).data).toMatchObject({
+      extraPhotos: 1,
+    });
+    // Los archivos no existen: 500 es que buscó la foto y 404, que no hay una con ese número.
+    const read = async (index: string) =>
+      await fetch(`${WEB}/panel/api/foto?tipo=publicacion&id=${id}&numero=${index}`, {
+        headers: { Authorization: `Bearer ${owner.token}` },
+      }).then(({ status }) => status);
+    expect(await read('1')).toBe(500);
+    expect(await read('2')).toBe(404);
+    expect(await read('x')).toBe(404);
+  }, 40_000);
+
   it('SEG-09: retira, restaura, cierra y borra una publicación', async () => {
     const owner = await createAccount('dueno4', { admin: true });
     const id = `publicacion-${mark}`;

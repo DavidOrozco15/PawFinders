@@ -222,6 +222,8 @@ describe('borrar datos en el servidor', () => {
       `posts/${uid}/p/1.jpg`,
       `notices/${uid}/${kept}/a/1.jpg`,
       `notices/${kept}/${uid}/b/1.jpg`,
+      `sightings/${uid}/${kept}/recibida-${uid}/1.jpg`,
+      `sightings/${kept}/${uid}/enviada-${uid}/1.jpg`,
       `claims/${kept}/${uid}/c/1.jpg`,
     ];
     const others = {
@@ -312,6 +314,7 @@ describe('borrar datos en el servidor', () => {
   }, 20_000);
 
   it('PRI-03: al cerrar un caso se borran su lugar y sus detalles', async () => {
+    const [main, extra] = [1, 2].map((name) => `posts/cierre-ana/cierre/${name}.jpg`);
     await save('posts/cierre', {
       ownerId: 'cierre-ana',
       status: 'perdida',
@@ -321,15 +324,28 @@ describe('borrar datos en el servidor', () => {
       place: 'Calle 1',
       description: 'Collar',
       behavior: 'mansa',
+      photoPath: main,
+      morePhotos: [extra],
       createdAt: Timestamp.now(),
     });
+    await savePhoto(main);
+    await savePhoto(extra);
     const closedAt = Timestamp.now();
     await run((context) =>
       updateDoc(doc(context.firestore(), 'posts/cierre'), { status: 'en-casa', closedAt }),
     );
     await until(async () => (await read('posts/cierre'))?.location === null);
     const post = await read('posts/cierre');
-    expect(post).toMatchObject({ name: 'Milo', place: '', description: '', behavior: null });
+    expect(post).toMatchObject({
+      name: 'Milo',
+      place: '',
+      description: '',
+      behavior: null,
+      photoPath: main,
+      morePhotos: [],
+    });
+    expect(await hasPhoto(main)).toBe(true);
+    expect(await hasPhoto(extra)).toBe(false);
     const days = (post?.cleanAt.toMillis() - closedAt.toMillis()) / (24 * 60 * 60 * 1000);
     expect(days).toBeCloseTo(30);
   }, 40_000);

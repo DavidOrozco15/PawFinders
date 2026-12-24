@@ -8,7 +8,8 @@ import {
 } from 'firebase/firestore';
 
 import { db } from './firebase';
-import { deletePhoto, storePhoto, type PhotoDraft } from './photos';
+import { getPhotoPaths, type WithPhotos } from './photo-list';
+import { deletePhoto, deleteUnused, storePhotos, type PhotoDraft } from './photos';
 import { withDeadline } from './saving';
 import { useWatched, type Watched } from './use-watched';
 
@@ -33,7 +34,7 @@ export type PetData = {
   secretSign: string;
 };
 
-export type Pet = PetData & { id: string; photoPath: string | null };
+export type Pet = PetData & WithPhotos & { id: string };
 
 const getPetsRef = (uid: string) => collection(db, 'users', uid, 'pets');
 
@@ -50,7 +51,9 @@ export function watchPets(uid: string, onChange: (state: Watched<Pet[]>) => void
         return;
       }
       const pets = snapshot.docs.map((item) => ({
-        ...(item.data() as Omit<Pet, 'id'>),
+        // Las fichas viejas solo tienen una foto.
+        morePhotos: [],
+        ...(item.data() as Omit<Pet, 'id' | 'morePhotos'> & Partial<Pick<Pet, 'morePhotos'>>),
         id: item.id,
       }));
       pets.sort((a, b) => a.name.localeCompare(b.name, 'es'));
@@ -66,17 +69,23 @@ export async function savePet(
   uid: string,
   id: string,
   data: PetData,
-  photo: PhotoDraft,
-  previousPhoto: string | null,
+  photos: PhotoDraft[],
+  previousPhotos: string[],
 ) {
-  const photoPath = await storePhoto(`users/${uid}/pets/${id}`, photo);
+  const paths = await storePhotos(`users/${uid}/pets/${id}`, photos);
+  const [photoPath = null, ...morePhotos] = paths;
   await withDeadline(
-    setDoc(doc(getPetsRef(uid), id), { ...data, photoPath, updatedAt: serverTimestamp() }),
+    setDoc(doc(getPetsRef(uid), id), {
+      ...data,
+      photoPath,
+      morePhotos,
+      updatedAt: serverTimestamp(),
+    }),
   );
-  if (previousPhoto !== photoPath) deletePhoto(previousPhoto);
+  deleteUnused(previousPhotos, paths);
 }
 
 export async function deletePet(uid: string, pet: Pet) {
   await withDeadline(deleteDoc(doc(getPetsRef(uid), pet.id)));
-  deletePhoto(pet.photoPath);
+  getPhotoPaths(pet).forEach(deletePhoto);
 }

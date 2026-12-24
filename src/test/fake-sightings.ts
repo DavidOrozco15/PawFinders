@@ -37,6 +37,7 @@ export const miloSighting: Sighting = {
   seenAt: new Date(Date.now() - 20 * 60_000),
   direction: 'sur',
   note: '',
+  photoPath: null,
   createdAt: new Date(Date.now() - 15 * 60_000),
   openedAt: null,
 };
@@ -65,21 +66,24 @@ export const fakeSightingsModule = {
       listeners.delete(send);
     };
   },
-  sendSighting: jest.fn(async (spotterId: string, post: Post, content: NewSighting) => {
-    fakeSightings.set([
-      ...sightings,
-      {
-        ...content,
-        postId: post.id,
-        petName: post.name,
-        ownerId: post.ownerId,
-        spotterId,
-        createdAt: new Date(),
-        openedAt: null,
-      },
-    ]);
-  }),
-  deleteSighting: jest.fn(async (id: string) => {
+  sendSighting: jest.fn(
+    async (spotterId: string, post: Post, { photo, ...content }: NewSighting) => {
+      fakeSightings.set([
+        ...sightings,
+        {
+          ...content,
+          photoPath: photo.uri && `sightings/${photo.uri}`,
+          postId: post.id,
+          petName: post.name,
+          ownerId: post.ownerId,
+          spotterId,
+          createdAt: new Date(),
+          openedAt: null,
+        },
+      ]);
+    },
+  ),
+  deleteSighting: jest.fn(async ({ id }: Pick<Sighting, 'id'>) => {
     fakeSightings.set(sightings.filter((sighting) => sighting.id !== id));
   }),
   markSighting: jest.fn(async (id: string) => {

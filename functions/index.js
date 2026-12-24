@@ -155,7 +155,11 @@ export const panel = onRequest(
           return;
         case 'GET /foto':
           await sendPhoto(response, {
-            photoPath: await getPanelPhoto(String(request.query.tipo), id),
+            photoPath: await getPanelPhoto(
+              String(request.query.tipo),
+              id,
+              Number(request.query.numero ?? 0),
+            ),
           });
           return;
         case 'GET /publicacion':
@@ -199,7 +203,7 @@ export const limpiarAlCerrar = onDocumentUpdated(
   async ({ data }) => {
     const [before, after] = [data.before.data(), data.after.data()];
     if (before.status === 'en-casa' || after.status !== 'en-casa') return;
-    await clearClosedPost(data.after.ref, after.closedAt, after.location);
+    await clearClosedPost(data.after.ref, after);
   },
 );
 

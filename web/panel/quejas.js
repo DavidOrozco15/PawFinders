@@ -20,6 +20,7 @@ import {
   muted,
   notify,
   number,
+  extraPhotos,
   photo,
   runButton,
   select,
@@ -395,6 +396,7 @@ function renderTarget({ kind, target, targetId }, refresh) {
         ['Enviado', describeDate(target.createdAt)],
       ]),
     ),
+    kind === 'publicacion' && extraPhotos(targetId, target.extraPhotos),
     target.text && element('p', { className: 'cita', text: target.text }),
     kind === 'reclamo' &&
       muted('La seña que escribió es privada entre las dos personas y no se muestra aquí.'),

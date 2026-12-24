@@ -6,7 +6,12 @@ import { useSession } from './session';
 type State<T> = { uid: string | null; loaded: boolean; value: T };
 
 /** Dato de cada cuenta que vive solo en este teléfono y sobrevive al cerrar la app. */
-export function createStoredValue<T>(name: string, empty: T) {
+export function createStoredValue<T>(
+  name: string,
+  empty: T,
+  /** Pone al día lo que guardó una versión anterior de la app. */
+  upgrade: (saved: T) => T = (saved) => saved,
+) {
   let state: State<T> = { uid: null, loaded: false, value: empty };
   const listeners = new Set<() => void>();
   const getKey = (uid: string) => `${name}:${uid}`;
@@ -32,7 +37,7 @@ export function createStoredValue<T>(name: string, empty: T) {
     setState({ uid, loaded: false, value: empty });
     const saved = await AsyncStorage.getItem(getKey(uid)).catch(() => null);
     if (state.uid !== uid || state.loaded) return;
-    setState({ uid, loaded: true, value: saved ? (JSON.parse(saved) as T) : empty });
+    setState({ uid, loaded: true, value: saved ? upgrade(JSON.parse(saved)) : empty });
   };
 
   return {

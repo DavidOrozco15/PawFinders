@@ -100,7 +100,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
         visible={photoOpen}
         reason="Tu foto es opcional y ayuda a que te reconozcan."
         onClose={() => setPhotoOpen(false)}
-        onPick={(uri) => setPhoto({ path: null, uri })}
+        onPick={([uri]) => setPhoto({ path: null, uri })}
         onRemove={hasPhoto ? () => setPhoto({ path: null, uri: null }) : undefined}
       />
     </AccountScreen>

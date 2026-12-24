@@ -28,6 +28,15 @@ service cloud.firestore {
       return path == null || (path is string && path.matches(folder + '/[^/]+'));
     }
 
+    // Las demás fotos de una mascota: hasta 3, en la misma carpeta que la principal.
+    function areMorePhotos(paths, folder) {
+      return paths is list
+        && paths.size() <= 3
+        && (paths.size() < 1 || (paths[0] != null && isPhoto(paths[0], folder)))
+        && (paths.size() < 2 || (paths[1] != null && isPhoto(paths[1], folder)))
+        && (paths.size() < 3 || (paths[2] != null && isPhoto(paths[2], folder)));
+    }
+
     // PRI-01: ningún texto puede llevar un número de 10 cifras o más, aunque use espacios.
     function isPublicText(value, max) {
       return value is string
@@ -132,7 +141,7 @@ service cloud.firestore {
       function isPet(data) {
         return data.keys().hasOnly([
             'name', 'species', 'breed', 'color', 'sex', 'birthYear', 'marks', 'microchip',
-            'neutered', 'allergies', 'secretSign', 'photoPath', 'updatedAt'
+            'neutered', 'allergies', 'secretSign', 'photoPath', 'morePhotos', 'updatedAt'
           ])
           && isText(data.name, 40)
           && data.name.size() > 0
@@ -147,6 +156,7 @@ service cloud.firestore {
           && isText(data.allergies, 200)
           && isText(data.secretSign, 300)
           && isPhoto(data.photoPath, 'users/' + uid + '/pets/' + petId)
+          && areMorePhotos(data.get('morePhotos', []), 'users/' + uid + '/pets/' + petId)
           && data.updatedAt == request.time;
       }
     }
@@ -179,6 +189,7 @@ service cloud.firestore {
           && data.sex in ['macho', 'hembra', null]
           && data.photoPath != null
           && isPhoto(data.photoPath, 'posts/' + uid + '/' + postId)
+          && areMorePhotos(data.get('morePhotos', []), 'posts/' + uid + '/' + postId)
           && data.location is latlng
           && isPublicText(data.place, 100)
           // El reloj del teléfono puede ir un poco adelantado.
@@ -190,7 +201,7 @@ service cloud.firestore {
       function isNewPost(data) {
         return data.keys().hasOnly([
             'ownerId', 'petId', 'status', 'name', 'species', 'breed', 'color', 'sex', 'photoPath',
-            'location', 'place', 'lostAt', 'description', 'behavior', 'createdAt'
+            'morePhotos', 'location', 'place', 'lostAt', 'description', 'behavior', 'createdAt'
           ])
           && (data.petId == null || (data.petId is string && data.petId.size() <= 40))
           && (data.status == 'perdida' || isFound(data))
@@ -215,8 +226,8 @@ service cloud.firestore {
       // PUB-06
       function isEdit(data) {
         return changesOnly(data, [
-            'name', 'species', 'breed', 'color', 'sex', 'photoPath', 'location', 'place', 'lostAt',
-            'description', 'behavior', 'updatedAt'
+            'name', 'species', 'breed', 'color', 'sex', 'photoPath', 'morePhotos', 'location',
+            'place', 'lostAt', 'description', 'behavior', 'updatedAt'
           ])
           && isContent(data, resource.data.ownerId)
           && data.updatedAt == request.time;
@@ -445,7 +456,7 @@ service cloud.firestore {
         let post = get(/databases/$(database)/documents/posts/$(data.postId)).data;
         return data.keys().hasOnly([
             'postId', 'petName', 'ownerId', 'spotterId', 'location', 'place', 'seenAt', 'direction',
-            'note', 'createdAt', 'openedAt'
+            'note', 'photoPath', 'createdAt', 'openedAt'
           ])
           && post.status == 'perdida'
           && data.ownerId == post.ownerId
@@ -455,6 +466,10 @@ service cloud.firestore {
           && isPublicText(data.place, 100)
           // El reloj del teléfono puede ir un poco adelantado.
           && data.seenAt <= request.time + duration.value(10, 'm')
+          && isPhoto(
+            data.get('photoPath', null),
+            'sightings/' + data.ownerId + '/' + data.spotterId + '/' + sightingId
+          )
           && data.direction in ['quieta', 'norte', 'sur', 'oriente', 'occidente', null]
           && isPublicText(data.note, 300)
           && data.createdAt == request.time

@@ -20,9 +20,10 @@ export const deletePhotos = (folder) =>
  * Borra un aviso, una pista o un reclamo, con su teléfono y sus fotos. `item` es el documento.
  */
 export async function deleteMessage(item) {
-  const { ownerId, finderId, keeperId, claimantId, postId } = item.data();
+  const { ownerId, finderId, spotterId, keeperId, claimantId, postId } = item.data();
   const kind = item.ref.parent.id;
   if (kind === 'notices') await deletePhotos(`notices/${ownerId}/${finderId}/${postId}`);
+  if (kind === 'sightings') await deletePhotos(`sightings/${ownerId}/${spotterId}/${item.id}`);
   if (kind === 'claims') await deletePhotos(`claims/${keeperId}/${claimantId}/${postId}`);
   await getFirestore().recursiveDelete(item.ref);
 }
@@ -45,21 +46,27 @@ export async function findMessages(field, value) {
 
 /**
  * PRI-03: al cerrar un caso, su lugar y sus detalles dejan de estar guardados. La publicación la puede
- * leer cualquier cuenta, así que no basta con que la app no los muestre. Queda el municipio, para las
- * cifras del panel.
+ * leer cualquier cuenta, así que no basta con que la app no los muestre. Quedan la foto principal y el
+ * municipio, para las cifras del panel.
  */
-export const clearClosedPost = (ref, closedAt, location) =>
-  ref.update({
+export async function clearClosedPost(ref, { closedAt, location, morePhotos = [] }) {
+  // Primero las fotos: si algo falla, la función se repite y las encuentra otra vez.
+  await Promise.all(
+    morePhotos.map((path) => getStorage().bucket().file(path).delete({ ignoreNotFound: true })),
+  );
+  await ref.update({
     ...(location && { city: getCity(location) }),
     location: null,
     place: '',
     description: '',
     behavior: null,
+    morePhotos: [],
     cleanAt: Timestamp.fromMillis(closedAt.toMillis() + KEEP_DAYS * DAY),
   });
+}
 
 /**
- * PRI-03: borra lo que recibieron los casos que ya cumplieron el plazo. Quedan la foto, el nombre y que
+ * PRI-03: borra lo que recibieron los casos que ya cumplieron el plazo. Quedan la foto principal, el nombre y que
  * volvió a casa, hasta que su dueño elimine la publicación. Devuelve cuántos casos limpió.
  */
 export async function cleanClosedCases(now = new Date()) {

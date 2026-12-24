@@ -704,6 +704,11 @@ tr.abre:hover td {
   background: #e4dfd1;
   object-fit: cover;
 }
+.mas-fotos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
 .foto.ancha {
   width: 100%;
 }

@@ -8,13 +8,13 @@ import { Chips } from '@/components/chips';
 import { FieldError } from '@/components/field-error';
 import { LastSeenSheet } from '@/components/last-seen-sheet';
 import { LoadState } from '@/components/load-state';
-import { PhotoSheet } from '@/components/photo-sheet';
-import { PhotoTile } from '@/components/photo-tile';
+import { PhotosField } from '@/components/photos-field';
 import { PlaceRow } from '@/components/place-row';
 import { SecretSignField } from '@/components/secret-sign-field';
 import { TextField } from '@/components/text-field';
 import { Tip } from '@/components/tip';
 import { colors } from '@/constants/theme';
+import { foundPhotoHint } from '@/lib/photo-list';
 import { sexOptions, speciesOptions } from '@/lib/pet-text';
 import {
   hasPhoto,
@@ -32,7 +32,7 @@ export default function EncontradaScreen() {
   const router = useRouter();
   const uid = useSession().user?.uid ?? '';
   const { loaded, draft } = useFoundDraft();
-  const [open, setOpen] = useState<'foto' | 'lugar' | null>(null);
+  const [open, setOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   // Al publicar se borra el borrador: uno nuevo solo hace falta con la pantalla a la vista.
@@ -91,11 +91,13 @@ export default function EncontradaScreen() {
           ) : null}
         </>
       }>
-      <PhotoTile
-        photo={draft.photo}
+      <PhotosField
+        photos={draft.photos}
+        onChange={(photos) => updateFoundDraft({ photos, uploadedPhotos: [] })}
         label="Foto de la mascota que encontraste"
-        reason="Que se vean la cara y el collar. Deja por fuera la seña secreta, para comprobar quién es su familia."
-        onPress={() => setOpen('foto')}
+        reason="Ayuda a que su familia la reconozca."
+        hint={foundPhotoHint}
+        required
       />
       <Chips
         label="Especie"
@@ -143,7 +145,7 @@ export default function EncontradaScreen() {
         }
         marked={draft.location !== null}
         label={draft.location ? 'Cambiar dónde la encontré' : 'Marcar dónde la encontré'}
-        onPress={() => setOpen('lugar')}
+        onPress={() => setOpen(true)}
       />
       <TextField
         label="¿Cómo está?"
@@ -165,20 +167,14 @@ export default function EncontradaScreen() {
         Antes de publicarla, revisamos si se parece a alguna mascota perdida cerca.
       </Tip>
 
-      <PhotoSheet
-        visible={open === 'foto'}
-        reason="Ayuda a que su familia la reconozca."
-        onClose={() => setOpen(null)}
-        onPick={(uri) => updateFoundDraft({ photo: { path: null, uri }, uploadedPhoto: null })}
-      />
-      <Modal visible={open === 'lugar'} animationType="slide" onRequestClose={() => setOpen(null)}>
+      <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
         <LastSeenSheet
           found
           value={draft}
-          onClose={() => setOpen(null)}
+          onClose={() => setOpen(false)}
           onSave={({ location, place, placeEdited, lostAt }) => {
             updateFoundDraft({ location, place, placeEdited, lostAt });
-            setOpen(null);
+            setOpen(false);
           }}
         />
       </Modal>

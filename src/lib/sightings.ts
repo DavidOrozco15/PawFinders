@@ -18,6 +18,7 @@ import { countToday } from './daily-limit';
 import { db } from './firebase';
 import type { Coords } from './location';
 import { requireNetwork } from './network';
+import { deletePhoto, storePhoto, type PhotoDraft } from './photos';
 import type { Post } from './posts';
 import { UserError, withDeadline } from './saving';
 import type { Watched } from './use-watched';
@@ -38,6 +39,7 @@ export type Sighting = {
   /** `null` si la persona no lo sabe. */
   direction: Direction | null;
   note: string;
+  photoPath: string | null;
   createdAt: Date;
   /** Cuándo la vio el dueño. */
   openedAt: Date | null;
@@ -46,7 +48,7 @@ export type Sighting = {
 export type NewSighting = Pick<
   Sighting,
   'id' | 'location' | 'place' | 'seenAt' | 'direction' | 'note'
->;
+> & { photo: PhotoDraft };
 
 /** SEG-08: ya se enviaron las 10 pistas del día. */
 export class SightingLimitError extends Error {}
@@ -62,6 +64,8 @@ function readSighting(id: string, data: DocumentData): Sighting {
   return {
     ...(data as Sighting),
     id,
+    // Las pistas viejas no tienen foto.
+    photoPath: data.photoPath ?? null,
     location: { latitude: data.location.latitude, longitude: data.location.longitude },
     seenAt: data.seenAt.toDate(),
     createdAt: data.createdAt.toDate(),
@@ -101,13 +105,21 @@ export async function isSightingLimitReached(uid: string) {
   }
 }
 
-/** CON-02: envía una pista. Se puede repetir con el mismo `id` sin duplicarla. */
+/**
+ * CON-02: envía una pista. Se puede repetir con el mismo `id` sin duplicarla. `onUploaded` recibe la
+ * foto que ya subió, para no enviarla otra vez si algo falla después.
+ */
 export async function sendSighting(
   spotterId: string,
   post: Pick<Post, 'id' | 'ownerId'>,
-  { id, location, seenAt, ...content }: NewSighting,
+  { id, location, seenAt, photo, ...content }: NewSighting,
+  onUploaded: (path: string) => void,
 ) {
   await requireNetwork();
+  // Solo antes de subir una foto: si un intento anterior se guardó, ya contó en el límite.
+  if (photo.uri && (await isSightingLimitReached(spotterId))) throw new SightingLimitError();
+  const photoPath = await storePhoto(`sightings/${post.ownerId}/${spotterId}/${id}`, photo);
+  if (photoPath) onUploaded(photoPath);
   const save = runTransaction(db, async (transaction) => {
     const [current, limit, saved] = [
       await transaction.get(doc(db, 'posts', post.id)),
@@ -128,6 +140,7 @@ export async function sendSighting(
     });
     transaction.set(getSightingRef(id), {
       ...content,
+      photoPath,
       postId: post.id,
       petName: current.data().name,
       ownerId: post.ownerId,
@@ -142,9 +155,10 @@ export async function sendSighting(
 }
 
 /** La elimina quien la envió, si se equivocó, o el dueño, si no le sirve. */
-export async function deleteSighting(id: string) {
+export async function deleteSighting({ id, photoPath }: Pick<Sighting, 'id' | 'photoPath'>) {
   await requireNetwork();
   await withDeadline(deleteDoc(getSightingRef(id)));
+  deletePhoto(photoPath);
 }
 
 /** Marca una pista como vista. Si falla, se intenta la próxima vez que se abra el recorrido. */

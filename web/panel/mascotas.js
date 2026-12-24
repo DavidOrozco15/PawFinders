@@ -26,6 +26,7 @@ import {
   link,
   matches,
   muted,
+  extraPhotos,
   photo,
   select,
   table,
@@ -288,6 +289,7 @@ export async function renderPost(root, id, refresh, isCurrent) {
               ['Avisa hasta', post.alertKm && `${post.alertKm} km`],
             ]),
           ),
+          extraPhotos(post.id, post.extraPhotos),
           post.description && element('p', { className: 'cita', text: post.description }),
           visible &&
             element('a', {

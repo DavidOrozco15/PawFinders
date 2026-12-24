@@ -119,15 +119,15 @@ const photos = new Map();
 const MAX_PHOTOS = 200;
 
 /** Dirección local de una foto. Se pide con la sesión: su dirección en el servidor sola no la abre. */
-export function getPhoto(kind, id) {
-  const key = `${kind}/${id}`;
+export function getPhoto(kind, id, index = 0) {
+  const key = `${kind}/${id}/${index}`;
   if (!photos.has(key)) {
     if (photos.size >= MAX_PHOTOS) {
       const [oldest, url] = photos.entries().next().value;
       photos.delete(oldest);
       url.then(URL.revokeObjectURL, () => {});
     }
-    const url = send('foto', { tipo: kind, id })
+    const url = send('foto', { tipo: kind, id, numero: index })
       .then((response) => response.blob())
       .then(URL.createObjectURL);
     photos.set(key, url);

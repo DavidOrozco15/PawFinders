@@ -89,7 +89,9 @@ export async function deleteAccount({ uid, email = '' }, from) {
   ]);
   // Lo que haya quedado suelto en sus carpetas.
   await Promise.all(
-    ['users', 'posts', 'notices', 'claims'].map((folder) => deletePhotos(`${folder}/${uid}`)),
+    ['users', 'posts', 'notices', 'sightings', 'claims'].map((folder) =>
+      deletePhotos(`${folder}/${uid}`),
+    ),
   );
   await db.recursiveDelete(db.doc(`users/${uid}`));
   await getAuth()

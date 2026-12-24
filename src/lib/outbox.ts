@@ -2,9 +2,9 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { AppState, Platform, ToastAndroid } from 'react-native';
 
 import { auth } from './firebase';
-import { dropPhoto, keepPhoto } from './kept-photos';
+import { dropPhotos, keepPhoto } from './kept-photos';
 import { isOffline, onReconnect } from './network';
-import { isFoundDraft, restoreDraft, toNewPost, type PostDraft } from './post-draft';
+import { isFoundDraft, restoreDraft, toNewPost, upgradeDraft, type PostDraft } from './post-draft';
 import { PostLimitError, publishPost } from './posts';
 import { isConnectionError } from './saving';
 import { createStoredValue } from './stored-value';
@@ -19,7 +19,9 @@ export type PendingPost = { draft: PostDraft; problem: 'limite' | 'error' | null
 const RETRY = 30_000;
 
 const none: PendingPost[] = [];
-const store = createStoredValue<PendingPost[]>('pendientes', none);
+const store = createStoredValue<PendingPost[]>('pendientes', none, (items) =>
+  items.map((item) => ({ ...item, draft: upgradeDraft(item.draft) })),
+);
 
 const getItems = (uid: string) => {
   const { uid: current, value } = store.get();
@@ -71,13 +73,14 @@ const announce = (message: string) => {
 /** Copia el borrador a la lista de envío. Termina cuando ya quedó guardado en el teléfono. */
 export async function queueDraft(uid: string, draft: PostDraft) {
   await store.load(uid);
-  const { path, uri } = draft.photo;
-  const kept = uri ? await keepPhoto(uri, draft.id) : null;
+  const photos = await Promise.all(
+    draft.photos.map(async ({ path, uri }) => ({
+      path,
+      uri: uri && (await keepPhoto(uri, draft.id)),
+    })),
+  );
   const others = getItems(uid).filter((item) => item.draft.id !== draft.id);
-  await saveItems(uid, [
-    ...others,
-    { draft: { ...draft, photo: { path, uri: kept } }, problem: null },
-  ]);
+  await saveItems(uid, [...others, { draft: { ...draft, photos }, problem: null }]);
 }
 
 /** Reportes por enviar de una cuenta. */
@@ -88,7 +91,7 @@ export async function getPendingIds(uid: string) {
 
 export async function discardPending(uid: string, id: string) {
   await removeItem(uid, id);
-  dropPhoto(id);
+  dropPhotos(id);
 }
 
 /** Devuelve un pendiente al formulario. Reemplaza el borrador que haya. */
@@ -109,8 +112,8 @@ async function sendAll(uid: string) {
     const post = toNewPost(draft);
     try {
       if (!post) throw new Error('El reporte está incompleto.');
-      await publishPost(uid, post, draft.uploadedPhoto, (uploadedPhoto) => {
-        changeItem(uid, draft.id, { draft: { ...draft, uploadedPhoto } });
+      await publishPost(uid, post, draft.uploadedPhotos, (uploadedPhotos) => {
+        changeItem(uid, draft.id, { draft: { ...draft, uploadedPhotos } });
       });
     } catch (error) {
       // Sin conexión, o si la persona cerró la sesión, se intenta otra vez más tarde.

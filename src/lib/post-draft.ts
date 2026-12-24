@@ -1,5 +1,6 @@
 import type { Coords } from './location';
 import type { Pet, Sex, Species } from './pets';
+import { toPhotoDrafts } from './photo-list';
 import type { PhotoDraft } from './photos';
 import { createPostId, type Behavior, type NewPost } from './posts';
 import { createStoredValue } from './stored-value';
@@ -9,9 +10,10 @@ export type PostDraft = {
   /** Identificador de la publicación. No cambia entre intentos para no repetirla. */
   id: string;
   petId: string | null;
-  photo: PhotoDraft;
-  /** Copia de la foto que ya subió un intento anterior. */
-  uploadedPhoto: string | null;
+  /** La principal va de primera. */
+  photos: PhotoDraft[];
+  /** Copias de las primeras fotos, que ya subió un intento anterior. */
+  uploadedPhotos: string[];
   name: string;
   species: Species | null;
   breed: string;
@@ -32,17 +34,32 @@ export type PostDraft = {
 export const isFoundDraft = ({ secretSign }: Pick<PostDraft, 'secretSign'>) =>
   secretSign !== undefined;
 
+/** Antes, un borrador tenía una sola foto. */
+type OldDraft = { photo?: PhotoDraft; uploadedPhoto?: string | null };
+
+export function upgradeDraft({ photo, uploadedPhoto, ...draft }: PostDraft & OldDraft): PostDraft {
+  return photo
+    ? {
+        ...draft,
+        photos: photo.uri || photo.path ? [photo] : [],
+        uploadedPhotos: uploadedPhoto ? [uploadedPhoto] : [],
+      }
+    : draft;
+}
+
+const upgradeSaved = (draft: PostDraft | null) => draft && upgradeDraft(draft);
+
 type Store = ReturnType<typeof createStoredValue<PostDraft | null>>;
-const lostStore: Store = createStoredValue('borrador', null);
+const lostStore: Store = createStoredValue('borrador', null, upgradeSaved);
 /** Va aparte: buscar a la familia de una mascota no borra el reporte de la propia. */
-const foundStore: Store = createStoredValue('borrador-encontrada', null);
+const foundStore: Store = createStoredValue('borrador-encontrada', null, upgradeSaved);
 const getStore = (draft: PostDraft) => (isFoundDraft(draft) ? foundStore : lostStore);
 
 const emptyDraft = () => ({
   id: createPostId(),
   petId: null,
-  photo: { path: null, uri: null },
-  uploadedPhoto: null,
+  photos: [],
+  uploadedPhotos: [],
   name: '',
   species: null,
   breed: '',
@@ -62,7 +79,7 @@ export function startDraft(uid: string, pet?: Pet): PostDraft {
     ...emptyDraft(),
     ...(pet && {
       petId: pet.id,
-      photo: { path: pet.photoPath, uri: null },
+      photos: toPhotoDrafts(pet),
       name: pet.name,
       species: pet.species,
       breed: pet.breed,
@@ -110,7 +127,7 @@ export function suggestPlace(place: string) {
   if (!lostStore.get().value?.placeEdited) updateDraft({ place });
 }
 
-export const hasPhoto = ({ photo }: Pick<PostDraft, 'photo'>) => Boolean(photo.uri ?? photo.path);
+export const hasPhoto = ({ photos }: Pick<PostDraft, 'photos'>) => photos.length > 0;
 
 /** Paso donde quedó el borrador. */
 export function getNextStep(draft: PostDraft) {
@@ -125,7 +142,7 @@ export function toNewPost({ species, location, ...draft }: PostDraft): NewPost |
   return {
     id: draft.id,
     petId: draft.petId,
-    photo: draft.photo,
+    photos: draft.photos,
     name: draft.name.trim(),
     species,
     breed: draft.breed.trim(),

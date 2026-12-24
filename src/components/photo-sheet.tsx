@@ -11,10 +11,15 @@ import { UserError } from '@/lib/saving';
 
 type PhotoSheetProps = {
   visible: boolean;
+  title?: string;
   /** Por qué conviene la foto. */
   reason: string;
   onClose: () => void;
-  onPick: (uri: string) => void;
+  /** Cuántas fotos se pueden elegir de la galería a la vez. */
+  amount?: number;
+  onPick: (uris: string[]) => void;
+  /** Sin esta función no aparece "Poner de principal". */
+  onMakeMain?: () => void;
   /** Sin esta función no aparece "Quitar la foto". */
   onRemove?: () => void;
 };
@@ -32,9 +37,12 @@ export function PhotoSheet({ visible, onClose, ...props }: PhotoSheetProps) {
 }
 
 function PhotoSheetContent({
+  title = 'Agrega una foto',
   reason,
+  amount = 1,
   onClose,
   onPick,
+  onMakeMain,
   onRemove,
 }: Omit<PhotoSheetProps, 'visible'>) {
   const [denied, setDenied] = useState(false);
@@ -53,14 +61,17 @@ function PhotoSheetContent({
   const pick = async (source: PhotoSource) => {
     setError(null);
     try {
-      const picked = await openPicker(source);
+      const picked = await openPicker(source, amount);
       if (picked === 'sin-permiso') {
         setDenied(true);
         return;
       }
       if (!picked) return;
       setPreparing(true);
-      onPick(await preparePhoto(picked.uri));
+      // De a una: varias fotos grandes a la vez pueden llenar la memoria de un teléfono sencillo.
+      const uris: string[] = [];
+      for (const uri of picked.uris) uris.push(await preparePhoto(uri));
+      onPick(uris);
       onClose();
     } catch (cause) {
       setError(
@@ -122,6 +133,18 @@ function PhotoSheetContent({
             loading={preparing}
           />
           {galleryButton}
+          {onMakeMain ? (
+            <Button
+              label="Poner de principal"
+              variant="suave"
+              icon={<Icon name="listo" />}
+              onPress={() => {
+                onMakeMain();
+                onClose();
+              }}
+              disabled={preparing}
+            />
+          ) : null}
           {onRemove ? (
             <Button
               label="Quitar la foto"
@@ -136,8 +159,8 @@ function PhotoSheetContent({
           )}
         </>
       }>
-      <Hero icon="camara" title="Agrega una foto">
-        {reason} Solo usamos la que tú elijas.
+      <Hero icon="camara" title={title}>
+        {reason} {amount > 1 ? 'Solo usamos las que tú elijas.' : 'Solo usamos la que tú elijas.'}
       </Hero>
     </AccountScreen>
   );

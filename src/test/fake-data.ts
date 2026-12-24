@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 import type { PersonalData, PersonalDataState } from '@/lib/personal-data';
 import type { Pet } from '@/lib/pets';
+import type { WithPhotos } from '@/lib/photo-list';
 import type { NewPost, Post, PostContent, Return } from '@/lib/posts';
 import type { Profile } from '@/lib/profile';
 import type { Watched } from '@/lib/use-watched';
@@ -62,6 +63,7 @@ export const milo: Pet = {
   allergies: '',
   secretSign: 'Lunar en la pata',
   photoPath: null,
+  morePhotos: [],
 };
 
 export const fakeProfileModule = {
@@ -85,10 +87,13 @@ export const fakePersonalDataModule = {
 export const fakePetsModule = {
   usePets: () => useSyncExternalStore(subscribe, () => data.pets),
   createPetId: () => 'nueva',
-  savePet: jest.fn(async (_: string, id: string, values: Omit<Pet, 'id' | 'photoPath'>) => {
+  savePet: jest.fn(async (_: string, id: string, values: Omit<Pet, 'id' | keyof WithPhotos>) => {
     const others = (data.pets.data ?? []).filter((pet) => pet.id !== id);
     fakeData.set({
-      pets: { data: [...others, { ...values, id, photoPath: null }], failed: false },
+      pets: {
+        data: [...others, { ...values, id, photoPath: null, morePhotos: [] }],
+        failed: false,
+      },
     });
   }),
   deletePet: jest.fn(async (_: string, pet: Pet) => {
@@ -108,6 +113,7 @@ export const miloPost: Post = {
   color: 'Naranja',
   sex: 'macho',
   photoPath: 'posts/ana/reporte-milo/1.jpg',
+  morePhotos: [],
   location: { latitude: 7.12, longitude: -73.11 },
   place: 'Provenza',
   lostAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
@@ -155,12 +161,13 @@ export const fakePostsModule = {
     return { data: sign, failed: false };
   },
   createPostId: () => 'reporte-nuevo',
-  publishPost: jest.fn(async (ownerId: string, { photo, secretSign, ...values }: NewPost) => {
+  publishPost: jest.fn(async (ownerId: string, { photos, secretSign, ...values }: NewPost) => {
     const post: Post = {
       ...values,
       ownerId,
       status: secretSign ? 'encontrada' : 'perdida',
-      photoPath: `posts/${photo.uri}`,
+      photoPath: `posts/${photos[0].uri}`,
+      morePhotos: photos.slice(1).map(({ uri }) => `posts/${uri}`),
       createdAt: new Date(),
       closedAt: null,
       returnedBy: null,
