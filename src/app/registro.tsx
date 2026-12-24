@@ -8,8 +8,9 @@ import { Checkbox } from '@/components/checkbox';
 import { FieldError } from '@/components/field-error';
 import { Icon } from '@/components/icon';
 import { PermissionCard } from '@/components/permission-card';
+import { emptyPersonal, PersonalFields, readPersonal } from '@/components/personal-fields';
 import { EmailField, TextField } from '@/components/text-field';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, spacing } from '@/constants/theme';
 import { getAuthErrorMessage } from '@/lib/auth-errors';
 import { consents, dataPermission } from '@/lib/consents';
 import { useSession } from '@/lib/session';
@@ -19,9 +20,9 @@ import { getEmailError, getPasswordChecks, getPasswordError } from '@/lib/valida
 export default function RegistroScreen() {
   const router = useRouter();
   const { signUp } = useSession();
+  const [personal, setPersonal] = useState(emptyPersonal);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [adult, setAdult] = useState(false);
   const [dataUse, setDataUse] = useState(false);
   // Los errores salen al primer intento y desde ahí se actualizan al escribir.
   const [submitted, setSubmitted] = useState(false);
@@ -30,15 +31,16 @@ export default function RegistroScreen() {
 
   const emailError = getEmailError(email);
   const passwordError = getPasswordError(password);
-  const consentsMissing = !adult || !dataUse;
+  const data = readPersonal(personal);
+  const fieldsWrong = !data || Boolean(emailError || passwordError);
 
   const submit = async () => {
     setSubmitted(true);
     setError(null);
-    if (emailError || passwordError || consentsMissing) return;
+    if (!data || fieldsWrong || !dataUse) return;
     setLoading(true);
     try {
-      await signUp(email, password);
+      await signUp(email, password, data);
     } catch (cause) {
       setError(getAuthErrorMessage(cause));
       setLoading(false);
@@ -51,6 +53,9 @@ export default function RegistroScreen() {
       back={{ onPress: () => router.dismissTo('/bienvenida') }}
       footer={
         <>
+          {submitted && fieldsWrong ? (
+            <FieldError>Sube y corrige los datos marcados en rojo</FieldError>
+          ) : null}
           {error ? <FieldError>{error}</FieldError> : null}
           <Button label="Crear cuenta" onPress={submit} loading={loading} />
           <Button
@@ -60,6 +65,7 @@ export default function RegistroScreen() {
           />
         </>
       }>
+      <PersonalFields value={personal} onChange={setPersonal} showErrors={submitted} />
       <EmailField
         value={email}
         onChangeText={setEmail}
@@ -99,9 +105,6 @@ export default function RegistroScreen() {
           : null}
       </View>
       <View style={styles.consents}>
-        <View style={styles.age}>
-          <Checkbox label={consents.edad.label} checked={adult} onChange={setAdult} />
-        </View>
         <PermissionCard
           title="Así cuidamos tus datos"
           icon="escudo"
@@ -109,8 +112,8 @@ export default function RegistroScreen() {
           link={{ label: 'Leer la política completa', onPress: () => router.push('/politica') }}>
           <Checkbox label={consents.datos.label} checked={dataUse} onChange={setDataUse} />
         </PermissionCard>
-        {submitted && consentsMissing ? (
-          <FieldError>Marca las dos casillas para crear la cuenta</FieldError>
+        {submitted && !dataUse ? (
+          <FieldError>Marca la casilla para crear la cuenta</FieldError>
         ) : null}
       </View>
     </AccountScreen>
@@ -122,10 +125,4 @@ const styles = StyleSheet.create({
   check: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   checkText: { fontFamily: fonts.textoFuerte, fontSize: 15 },
   consents: { gap: spacing.sm },
-  age: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.bloque,
-    backgroundColor: colors.blanco,
-  },
 });

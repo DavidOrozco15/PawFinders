@@ -42,6 +42,12 @@ Los emuladores no envían correos: cada enlace aparece en la terminal donde corr
 
 Usa un correo y una contraseña inventados: los emuladores guardan la contraseña sin cifrar. Las cuentas, publicaciones y fotos se guardan solas unos segundos después de cada cambio en la carpeta `.emuladores`, que no se sube a GitHub, y vuelven al prender los emuladores otra vez. Para empezar de cero, apágalos y borra esa carpeta. También puedes verlas en http://localhost:4000.
 
+## Datos del registro
+
+Al crear la cuenta se piden el nombre, la fecha de nacimiento, el teléfono, el correo y la contraseña. La edad mínima es 18 años: la revisan la app (`MIN_AGE` en `src/lib/validation.ts`) y las reglas de Firestore. La fecha va en `users/{uid}/private/birth`, que solo lee su dueño, y las reglas la aceptan únicamente si ya están el nombre y el teléfono.
+
+Una cuenta con el correo confirmado y sin esa fecha pasa por la pantalla "Completa tus datos" antes de Inicio, sin importar cuándo ni cómo se creó.
+
 ## Fotos
 
 La app convierte cada foto en un JPG de 1600 px como máximo, sin el lugar donde se tomó, y la guarda en Storage dentro de `users/{uid}`. Las reglas solo aceptan JPG o PNG de menos de 5 MB. Con los emuladores prendidos puedes verlas en http://localhost:4000/storage.
@@ -238,7 +244,8 @@ GitHub las corre todas en cada pull request.
 - `src/lib/firebase.ts`: conexión con Firebase. Al programar usa siempre los emuladores.
 - `src/lib/session.tsx`: estado de la cuenta. Decide qué pantallas se pueden abrir.
 - `src/lib/consents.ts`: textos que cada persona acepta. Si uno cambia, sube su versión para volver a pedirlo.
-- `src/lib/profile.ts` y `src/lib/pets.ts`: perfil y fichas de mascotas. El teléfono va en un documento aparte que solo lee su dueño.
+- `src/lib/personal-data.ts`: nombre, fecha de nacimiento y teléfono, obligatorios en toda cuenta. El teléfono y la fecha van en documentos aparte que solo lee su dueño.
+- `src/lib/profile.ts` y `src/lib/pets.ts`: perfil y fichas de mascotas.
 - `src/lib/posts.ts`: publicaciones, que ve cualquier cuenta confirmada. Nunca llevan teléfonos.
 - `src/lib/active-posts.tsx`: conexión en vivo que comparten Inicio, Mapa y la lista.
 - `src/lib/notices.ts`: avisos, que solo ven quien los envía y el dueño. `src/lib/notice-list.tsx` es su conexión en vivo.

@@ -33,6 +33,10 @@ jest.mock('@/lib/moderation', () => ({
 jest.mock('firebase/auth', () => jest.requireActual('@/test/fake-firebase').fakeAuthModule);
 jest.mock('@/lib/firebase', () => jest.requireActual('@/test/fake-firebase').fakeFirebaseModule);
 jest.mock('@/lib/profile', () => jest.requireActual('@/test/fake-data').fakeProfileModule);
+jest.mock(
+  '@/lib/personal-data',
+  () => jest.requireActual('@/test/fake-data').fakePersonalDataModule,
+);
 jest.mock('@/lib/pets', () => jest.requireActual('@/test/fake-data').fakePetsModule);
 jest.mock('@/lib/posts', () => jest.requireActual('@/test/fake-data').fakePostsModule);
 jest.mock('@/lib/notices', () => jest.requireActual('@/test/fake-notices').fakeNoticesModule);
@@ -182,7 +186,10 @@ describe('CON-08: reportar y bloquear', () => {
 describe('PER-03: mis datos', () => {
   it('muestra lo guardado y lleva a corregirlo', async () => {
     fakeData.set({
-      profile: { data: { name: 'Ana', phone: '3005550142', photoPath: null }, failed: false },
+      profile: {
+        data: { name: 'Ana', phone: '3005550142', birthDate: '1990-08-25', photoPath: null },
+        failed: false,
+      },
     });
     await open('/mis-datos');
     expect(screen.getByText('Ana, ana@correo.com')).toBeOnTheScreen();

@@ -1,12 +1,16 @@
 import {
   cleanPhone,
+  formatBirthDate,
+  formatBirthInput,
   formatPhone,
   getAgeError,
+  getBirthDateError,
   getEmailError,
   getMicrochipError,
   getPasswordError,
   getPhoneError,
   getPublicTextError,
+  parseBirthDate,
 } from '../validation';
 
 describe('getEmailError', () => {
@@ -50,6 +54,46 @@ describe('teléfono', () => {
     expect(cleanPhone('+57 (300) 555-0142')).toBe('3005550142');
     expect(formatPhone('3005550142')).toBe('300 555 0142');
   });
+});
+
+describe('fecha de nacimiento', () => {
+  const now = new Date(2026, 11, 24);
+
+  it('pone las barras al escribir y deja borrarlas', () => {
+    const typed = ['2', '25', '250', '25/08', '25/081', '25081990', '25/08/19901'];
+    expect(typed.map(formatBirthInput)).toEqual([
+      '2',
+      '25',
+      '25/0',
+      '25/08',
+      '25/08/1',
+      '25/08/1990',
+      '25/08/1990',
+    ]);
+    expect(formatBirthInput('25/')).toBe('25');
+  });
+
+  it('se guarda con el año primero', () => {
+    expect(parseBirthDate('25/08/1990')).toBe('1990-08-25');
+    expect(formatBirthDate('1990-08-25')).toBe('25/08/1990');
+    expect(formatBirthDate('')).toBe('');
+  });
+
+  it.each(['25/08/1990', '24/12/2008', '29/02/2008'])('acepta "%s"', (date) =>
+    expect(getBirthDateError(date, now)).toBeNull(),
+  );
+
+  it.each([
+    ['', 'Escribe tu fecha de nacimiento'],
+    ['25/08/90', 'Escribe el día, el mes y el año completos, como 25/08/1990'],
+    ['31/02/1990', 'Esa fecha no existe. Revisa el día y el mes'],
+    ['08/25/1990', 'Esa fecha no existe. Revisa el día y el mes'],
+    ['25/08/1890', 'Revisa el año'],
+    ['25/08/2090', 'Revisa el año'],
+    ['25/12/2008', 'Para usar PawFinders debes tener 18 años o más'],
+  ])('explica qué pasa con "%s"', (date, message) =>
+    expect(getBirthDateError(date, now)).toBe(message),
+  );
 });
 
 describe('edad y microchip', () => {

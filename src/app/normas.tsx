@@ -110,8 +110,8 @@ export default function NormasScreen() {
         </View>
       ) : (
         <Intro>
-          Ahora explicamos mejor qué hacemos con tus datos. Para seguir usando la app, léelo y
-          vuelve a aceptarlo.
+          Ahora toda cuenta lleva nombre, teléfono y fecha de nacimiento. Para seguir usando la app,
+          lee cómo cuidamos tus datos y vuelve a aceptarlo.
         </Intro>
       )}
       <View style={styles.consents}>

@@ -16,6 +16,7 @@ import {
   serverTimestamp,
   setDoc,
   Timestamp,
+  writeBatch,
 } from 'firebase/firestore';
 import { deleteObject, getBytes, listAll, ref, uploadBytes } from 'firebase/storage';
 
@@ -74,6 +75,7 @@ const pet = (changes = {}) => ({
 
 const PROFILE = 'users/ana';
 const CONTACT = 'users/ana/private/contact';
+const BIRTH = 'users/ana/private/birth';
 const PET = 'users/ana/pets/milo';
 
 describe.each([
@@ -105,13 +107,13 @@ describe.each([
   });
 });
 
-it('su dueña borra el teléfono y las fichas, y lista solo sus mascotas', async () => {
+it('su dueña borra las fichas, pero no el teléfono, y lista solo sus mascotas', async () => {
   const db = ana().firestore();
   await setDoc(doc(db, CONTACT), contact());
   await setDoc(doc(db, PET), pet());
   await assertSucceeds(getDocs(collection(db, 'users/ana/pets')));
   await assertFails(getDocs(collection(strangers()[0].firestore(), 'users/ana/pets')));
-  await assertSucceeds(deleteDoc(doc(db, CONTACT)));
+  await assertFails(deleteDoc(doc(db, CONTACT)));
   await assertSucceeds(deleteDoc(doc(db, PET)));
 });
 
@@ -128,6 +130,69 @@ it.each([
   ['la foto de otra mascota', PET, pet({ photoPath: 'users/ana/pets/canela/1.jpg' })],
 ])('rechaza %s', async (_, path, data) => {
   await assertFails(setDoc(doc(ana().firestore(), path), data));
+});
+
+describe('los datos del registro', () => {
+  const unconfirmed = () => env.authenticatedContext('ana', { email_verified: false });
+  /** Fecha de quien hoy cumple `years` años en Colombia, movida `days` días. */
+  const bornAgo = (years: number, days = 0) => {
+    const today = new Date(Date.now() - 5 * 60 * 60 * 1000);
+    const date = Date.UTC(
+      today.getUTCFullYear() - years,
+      today.getUTCMonth(),
+      today.getUTCDate() + days,
+    );
+    return new Date(date).toISOString().slice(0, 10);
+  };
+  const birth = (date: string) => ({ date, updatedAt: serverTimestamp() });
+  const save = (context = ana(), date = '1990-08-25', paths = [PROFILE, CONTACT, BIRTH]) => {
+    const db = context.firestore();
+    const batch = writeBatch(db);
+    const data: Record<string, object> = {
+      [PROFILE]: profile(),
+      [CONTACT]: contact(),
+      [BIRTH]: birth(date),
+    };
+    for (const path of paths) batch.set(doc(db, path), data[path]);
+    return batch.commit();
+  };
+
+  it('una cuenta nueva los guarda sin confirmar el correo, una sola vez', async () => {
+    await assertSucceeds(save(unconfirmed()));
+    await assertSucceeds(getDoc(doc(unconfirmed().firestore(), BIRTH)));
+    await assertFails(save(unconfirmed()));
+    await assertSucceeds(save());
+  });
+
+  it('nadie más los guarda, los lee ni los borra', async () => {
+    const [luis, , visitor] = strangers();
+    for (const context of [luis, visitor]) await assertFails(save(context));
+    await save();
+    for (const context of [luis, visitor]) {
+      await assertFails(getDoc(doc(context.firestore(), BIRTH)));
+    }
+    await assertFails(deleteDoc(doc(ana().firestore(), BIRTH)));
+  });
+
+  it('la fecha no se guarda sin el nombre y el teléfono', async () => {
+    await assertFails(save(ana(), undefined, [BIRTH]));
+    await assertFails(save(ana(), undefined, [PROFILE, BIRTH]));
+    await assertFails(save(ana(), undefined, [CONTACT, BIRTH]));
+  });
+
+  it('acepta a quien cumple 18 años hoy y rechaza a quien los cumple mañana', async () => {
+    await assertFails(save(ana(), bornAgo(18, 1)));
+    await assertSucceeds(save(ana(), bornAgo(18)));
+    // Tampoco al corregirla.
+    await assertFails(save(ana(), bornAgo(17)));
+  });
+
+  it.each(['25/08/1990', '1990-13-01', '1990-08-32', '1890-08-25', ''])(
+    'rechaza la fecha "%s"',
+    async (date) => {
+      await assertFails(save(ana(), date));
+    },
+  );
 });
 
 describe.each(['users/ana/profile', 'users/ana/pets/milo'])('las fotos de %s', (folder) => {
