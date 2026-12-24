@@ -25,6 +25,7 @@ jest.mock('@/lib/profile', () => jest.requireActual('@/test/fake-data').fakeProf
 jest.mock('@/lib/pets', () => jest.requireActual('@/test/fake-data').fakePetsModule);
 jest.mock('@/lib/posts', () => jest.requireActual('@/test/fake-data').fakePostsModule);
 jest.mock('@/lib/notices', () => jest.requireActual('@/test/fake-notices').fakeNoticesModule);
+jest.mock('@/lib/sightings', () => jest.requireActual('@/test/fake-sightings').fakeSightingsModule);
 jest.mock('@/lib/photos', () => ({
   getPhotoUrl: jest.fn(async () => 'http://fotos/guardada.jpg'),
 }));
@@ -104,7 +105,7 @@ it('muestra en el inicio la mascota que la persona busca', async () => {
   fake.setConsents(allConsents);
   await renderRouter('./src/app');
   await fireEvent.press(await screen.findByText('Buscas a Milo'));
-  await waitFor(() => expect(screen).toHavePathname('/publicacion/reporte-milo'));
+  await waitFor(() => expect(screen).toHavePathname('/publicacion/reporte-milo/busqueda'));
 });
 
 it('deja de leer el GPS al salir de las pantallas que lo usan', async () => {

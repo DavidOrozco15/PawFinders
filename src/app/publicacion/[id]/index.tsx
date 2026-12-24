@@ -11,11 +11,12 @@ import { ClosedPost } from '@/components/closed-post';
 import { StatusBadge } from '@/components/status-badge';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { useMyNotice, usePostNotices } from '@/lib/notice-list';
-import { describeNotices } from '@/lib/notice-text';
 import { describeBehavior, getStatusLabel, matchSex } from '@/lib/pet-text';
 import { usePost, type Post } from '@/lib/posts';
 import { useSession } from '@/lib/session';
+import { usePostSightings } from '@/lib/sighting-list';
 import { describeDay, describeElapsed, describeHour } from '@/lib/time-text';
+import { describeActivity } from '@/lib/trail';
 
 const speciesNames = { perro: 'Perro', gato: 'Gato', otra: 'Otra' } as const;
 
@@ -35,6 +36,8 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
   const insets = useSafeAreaInsets();
   const own = useSession().user?.uid === post.ownerId;
   const { data: notices = [] } = usePostNotices(post.id);
+  const { data: sightings = [] } = usePostSightings(post.id);
+  const activity = describeActivity(notices, sightings);
   const { data: myNotice } = useMyNotice(post.id);
   const params = { id: post.id };
   const found = post.status === 'encontrada';
@@ -113,11 +116,12 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
         {own ? (
           <>
             <Button
-              label={notices.length > 0 ? `Ver ${describeNotices(notices)}` : 'Ver avisos'}
-              variant={notices.length > 0 ? 'urgente' : 'suave'}
-              icon={<Icon name="avisos" />}
-              onPress={() => router.push({ pathname: '/publicacion/[id]/avisos', params })}
+              label="Abrir panel de búsqueda"
+              variant={activity ? 'urgente' : 'suave'}
+              icon={<Icon name="buscar" />}
+              onPress={() => router.push({ pathname: '/publicacion/[id]/busqueda', params })}
             />
+            {activity ? <Text style={styles.note}>Tienes {activity}.</Text> : null}
             <View style={styles.actions}>
               <View style={styles.action}>
                 <Button
@@ -144,10 +148,13 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
           </Text>
         ) : (
           <>
-            {/* "La vi" llega con el módulo 7. */}
             <View style={styles.actions}>
               <View style={styles.action}>
-                <Button label="La vi" onPress={() => {}} disabled />
+                <Button
+                  label={`${matchSex(post.sex, 'La')} vi`}
+                  variant="suave"
+                  onPress={() => router.push({ pathname: '/publicacion/[id]/vi', params })}
+                />
               </View>
               <View style={styles.action}>
                 {myNotice ? (
@@ -166,7 +173,7 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
               </View>
             </View>
             <Text style={styles.note}>
-              El teléfono del dueño no se muestra. Le avisamos por ti. “La vi” llega muy pronto.
+              El teléfono del dueño no se muestra. Le avisamos por ti.
             </Text>
           </>
         )}

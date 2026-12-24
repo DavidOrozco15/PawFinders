@@ -8,7 +8,7 @@ import { Photo } from '@/components/photo';
 import { colors, fonts, spacing } from '@/constants/theme';
 import { usePost } from '@/lib/posts';
 
-/** Confirmación. El cartel llega con el módulo 9 y los primeros pasos, con el 7. */
+/** Confirmación. El cartel llega con el módulo 9. */
 export default function ListoScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -20,8 +20,15 @@ export default function ListoScreen() {
       footer={
         <>
           <Button
-            label="Ver el reporte"
-            onPress={() => router.replace({ pathname: '/publicacion/[id]', params: { id } })}
+            label="Ir al panel de búsqueda"
+            onPress={() =>
+              router.replace({ pathname: '/publicacion/[id]/busqueda', params: { id } })
+            }
+          />
+          <Button
+            label="Ver primeros pasos"
+            variant="suave"
+            onPress={() => router.replace({ pathname: '/publicacion/[id]/pasos', params: { id } })}
           />
           <Button label="Volver al inicio" variant="texto" onPress={goHome} />
         </>

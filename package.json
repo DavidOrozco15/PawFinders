@@ -65,6 +65,8 @@
     "demo:aviso": "node scripts/demo.mjs aviso",
     "demo:responde": "node scripts/demo.mjs responde",
     "demo:mira": "node scripts/demo.mjs mira",
+    "demo:pista": "node scripts/demo.mjs pista",
+    "demo:ve-pista": "node scripts/demo.mjs ve-pista",
     "demo:borrar": "node scripts/demo.mjs borrar",
     "confirmar": "node scripts/confirmar.mjs"
   },

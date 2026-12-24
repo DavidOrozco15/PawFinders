@@ -1,4 +1,4 @@
-import { Link, type Href } from 'expo-router';
+import { Link } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,11 +13,12 @@ import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { BUCARAMANGA } from '@/lib/location';
 import { defaultFilters, getRegion, type NearbyPost } from '@/lib/nearby';
 import { usePostNotices } from '@/lib/notice-list';
-import { describeNotices } from '@/lib/notice-text';
 import { getStatusLabel } from '@/lib/pet-text';
 import { usePets } from '@/lib/pets';
 import { useSession } from '@/lib/session';
+import { usePostSightings } from '@/lib/sighting-list';
 import { describeElapsed } from '@/lib/time-text';
+import { describeActivity } from '@/lib/trail';
 import { useNearby } from '@/lib/use-nearby';
 import { useNow } from '@/lib/use-now';
 
@@ -124,18 +125,15 @@ function MapTile(nearby: ReturnType<typeof useNearby>) {
   );
 }
 
-/** Reporte activo de la persona. El panel de búsqueda llega con el módulo 7. */
+/** Reporte activo de la persona. Abre el panel de búsqueda. */
 function SearchTile({ post }: { post: NearbyPost }) {
   const now = useNow();
   const { data: notices = [] } = usePostNotices(post.id);
-  const params = { id: post.id };
-  const href: Href =
-    notices.length > 0
-      ? { pathname: '/publicacion/[id]/avisos', params }
-      : { pathname: '/publicacion/[id]', params };
+  const { data: sightings = [] } = usePostSightings(post.id);
+  const activity = describeActivity(notices, sightings);
   return (
     <Animated.View entering={FadeInDown.duration(340)}>
-      <Link href={href} asChild>
+      <Link href={{ pathname: '/publicacion/[id]/busqueda', params: { id: post.id } }} asChild>
         <Pressable accessibilityRole="link" style={styles.searchTile}>
           <Photo
             path={post.photoPath}
@@ -146,8 +144,8 @@ function SearchTile({ post }: { post: NearbyPost }) {
           <View style={styles.searchText}>
             <Text style={styles.searchName}>Buscas a {post.name || 'tu mascota'}</Text>
             <Text style={styles.searchDetail}>
-              {notices.length > 0
-                ? `Tienes ${describeNotices(notices)}`
+              {activity
+                ? `Tienes ${activity}`
                 : `${getStatusLabel(post)} ${describeElapsed(post.lostAt, now)}`}
             </Text>
           </View>

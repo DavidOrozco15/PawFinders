@@ -1,5 +1,6 @@
-// Pone en los emuladores reportes y avisos de personas inventadas, para probar con una sola cuenta.
-// Uso: npm run demo, y demo:nuevo, demo:en-casa, demo:aviso, demo:responde, demo:mira o demo:borrar
+// Pone en los emuladores reportes, avisos y pistas de personas inventadas, para probar con una sola
+// cuenta. Uso: npm run demo, y demo:nuevo, demo:en-casa, demo:aviso, demo:responde, demo:mira,
+// demo:pista, demo:ve-pista o demo:borrar
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -51,6 +52,13 @@ const finders = [
   { id: 'demo-laura', name: 'Laura', phone: '3005550143', place: 'Portería de la Calle 48' },
   { id: 'demo-andres', name: 'Andrés', phone: null, place: 'Parque San Pío' },
 ];
+/** Metros desde donde se perdió: el recorrido avanza hacia el oriente. */
+const clues = [
+  { north: 160, east: 210, place: 'Panadería de la esquina', direction: 'oriente' },
+  { north: 60, east: 520, place: 'Parque San Pío', direction: null, note: 'Olía las matas.' },
+  { north: -180, east: 790, place: 'Calle 45', direction: 'sur', note: 'Cruzó con calma.' },
+  { north: -420, east: 980, place: 'Portería de un conjunto', direction: 'quieta' },
+];
 const photosBySpecies = { perro: 'perra-dorada', gato: 'gato-naranja', otra: 'conejo' };
 const owner = { name: 'Julián', phone: '3005550178' };
 
@@ -70,6 +78,13 @@ const sendJson = (url, method, body) =>
 const text = (stringValue) => ({ stringValue });
 const time = (value) => ({ timestampValue: new Date(value).toISOString() });
 const none = { nullValue: null };
+/** Un punto a esos metros al norte y al este de otro. */
+const point = (latitude, longitude, { north, east }) => ({
+  geoPointValue: {
+    latitude: latitude + north / 111_320,
+    longitude: longitude + east / (111_320 * Math.cos((latitude * Math.PI) / 180)),
+  },
+});
 
 async function readDocuments(collectionId, allDescendants = false) {
   const results = await sendJson(`${FIRESTORE}:runQuery`, 'POST', {
@@ -90,6 +105,7 @@ async function findPosts() {
       status: fields.status.stringValue,
       createdAt: Date.parse(fields.createdAt.timestampValue),
       location: fields.location.geoPointValue,
+      lostAt: Date.parse(fields.lostAt.timestampValue),
       photoPath: fields.photoPath.stringValue,
     }))
     .sort((a, b) => b.createdAt - a.createdAt);
@@ -143,12 +159,7 @@ async function savePost(id, item, center) {
       color: text(color),
       sex: text(sex),
       photoPath: text(photoPath),
-      location: {
-        geoPointValue: {
-          latitude: latitude + item.north / 111_320,
-          longitude: longitude + item.east / (111_320 * Math.cos((latitude * Math.PI) / 180)),
-        },
-      },
+      location: point(latitude, longitude, item),
       place: text('Lugar de prueba'),
       lostAt: time(now - item.hours * HOUR),
       description: text('Reporte de prueba: esta mascota no existe.'),
@@ -179,7 +190,20 @@ async function findNotices() {
   }));
 }
 
-/** Borra los reportes de prueba, los avisos con personas inventadas y la cuenta de avisos del día. */
+async function findSightings() {
+  return (await readDocuments('sightings'))
+    .map(({ document: { name, fields } }) => ({
+      id: name.split('/').pop(),
+      postId: fields.postId.stringValue,
+      petName: fields.petName.stringValue || 'la mascota',
+      ownerId: fields.ownerId.stringValue,
+      spotterId: fields.spotterId.stringValue,
+      createdAt: Date.parse(fields.createdAt.timestampValue),
+    }))
+    .sort((a, b) => b.createdAt - a.createdAt);
+}
+
+/** Borra los reportes de prueba, lo enviado por personas inventadas o a ellas y los límites del día. */
 async function removeDemo(saved) {
   for (const post of saved.filter(({ demo }) => demo)) {
     await remove(`posts/${post.id}`, post.photoPath);
@@ -189,9 +213,14 @@ async function removeDemo(saved) {
       await remove(`notices/${notice.id}`, notice.photoPath);
     }
   }
+  for (const { id, ownerId, spotterId } of await findSightings()) {
+    if ([ownerId, spotterId].some((uid) => uid.startsWith('demo-'))) {
+      await remove(`sightings/${id}`);
+    }
+  }
   for (const { document } of await readDocuments('limits', true)) {
     const [, limit] = document.name.split('/documents/');
-    if (limit.endsWith('/notices')) await remove(limit);
+    if (/\/(notices|sightings)$/.test(limit)) await remove(limit);
   }
 }
 
@@ -204,8 +233,8 @@ const contact = (phone) =>
       }
     : none;
 
-/** Lee un aviso como lo haría esa persona, con las reglas de seguridad puestas. */
-async function readAs(uid, noticeId) {
+/** Lee un documento como lo haría esa persona, con las reglas de seguridad puestas. `null` si no puede. */
+async function readAs(uid, document) {
   const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
   const now = Math.floor(Date.now() / 1000);
   // Los emuladores aceptan una sesión sin firma. Firebase real la rechaza.
@@ -219,12 +248,17 @@ async function readAs(uid, noticeId) {
     exp: now + 3600,
     firebase: { sign_in_provider: 'custom', identities: {} },
   };
-  const response = await fetch(`${FIRESTORE}/notices/${noticeId}`, {
+  const response = await fetch(`${FIRESTORE}/${document}`, {
     headers: { Authorization: `Bearer ${encode({ alg: 'none', typ: 'JWT' })}.${encode(session)}.` },
   });
-  if (response.status === 403) return 'no puede abrir el aviso';
+  if (response.status === 403) return null;
   if (!response.ok) throw new Error(`${response.status}: ${await response.text()}`);
-  const { fields } = await response.json();
+  return (await response.json()).fields;
+}
+
+async function describeNoticeAs(uid, noticeId) {
+  const fields = await readAs(uid, `notices/${noticeId}`);
+  if (!fields) return 'no puede abrir el aviso';
   const phone = fields.ownerContact.mapValue?.fields.phone.stringValue;
   return phone ? `ve tu número: ${phone}` : 've el aviso, pero no tu número';
 }
@@ -262,7 +296,7 @@ const commands = {
     await removeDemo(saved);
     const amount = saved.filter(({ demo }) => demo).length;
     console.log(
-      `Listo: se borraron ${amount} reportes de prueba y sus avisos. Los tuyos siguen ahí.`,
+      `Listo: se borraron ${amount} reportes de prueba con sus avisos y pistas. Los tuyos siguen ahí.`,
     );
   },
   async aviso(saved) {
@@ -332,9 +366,71 @@ const commands = {
     for (const { id, finderId } of notices) {
       const { name } = finders.find((finder) => finder.id === finderId);
       console.log(`Aviso de ${name}:`);
-      console.log(`  ${name} ${await readAs(finderId, id)}.`);
-      console.log(`  Otra persona con cuenta ${await readAs('demo-curiosa', id)}.`);
+      console.log(`  ${name} ${await describeNoticeAs(finderId, id)}.`);
+      console.log(`  Otra persona con cuenta ${await describeNoticeAs('demo-curiosa', id)}.`);
     }
+  },
+  async pista(saved) {
+    const post = saved.find(({ demo, status }) => !demo && status === 'perdida');
+    if (!post) throw new Error('Primero publica en la app una mascota perdida.');
+    const sent = (await findSightings()).filter(
+      ({ postId, spotterId }) => postId === post.id && spotterId.startsWith('demo-'),
+    ).length;
+    if (sent === clues.length) {
+      throw new Error(
+        `Ya están las ${clues.length} pistas de prueba. Para empezar de nuevo: npm run demo:borrar`,
+      );
+    }
+    const clue = clues[sent];
+    const now = Date.now();
+    // Cada pista queda después de la anterior y antes de ahora.
+    const seenAt = post.lostAt + (1 - 0.6 ** (sent + 1)) * (now - post.lostAt);
+    const { latitude, longitude } = post.location;
+    await sendJson(`${FIRESTORE}/sightings/demo-${post.id}-${sent + 1}`, 'PATCH', {
+      fields: {
+        postId: text(post.id),
+        petName: text(post.name),
+        ownerId: text(post.ownerId),
+        spotterId: text('demo-camila'),
+        location: point(latitude, longitude, clue),
+        place: text(clue.place),
+        seenAt: time(seenAt),
+        direction: clue.direction ? text(clue.direction) : none,
+        note: text(clue.note ?? ''),
+        createdAt: time(now),
+        openedAt: none,
+      },
+    });
+    console.log(
+      `Listo: alguien vio a ${post.name || 'tu mascota'}. Pista ${sent + 1} de ${clues.length}: ${clue.place}.`,
+    );
+  },
+  async 've-pista'() {
+    const sighting = (await findSightings()).find(
+      ({ ownerId, spotterId }) => ownerId.startsWith('demo-') && !spotterId.startsWith('demo-'),
+    );
+    if (!sighting) {
+      throw new Error(
+        'Primero abre en la app una mascota de prueba, toca "La vi" y envía la pista.',
+      );
+    }
+    const document = `sightings/${sighting.id}`;
+    const seen = await readAs(sighting.ownerId, document);
+    const stranger = await readAs('demo-curiosa', document);
+    const format = { timeZone: 'America/Bogota', dateStyle: 'medium', timeStyle: 'short' };
+    console.log(`Tu última pista de ${sighting.petName}:`);
+    if (seen) {
+      const { latitude, longitude } = seen.location.geoPointValue;
+      const seenAt = new Date(seen.seenAt.timestampValue).toLocaleString('es-CO', format);
+      console.log('  El dueño la ve:');
+      console.log(
+        `    Lugar: ${seen.place.stringValue || 'sin nombre'} (${latitude}, ${longitude})`,
+      );
+      console.log(`    Hora: ${seenAt}`);
+      console.log(`    Iba hacia: ${seen.direction.stringValue ?? 'no se sabe'}`);
+      console.log(`    Nota: ${seen.note.stringValue || 'ninguna'}`);
+    } else console.log('  El dueño NO la puede abrir.');
+    console.log(`  Otra persona con cuenta ${stranger ? 'SÍ' : 'no'} la puede abrir.`);
   },
 };
 

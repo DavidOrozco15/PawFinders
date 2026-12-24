@@ -288,6 +288,71 @@ service cloud.firestore {
       }
     }
 
+    // CON-02: pista de quien vio a la mascota. Solo la leen esa persona y el dueño, y no lleva el
+    // nombre de quien la envió.
+    match /sightings/{sightingId} {
+      allow read: if isOwner(resource.data.ownerId) || isOwner(resource.data.spotterId);
+      // Al enviarla se comprueba que un intento anterior no la haya guardado.
+      allow get: if resource == null && request.auth.token.email_verified == true;
+      allow create: if isOwner(request.resource.data.spotterId)
+        && isNewSighting(request.resource.data)
+        && isCounted(request.resource.data.spotterId);
+      // El dueño marca que ya la vio. Lo demás no cambia: si hay un error, se elimina y se envía otra.
+      allow update: if isOwner(resource.data.ownerId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['openedAt'])
+        && resource.data.openedAt == null
+        && request.resource.data.openedAt == request.time;
+      allow delete: if isOwner(resource.data.ownerId) || isOwner(resource.data.spotterId);
+
+      function isNewSighting(data) {
+        let post = get(/databases/$(database)/documents/posts/$(data.postId)).data;
+        return data.keys().hasOnly([
+            'postId', 'petName', 'ownerId', 'spotterId', 'location', 'place', 'seenAt', 'direction',
+            'note', 'createdAt', 'openedAt'
+          ])
+          && post.status == 'perdida'
+          && data.ownerId == post.ownerId
+          && data.ownerId != data.spotterId
+          && data.petName == post.name
+          && data.location is latlng
+          && isPublicText(data.place, 100)
+          // El reloj del teléfono puede ir un poco adelantado.
+          && data.seenAt <= request.time + duration.value(10, 'm')
+          && data.direction in ['quieta', 'norte', 'sur', 'oriente', 'occidente', null]
+          && isPublicText(data.note, 300)
+          && data.createdAt == request.time
+          && data.openedAt == null;
+      }
+
+      // SEG-08: cada pista se guarda junto con su anotación en el límite diario.
+      function isCounted(uid) {
+        let limit = getAfter(/databases/$(database)/documents/users/$(uid)/limits/sightings).data;
+        return limit.sightingId == sightingId && limit.last == request.time;
+      }
+    }
+
+    // SEG-08: pistas enviadas el día de la última, 10 como máximo. Eliminar una no devuelve el cupo.
+    match /users/{uid}/limits/sightings {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && isLimit(request.resource.data)
+        && request.resource.data.count == 1;
+      allow update: if isOwner(uid)
+        && isLimit(request.resource.data)
+        && request.resource.data.count
+          == (day(resource.data.last) == day(request.time) ? resource.data.count + 1 : 1);
+
+      function isLimit(data) {
+        let sighting = /databases/$(database)/documents/sightings/$(data.sightingId);
+        return data.keys().hasOnly(['sightingId', 'last', 'count'])
+          && data.last == request.time
+          && data.count is int
+          && data.count <= 10
+          && !exists(sighting)
+          && existsAfter(sighting);
+      }
+    }
+
     // PRI-02: prueba de cada vez que alguien comparte su teléfono y de cuándo lo retira.
     match /users/{uid}/phoneShares/{shareId} {
       allow read: if isOwner(uid);

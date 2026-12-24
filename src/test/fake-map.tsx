@@ -19,4 +19,5 @@ export const fakeMapsModule = {
   default: FakeMap,
   Marker: FakeMarker,
   Circle: () => null,
+  Polyline: () => null,
 };

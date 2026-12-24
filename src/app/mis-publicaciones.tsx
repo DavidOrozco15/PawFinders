@@ -12,12 +12,14 @@ import { colors, fonts, spacing } from '@/constants/theme';
 import { usePostNotices } from '@/lib/notice-list';
 import { describeNotices } from '@/lib/notice-text';
 import { usePendingPosts, type PendingPost } from '@/lib/outbox';
-import { getLostLabel, matchSex } from '@/lib/pet-text';
+import { getLostLabel } from '@/lib/pet-text';
 import type { PhotoDraft } from '@/lib/photos';
 import { useMyPosts, type Post } from '@/lib/posts';
+import { usePostSightings } from '@/lib/sighting-list';
 import { describeDate, describeElapsed } from '@/lib/time-text';
+import { describeClues } from '@/lib/trail';
 
-/** BUS-01: reportes por enviar, activos y cerrados. El panel de búsqueda llega con el módulo 7. */
+/** BUS-01: reportes por enviar, activos y cerrados. */
 export default function MisPublicacionesScreen() {
   const router = useRouter();
   const { data: posts, failed } = useMyPosts();
@@ -106,6 +108,7 @@ function PostCard({ post, order }: { post: Post; order: number }) {
   const open = () => router.push({ pathname: '/publicacion/[id]', params });
   const closed = post.status === 'en-casa';
   const { data: notices = [] } = usePostNotices(post.id);
+  const { data: sightings = [] } = usePostSightings(post.id);
   return (
     <Animated.View
       entering={FadeInDown.duration(340).delay(Math.min(order, 6) * 45)}
@@ -123,7 +126,11 @@ function PostCard({ post, order }: { post: Post; order: number }) {
           detail={
             closed
               ? `Cerrada el ${describeDate(post.closedAt ?? post.createdAt)}`
-              : [describeElapsed(post.lostAt).replace('hace', 'Hace'), post.place]
+              : [
+                  describeElapsed(post.lostAt).replace('hace', 'Hace'),
+                  post.place,
+                  sightings.length > 0 && describeClues(sightings.length),
+                ]
                   .filter(Boolean)
                   .join(', ')
           }
@@ -150,8 +157,8 @@ function PostCard({ post, order }: { post: Post; order: number }) {
           </View>
           <View style={styles.wideButton}>
             <Button
-              label={`Ya ${matchSex(post.sex, 'la')} encontré`}
-              onPress={() => router.push({ pathname: '/publicacion/[id]/cerrar', params })}
+              label="Abrir panel"
+              onPress={() => router.push({ pathname: '/publicacion/[id]/busqueda', params })}
             />
           </View>
         </View>

@@ -21,9 +21,7 @@ export function Checkbox({ label, checked, onChange, link }: CheckboxProps) {
         aria-checked={checked}
         onPress={() => onChange(!checked)}
         style={styles.row}>
-        <View style={[styles.box, checked && styles.boxChecked]}>
-          {checked ? <Icon name="listo" size={20} color={colors.blanco} strokeWidth={3} /> : null}
-        </View>
+        <CheckMark checked={checked} />
         <Text style={styles.label}>{label}</Text>
       </Pressable>
       {link ? (
@@ -31,6 +29,15 @@ export function Checkbox({ label, checked, onChange, link }: CheckboxProps) {
           <Text style={styles.linkText}>{link.label}</Text>
         </Pressable>
       ) : null}
+    </View>
+  );
+}
+
+/** Cuadro de la casilla, sin texto. */
+export function CheckMark({ checked }: { checked: boolean }) {
+  return (
+    <View style={[styles.box, checked && styles.boxChecked]}>
+      {checked ? <Icon name="listo" size={20} color={colors.blanco} strokeWidth={3} /> : null}
     </View>
   );
 }

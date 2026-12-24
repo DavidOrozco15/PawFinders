@@ -15,6 +15,7 @@ import {
   type WriteBatch,
 } from 'firebase/firestore';
 
+import { countToday } from './daily-limit';
 import { db } from './firebase';
 import type { Coords } from './location';
 import { requireNetwork } from './network';
@@ -117,12 +118,6 @@ export const watchNotices = (
     },
     () => onChange({ failed: true }),
   );
-
-/** El día cambia a la medianoche de Colombia, igual que en las reglas. */
-const getDay = (time: number) => new Date(time - 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
-
-const countToday = (limit: DocumentData | undefined): number =>
-  limit && getDay(limit.last.toMillis()) === getDay(Date.now()) ? limit.count : 0;
 
 /** Evita llenar el formulario en vano. Quien decide es el servidor. */
 export async function isNoticeLimitReached(uid: string) {

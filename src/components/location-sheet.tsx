@@ -30,6 +30,13 @@ const texts = {
       'No hace falta para avisar: mueve el mapa con el dedo hasta el lugar. Si prefieres usar tu ubicación, actívala en los ajustes del teléfono y vuelve aquí.',
     skip: 'Marcar el lugar a mano',
   },
+  pista: {
+    title: 'Lleva el mapa hasta donde estás',
+    text: 'Usamos tu ubicación para abrir el mapa cerca de ti. Solo la leemos cuando tú lo pides. El dueño ve el lugar que marques, sin tu nombre.',
+    denied:
+      'No hace falta para enviar la pista: mueve el mapa con el dedo hasta el lugar. Si prefieres usar tu ubicación, actívala en los ajustes del teléfono y vuelve aquí.',
+    skip: 'Marcar el lugar a mano',
+  },
   cerca: {
     title: 'Mira qué mascotas se perdieron cerca',
     text: 'Usamos tu ubicación para centrar el mapa y medir distancias. Solo la leemos con la app abierta y los demás usuarios no la ven.',

@@ -2,7 +2,7 @@
 
 App para reportar y encontrar mascotas perdidas en Bucaramanga y su área metropolitana. Está hecha con React Native, Expo y Firebase, primero para Android.
 
-Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto, el reporte de una mascota perdida, “Mis publicaciones”, el panel de inicio, el mapa en vivo con filtros y su lista, los avisos de quien encuentra una mascota y la navegación de las 4 pestañas. Las demás pantallas dicen qué irá en ellas.
+Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto, el reporte de una mascota perdida, “Mis publicaciones”, el panel de inicio, el mapa en vivo con filtros y su lista, los avisos de quien encuentra una mascota, las pistas de quien la vio, el panel de búsqueda y la navegación de las 4 pestañas. Las demás pantallas dicen qué irá en ellas.
 
 ## Qué necesitas
 
@@ -85,9 +85,20 @@ Estos comandos hacen de la otra persona, para probar con una sola cuenta:
 | `npm run demo:mira`     | Dice si Laura, Andrés y una persona ajena ven tu número, con las reglas de seguridad puestas |
 | `npm run demo:responde` | El dueño inventado abre tu último aviso sobre una mascota de prueba y comparte su número     |
 
-Cada persona puede enviar 5 avisos al día. El límite lo aplican las reglas con `users/{uid}/limits/notices`. `npm run demo` y `npm run demo:borrar` lo reinician y borran los avisos con personas inventadas.
+Cada persona puede enviar 5 avisos al día. El límite lo aplican las reglas con `users/{uid}/limits/notices`. `npm run demo` y `npm run demo:borrar` lo reinician y borran los avisos con personas inventadas. Con las pistas hacen lo mismo.
 
 Cada autorización para compartir un teléfono queda en `users/{uid}/phoneShares`, con el texto aceptado, la fecha y la hora en que se retiró. Nadie puede borrarla.
+
+## Pistas y panel de búsqueda
+
+"La vi", en el detalle y en el mapa, le envía al dueño un lugar, una hora y hacia dónde iba la mascota. La pista no muestra quién la envió y solo la ven esa persona y el dueño. El panel de búsqueda junta los avisos, el recorrido de pistas y los primeros pasos.
+
+| Comando                 | Qué hace                                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------------- |
+| `npm run demo:pista`    | Alguien vio a tu mascota. Cada vez agrega una pista más nueva, hasta 4                       |
+| `npm run demo:ve-pista` | Muestra tu última pista como la ve el dueño inventado, y si una persona ajena la puede abrir |
+
+Cada persona puede enviar 10 pistas al día. El límite lo aplican las reglas con `users/{uid}/limits/sightings`. Los primeros pasos marcados se guardan solo en el teléfono, y sus consejos necesitan la revisión de un veterinario antes del lanzamiento.
 
 ## Pruebas
 
@@ -113,6 +124,8 @@ GitHub las corre todas en cada pull request.
 - `src/lib/posts.ts`: publicaciones, que ve cualquier cuenta confirmada. Nunca llevan teléfonos.
 - `src/lib/active-posts.tsx`: conexión en vivo que comparten Inicio, Mapa y la lista.
 - `src/lib/notices.ts`: avisos, que solo ven quien los envía y el dueño. `src/lib/notice-list.tsx` es su conexión en vivo.
+- `src/lib/sightings.ts`: pistas. `src/lib/sighting-list.tsx` es su conexión en vivo y `src/lib/trail.ts` las ordena en el recorrido.
+- `src/lib/first-steps.ts`: primeros pasos de cada reporte.
 - `src/lib/nearby.ts`: distancias, filtros, búsqueda y grupos de marcadores.
 - `src/lib/user-position.ts`: ubicación de la persona, solo en las pantallas que la usan.
 - `src/lib/post-draft.ts`: reporte sin publicar, guardado en el teléfono.
@@ -121,7 +134,7 @@ GitHub las corre todas en cada pull request.
 - `src/lib/photos.ts`: elegir, comprimir, subir y borrar fotos.
 - `scripts/emulators.mjs`: prende los emuladores y guarda sus datos.
 - `scripts/confirmar.mjs`: confirma los correos de las cuentas de prueba.
-- `scripts/demo.mjs`: reportes y avisos de prueba.
+- `scripts/demo.mjs`: reportes, avisos y pistas de prueba.
 - `firebase`: reglas de seguridad y sus pruebas. Todo está cerrado hasta que un módulo abra lo que necesita.
 
 ## Ramas

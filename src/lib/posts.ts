@@ -276,22 +276,26 @@ export const closePost = (id: string, returnedBy: Return | null) =>
     failMissing,
   );
 
-/** PUB-06: borra el reporte, su foto y los avisos que recibió, con sus lugares y teléfonos. */
+/** PUB-06: borra el reporte, su foto y los avisos y pistas que recibió, con sus lugares y teléfonos. */
 export async function deletePost({
   id,
   ownerId,
   photoPath,
 }: Pick<Post, 'id' | 'ownerId' | 'photoPath'>) {
   await requireNetwork();
-  const { docs: notices } = await withDeadline(
-    getDocs(
-      query(collection(db, 'notices'), where('ownerId', '==', ownerId), where('postId', '==', id)),
-    ),
+  const findReceived = async (name: 'notices' | 'sightings') =>
+    (
+      await getDocs(
+        query(collection(db, name), where('ownerId', '==', ownerId), where('postId', '==', id)),
+      )
+    ).docs;
+  const [notices, sightings] = await withDeadline(
+    Promise.all([findReceived('notices'), findReceived('sightings')]),
   );
   await changePost(
     id,
     (transaction) => {
-      notices.forEach((notice) => transaction.delete(notice.ref));
+      [...notices, ...sightings].forEach((item) => transaction.delete(item.ref));
       transaction.delete(getPostRef(id));
     },
     () => {},

@@ -11,11 +11,11 @@ export default function PoliticaScreen() {
         },
         {
           title: 'Qué guardamos hoy',
-          text: 'Tu correo, tu contraseña cifrada y la fecha en que diste cada permiso. Si los agregas, también tu nombre, tu foto, tu teléfono y las fichas de tus mascotas. Si publicas una mascota perdida, guardamos su foto, el punto del mapa, la fecha y lo que escribas. Si avisas que encontraste una mascota, guardamos la foto, el lugar, la nota y, si lo autorizas, tu teléfono. A las fotos les quitamos el lugar donde se tomaron.',
+          text: 'Tu correo, tu contraseña cifrada y la fecha en que diste cada permiso. Si los agregas, también tu nombre, tu foto, tu teléfono y las fichas de tus mascotas. Si publicas una mascota perdida, guardamos su foto, el punto del mapa, la fecha y lo que escribas. Si avisas que encontraste una mascota, guardamos la foto, el lugar, la nota y, si lo autorizas, tu teléfono. Si envías una pista de una mascota que viste, guardamos el lugar, la hora, hacia dónde iba y la nota. A las fotos les quitamos el lugar donde se tomaron.',
         },
         {
           title: 'Para qué lo usamos',
-          text: 'Para que entres a tu cuenta, para cuidarla y para avisarte. Las fichas sirven para reportar más rápido a una mascota perdida, y solo tú las ves. Un reporte lo ve cualquier persona con cuenta, con el punto del mapa que marcaste. Un aviso solo lo ven quien lo envió y el dueño de la mascota. Leemos tu ubicación solo con la app abierta. Tu teléfono nunca sale en una publicación: lo ve únicamente la persona con quien lo compartes, y puedes dejar de compartirlo desde el aviso.',
+          text: 'Para que entres a tu cuenta, para cuidarla y para avisarte. Las fichas sirven para reportar más rápido a una mascota perdida, y solo tú las ves. Un reporte lo ve cualquier persona con cuenta, con el punto del mapa que marcaste. Un aviso solo lo ven quien lo envió y el dueño de la mascota. Una pista también, y al dueño no le mostramos quién la envió. Leemos tu ubicación solo con la app abierta. Tu teléfono nunca sale en una publicación: lo ve únicamente la persona con quien lo compartes, y puedes dejar de compartirlo desde el aviso.',
         },
         {
           title: 'Tus derechos',

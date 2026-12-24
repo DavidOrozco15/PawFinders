@@ -34,7 +34,7 @@ import {
   type NearbyPost,
   type Region,
 } from '@/lib/nearby';
-import { describePet, getStatusLabel } from '@/lib/pet-text';
+import { describePet, getStatusLabel, matchSex } from '@/lib/pet-text';
 import { useSession } from '@/lib/session';
 import { createStoredValue } from '@/lib/stored-value';
 import { describeElapsed } from '@/lib/time-text';
@@ -335,7 +335,7 @@ function AccuracyNotice({ position }: { position: Position }) {
   );
 }
 
-/** MAP-05. "La vi" llega con el módulo 7. */
+/** MAP-05. */
 function PostCard({ post, own, onClose }: { post: NearbyPost; own: boolean; onClose: () => void }) {
   const router = useRouter();
   const now = useNow();
@@ -370,10 +370,25 @@ function PostCard({ post, own, onClose }: { post: NearbyPost; own: boolean; onCl
           </StatusBadge>
         </View>
       </View>
-      <Button
-        label={own ? 'Ver mi reporte' : 'Ver detalle'}
-        onPress={() => router.push({ pathname: '/publicacion/[id]', params: { id: post.id } })}
-      />
+      <View style={styles.cardButtons}>
+        {!own && post.status === 'perdida' ? (
+          <View style={styles.cardButton}>
+            <Button
+              label={`${matchSex(post.sex, 'La')} vi`}
+              variant="suave"
+              onPress={() =>
+                router.push({ pathname: '/publicacion/[id]/vi', params: { id: post.id } })
+              }
+            />
+          </View>
+        ) : null}
+        <View style={styles.cardButton}>
+          <Button
+            label={own ? 'Ver mi reporte' : 'Ver detalle'}
+            onPress={() => router.push({ pathname: '/publicacion/[id]', params: { id: post.id } })}
+          />
+        </View>
+      </View>
     </Animated.View>
   );
 }
@@ -473,6 +488,8 @@ const styles = StyleSheet.create({
     borderRadius: 30,
     backgroundColor: colors.blanco,
   },
+  cardButtons: { flexDirection: 'row', gap: 10 },
+  cardButton: { flex: 1 },
   cardRow: { flexDirection: 'row', gap: 14 },
   cardPhoto: { width: 108, height: 108, borderRadius: 22 },
   cardText: { flex: 1, gap: spacing.xs },

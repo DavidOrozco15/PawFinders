@@ -1,43 +1,22 @@
-import { createContext, use, useEffect, useState, type PropsWithChildren } from 'react';
+import { createContext, use, type PropsWithChildren } from 'react';
 
 import { isAnswerUnread } from './notice-text';
 import { getNoticeId, watchNotices, type Notice } from './notices';
 import { useSession } from './session';
+import { useSightings } from './sighting-list';
+import { useMailbox, type Mailbox } from './use-mailbox';
 import type { Watched } from './use-watched';
 
-type Notices = {
-  /** Avisos sobre las mascotas propias. */
-  received: Watched<Notice[]>;
-  /** Avisos que la persona envió. */
-  sent: Watched<Notice[]>;
-};
+const NoticesContext = createContext<Mailbox<Notice> | null>(null);
 
-const initial: Notices = { received: { failed: false }, sent: { failed: false } };
-
-const NoticesContext = createContext<Notices | null>(null);
+type OnChange = (state: Watched<Notice[]>) => void;
+const watchReceived = (uid: string, onChange: OnChange) => watchNotices('ownerId', uid, onChange);
+const watchSent = (uid: string, onChange: OnChange) => watchNotices('finderId', uid, onChange);
 
 /** Una sola conexión para las pestañas, los reportes y los avisos. */
 export function NoticesProvider({ uid, children }: PropsWithChildren<{ uid: string | null }>) {
-  const [saved, setSaved] = useState<{ uid: string; notices: Notices } | null>(null);
-
-  useEffect(() => {
-    if (!uid) return;
-    const update = (changes: Partial<Notices>) =>
-      setSaved((current) => ({
-        uid,
-        notices: { ...(current?.uid === uid ? current.notices : initial), ...changes },
-      }));
-    const stops = [
-      watchNotices('ownerId', uid, (received) => update({ received })),
-      watchNotices('finderId', uid, (sent) => update({ sent })),
-    ];
-    return () => stops.forEach((stop) => stop());
-  }, [uid]);
-
   return (
-    <NoticesContext value={saved && saved.uid === uid ? saved.notices : initial}>
-      {children}
-    </NoticesContext>
+    <NoticesContext value={useMailbox(uid, watchReceived, watchSent)}>{children}</NoticesContext>
   );
 }
 
@@ -61,11 +40,13 @@ export function useMyNotice(postId: string): Watched<Notice | null> {
   return { ...sent, data: sent.data && (sent.data.find((notice) => notice.id === id) ?? null) };
 }
 
-/** Avisos sin abrir y respuestas sin ver. */
+/** Avisos y pistas sin abrir, y respuestas sin ver. */
 export function useUnreadCount(): number {
   const { received, sent } = useNotices();
+  const { received: sightings } = useSightings();
   return (
     (received.data?.filter(({ openedAt }) => !openedAt).length ?? 0) +
+    (sightings.data?.filter(({ openedAt }) => !openedAt).length ?? 0) +
     (sent.data?.filter(isAnswerUnread).length ?? 0)
   );
 }
