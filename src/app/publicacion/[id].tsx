@@ -1,0 +1,213 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { AccountScreen, Hero } from '@/components/account-screen';
+import { Button } from '@/components/button';
+import { Icon } from '@/components/icon';
+import { LoadState } from '@/components/load-state';
+import { Photo } from '@/components/photo';
+import { PlaceMap } from '@/components/place-map';
+import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { describeBehavior, getLostLabel } from '@/lib/pet-text';
+import { usePost, type Post } from '@/lib/posts';
+import { useSession } from '@/lib/session';
+import { describeDay, describeElapsed, describeHour } from '@/lib/time-text';
+
+const speciesNames = { perro: 'Perro', gato: 'Gato', otra: 'Otra' } as const;
+
+/** CON-01 y PRI-01: detalle de un reporte, sin teléfonos. */
+export default function PublicacionScreen() {
+  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { data: post, failed } = usePost(id);
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  if (post) return <PostDetail post={post} onBack={goBack} />;
+  return (
+    <AccountScreen back={{ onPress: goBack }}>
+      {post === null ? (
+        <Hero icon="huella" title="Este reporte ya no está">
+          Puede que su familia lo haya retirado.
+        </Hero>
+      ) : (
+        <LoadState failed={failed} />
+      )}
+    </AccountScreen>
+  );
+}
+
+function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
+  const insets = useSafeAreaInsets();
+  const own = useSession().user?.uid === post.ownerId;
+  const facts = [
+    { label: 'Especie', value: speciesNames[post.species] },
+    { label: post.species === 'otra' ? 'Animal' : 'Raza', value: post.breed },
+    { label: 'Color', value: post.color },
+  ].filter(({ value }) => value);
+  const behavior = describeBehavior(post.behavior, post.sex);
+
+  return (
+    <ScrollView
+      style={styles.root}
+      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.md }]}>
+      <View>
+        <Photo
+          path={post.photoPath}
+          label={post.name ? `Foto de ${post.name}` : 'Foto de la mascota'}
+          icon="huella"
+          iconSize={96}
+          style={styles.photo}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Volver"
+          onPress={onBack}
+          style={[styles.back, { top: insets.top + spacing.sm }]}>
+          <Icon name="volver" />
+        </Pressable>
+      </View>
+
+      <View style={styles.body}>
+        <View style={styles.heading}>
+          <Text accessibilityRole="header" style={styles.name}>
+            {post.name || 'Sin nombre'}
+          </Text>
+          <Text style={styles.badge}>
+            {getLostLabel(post.sex)} {describeElapsed(post.lostAt)}
+          </Text>
+        </View>
+
+        <View style={styles.row}>
+          {facts.map(({ label, value }) => (
+            <View key={label} style={styles.fact}>
+              <Text style={styles.label}>{label}</Text>
+              <Text style={styles.value}>{value}</Text>
+            </View>
+          ))}
+        </View>
+
+        <View style={styles.row}>
+          <PlaceMap
+            initial={post.location}
+            close
+            label="Mapa con el último lugar donde la vieron"
+            style={styles.map}
+          />
+          <View style={styles.place}>
+            <Text style={styles.label}>Última vez</Text>
+            <Text style={styles.placeName}>{post.place || 'Punto marcado en el mapa'}</Text>
+            <Text style={styles.label}>
+              {describeDay(post.lostAt)}, {describeHour(post.lostAt)}
+            </Text>
+            {behavior ? <Text style={styles.behavior}>{behavior}</Text> : null}
+          </View>
+        </View>
+
+        {post.description ? <Text style={styles.description}>{post.description}</Text> : null}
+      </View>
+
+      <View style={styles.footer}>
+        {own ? (
+          <Text style={styles.note}>
+            Es tu reporte. Así lo ven los demás: tu teléfono no se muestra.
+          </Text>
+        ) : (
+          <>
+            {/* "La vi" llega con el módulo 7 y "Está conmigo", con el 6. */}
+            <View style={styles.actions}>
+              <View style={styles.action}>
+                <Button label="La vi" onPress={() => {}} disabled />
+              </View>
+              <View style={styles.action}>
+                <Button label="Está conmigo" onPress={() => {}} disabled />
+              </View>
+            </View>
+            <Text style={styles.note}>
+              Muy pronto podrás avisarle a su familia desde aquí. El teléfono del dueño no se
+              muestra.
+            </Text>
+          </>
+        )}
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.hueso },
+  content: { flexGrow: 1 },
+  photo: { height: 320, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 },
+  back: {
+    position: 'absolute',
+    left: spacing.md,
+    width: 48,
+    height: 48,
+    borderRadius: radius.boton,
+    backgroundColor: colors.blanco,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  body: { padding: spacing.md, gap: spacing.sm },
+  heading: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  name: { flexShrink: 1, fontFamily: fonts.titulo, fontSize: 34, color: colors.tinta },
+  badge: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    overflow: 'hidden',
+    backgroundColor: colors.amarillo,
+    fontFamily: fonts.textoFuerte,
+    fontSize: 14,
+    color: colors.tinta,
+  },
+  row: { flexDirection: 'row', gap: spacing.sm },
+  fact: { flex: 1, padding: 14, gap: 2, borderRadius: 22, backgroundColor: colors.blanco },
+  label: { fontFamily: fonts.textoSemi, fontSize: 14, color: colors.tintaSuave },
+  value: { fontFamily: fonts.textoFuerte, fontSize: 16, color: colors.tinta },
+  map: { flex: 1, minHeight: 160, borderRadius: radius.bloque },
+  place: {
+    flex: 1,
+    padding: spacing.md,
+    gap: spacing.xs,
+    borderRadius: radius.bloque,
+    backgroundColor: colors.blanco,
+  },
+  placeName: { fontFamily: fonts.titulo, fontSize: 18, lineHeight: 22, color: colors.tinta },
+  behavior: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 14,
+    overflow: 'hidden',
+    backgroundColor: colors.amarilloClaro,
+    fontFamily: fonts.textoFuerte,
+    fontSize: 14,
+    color: colors.tinta,
+  },
+  description: {
+    padding: spacing.md,
+    borderRadius: 24,
+    overflow: 'hidden',
+    backgroundColor: colors.blanco,
+    fontFamily: fonts.textoSemi,
+    fontSize: 16,
+    lineHeight: 23,
+    color: colors.tinta,
+  },
+  footer: { marginTop: 'auto', paddingHorizontal: spacing.md, gap: 10 },
+  actions: { flexDirection: 'row', gap: spacing.sm },
+  action: { flex: 1 },
+  note: {
+    fontFamily: fonts.textoSemi,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+    color: colors.tintaSuave,
+  },
+});

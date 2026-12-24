@@ -8,7 +8,10 @@ import { colors, fonts, radius, spacing } from '@/constants/theme';
 
 type AccountScreenProps = {
   title?: string;
-  back?: { label?: string; onPress: () => void };
+  /** `cerrar` muestra una equis en lugar de la flecha. */
+  back?: { label?: string; cerrar?: boolean; onPress: () => void };
+  /** Paso actual de un formulario, por ejemplo 1 de 3. */
+  step?: { current: number; total: number };
   /** Botón a la derecha del título. */
   action?: { icon: IconName; label: string; onPress: () => void };
   children: ReactNode;
@@ -16,8 +19,8 @@ type AccountScreenProps = {
   footer?: ReactNode;
 };
 
-/** Marco de las pantallas de cuenta, perfil y mascotas: encabezado, contenido y botones abajo. */
-export function AccountScreen({ title, back, action, children, footer }: AccountScreenProps) {
+/** Marco de las pantallas de cuenta, perfil, mascotas y publicaciones: encabezado, contenido y botones abajo. */
+export function AccountScreen({ title, back, step, action, children, footer }: AccountScreenProps) {
   const insets = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.root}>
@@ -31,15 +34,20 @@ export function AccountScreen({ title, back, action, children, footer }: Account
           {back ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={back.label ?? 'Volver'}
+              accessibilityLabel={back.label ?? (back.cerrar ? 'Cerrar' : 'Volver')}
               onPress={back.onPress}
               style={styles.headerButton}>
-              <Icon name="volver" />
+              <Icon name={back.cerrar ? 'equis' : 'volver'} />
             </Pressable>
           ) : null}
           {title ? (
             <Text accessibilityRole="header" style={styles.title}>
               {title}
+            </Text>
+          ) : null}
+          {step ? (
+            <Text style={styles.stepText}>
+              {step.current} de {step.total}
             </Text>
           ) : null}
           {action ? (
@@ -52,6 +60,13 @@ export function AccountScreen({ title, back, action, children, footer }: Account
             </Pressable>
           ) : null}
         </View>
+        {step ? (
+          <View style={styles.steps}>
+            {Array.from({ length: step.total }, (_, index) => (
+              <View key={index} style={[styles.step, index < step.current && styles.stepDone]} />
+            ))}
+          </View>
+        ) : null}
         <View style={styles.body}>{children}</View>
         {footer ? <View style={styles.footer}>{footer}</View> : null}
       </ScrollView>
@@ -102,6 +117,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   title: { flex: 1, fontFamily: fonts.titulo, fontSize: 23, color: colors.tinta },
+  stepText: { fontFamily: fonts.textoFuerte, fontSize: 15, color: colors.tintaSuave },
+  steps: { flexDirection: 'row', gap: spacing.xs, marginBottom: spacing.md },
+  step: { flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.borde },
+  stepDone: { backgroundColor: colors.verdeProfundo },
   body: { gap: 20 },
   footer: { marginTop: 'auto', paddingTop: spacing.lg, gap: 10 },
   hero: {

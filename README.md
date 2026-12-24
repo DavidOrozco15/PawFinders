@@ -2,7 +2,7 @@
 
 App para reportar y encontrar mascotas perdidas en Bucaramanga y su área metropolitana. Está hecha con React Native, Expo y Firebase, primero para Android.
 
-Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto y la navegación de las 4 pestañas. Las demás pantallas dicen qué irá en ellas.
+Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto, el reporte de una mascota perdida y la navegación de las 4 pestañas. Las demás pantallas dicen qué irá en ellas.
 
 ## Qué necesitas
 
@@ -48,6 +48,12 @@ La app convierte cada foto en un JPG de 1600 px como máximo, sin el lugar donde
 
 En Expo Go, el permiso de la cámara es de Expo Go: para volver a activarlo, abre los ajustes de esa app en el teléfono.
 
+## Publicaciones
+
+El mapa usa Google Maps. Expo Go ya trae la clave; la app instalada necesitará una propia. En el navegador solo se ve una cuadrícula que se arrastra, porque ese mapa no existe para la web.
+
+Cada persona puede publicar 2 reportes al día, y el día cambia a la medianoche de Colombia. El límite lo aplican las reglas de Firestore con `users/{uid}/limits/posts`, que guarda la hora de las dos últimas publicaciones. Para probarlo otra vez el mismo día, borra ese documento en http://localhost:4000/firestore.
+
 ## Pruebas
 
 | Comando                | Qué revisa                                                 |
@@ -69,6 +75,9 @@ GitHub las corre todas en cada pull request.
 - `src/lib/session.tsx`: estado de la cuenta. Decide qué pantallas se pueden abrir.
 - `src/lib/consents.ts`: textos que cada persona acepta. Si uno cambia, sube su versión para volver a pedirlo.
 - `src/lib/profile.ts` y `src/lib/pets.ts`: perfil y fichas de mascotas. El teléfono va en un documento aparte que solo lee su dueño.
+- `src/lib/posts.ts`: publicaciones, que ve cualquier cuenta confirmada. Nunca llevan teléfonos.
+- `src/lib/post-draft.ts`: reporte sin publicar, guardado en el teléfono.
+- `src/lib/location.ts`: ubicación y nombre del barrio.
 - `src/lib/photos.ts`: elegir, comprimir, subir y borrar fotos.
 - `firebase`: reglas de seguridad y sus pruebas. Todo está cerrado hasta que un módulo abra lo que necesita.
 

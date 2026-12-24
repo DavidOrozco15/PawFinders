@@ -1,14 +1,16 @@
 import { useSyncExternalStore } from 'react';
 
 import type { Pet } from '@/lib/pets';
+import type { NewPost, Post } from '@/lib/posts';
 import type { Profile } from '@/lib/profile';
 import type { Watched } from '@/lib/use-watched';
 
-type Data = { profile: Watched<Profile>; pets: Watched<Pet[]> };
+type Data = { profile: Watched<Profile>; pets: Watched<Pet[]>; posts: Watched<Post[]> };
 
 const empty: Data = {
   profile: { data: { name: '', phone: '', photoPath: null }, failed: false },
   pets: { data: [], failed: false },
+  posts: { data: [], failed: false },
 };
 
 let data = empty;
@@ -19,7 +21,7 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
-/** Reemplaza el perfil y las mascotas en las pruebas de pantallas, con datos en memoria. */
+/** Reemplaza el perfil, las mascotas y las publicaciones en las pruebas de pantallas, con datos en memoria. */
 export const fakeData = {
   get: () => data,
   set(changes: Partial<Data>) {
@@ -64,5 +66,39 @@ export const fakePetsModule = {
   deletePet: jest.fn(async (_: string, pet: Pet) => {
     const others = (data.pets.data ?? []).filter((item) => item.id !== pet.id);
     fakeData.set({ pets: { data: others, failed: false } });
+  }),
+};
+
+export const miloPost: Post = {
+  id: 'reporte-milo',
+  ownerId: 'ana',
+  petId: 'milo',
+  status: 'perdida',
+  name: 'Milo',
+  species: 'gato',
+  breed: 'Criollo',
+  color: 'Naranja',
+  sex: 'macho',
+  photoPath: 'posts/ana/reporte-milo/1.jpg',
+  location: { latitude: 7.12, longitude: -73.11 },
+  place: 'Provenza',
+  lostAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
+  description: 'Collar verde',
+  behavior: 'asustadiza',
+};
+
+class FakePostLimitError extends Error {}
+
+export const fakePostsModule = {
+  PostLimitError: FakePostLimitError,
+  useMyPosts: () => useSyncExternalStore(subscribe, () => data.posts),
+  usePost: (id: string) => {
+    const posts = useSyncExternalStore(subscribe, () => data.posts);
+    return { data: posts.data?.find((post) => post.id === id) ?? null, failed: posts.failed };
+  },
+  createPostId: () => 'reporte-nuevo',
+  publishPost: jest.fn(async (ownerId: string, { photo, ...values }: NewPost) => {
+    const post: Post = { ...values, ownerId, status: 'perdida', photoPath: `posts/${photo.uri}` };
+    fakeData.set({ posts: { data: [...(data.posts.data ?? []), post], failed: false } });
   }),
 };

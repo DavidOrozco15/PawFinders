@@ -1,0 +1,242 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+  type RulesTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  GeoPoint,
+  query,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import { deleteObject, getBytes, listAll, ref, uploadBytes } from 'firebase/storage';
+
+const readRules = (name: string) => readFileSync(join(__dirname, '..', name), 'utf8');
+
+let env: RulesTestEnvironment;
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-pawfinders-publicaciones',
+    firestore: { rules: readRules('firestore.rules') },
+    storage: { rules: readRules('storage.rules') },
+  });
+});
+
+beforeEach(() => env.clearFirestore());
+afterAll(async () => {
+  await env.clearStorage();
+  await env.cleanup();
+});
+
+const ana = () => env.authenticatedContext('ana', { email_verified: true });
+const luis = () => env.authenticatedContext('luis', { email_verified: true });
+const unconfirmed = () => [
+  env.authenticatedContext('ana', { email_verified: false }),
+  env.unauthenticatedContext(),
+];
+
+const LIMIT = 'users/ana/limits/posts';
+const HOUR = 60 * 60 * 1000;
+const hoursAgo = (hours: number) => Timestamp.fromMillis(Date.now() - hours * HOUR);
+
+const post = (id: string, changes = {}) => ({
+  ownerId: 'ana',
+  petId: 'milo',
+  status: 'perdida',
+  name: 'Milo',
+  species: 'gato',
+  breed: 'Criollo',
+  color: 'Naranja',
+  sex: 'macho',
+  photoPath: `posts/ana/${id}/1.jpg`,
+  location: new GeoPoint(7.12, -73.11),
+  place: 'Calle 105 # 23-45, Provenza',
+  lostAt: hoursAgo(2),
+  description: 'Collar verde.\nResponde a su nombre.',
+  behavior: 'asustadiza',
+  createdAt: serverTimestamp(),
+  ...changes,
+});
+
+/** Publica como la app: el reporte y su anotación en el límite, juntos. */
+async function publish(id: string, changes = {}, limitChanges = {}, context = ana()) {
+  const db = context.firestore();
+  const limit = (await getDoc(doc(db, LIMIT))).data();
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'posts', id), post(id, changes));
+  batch.set(doc(db, LIMIT), {
+    postId: id,
+    last: serverTimestamp(),
+    previous: limit?.last ?? null,
+    ...limitChanges,
+  });
+  return batch.commit();
+}
+
+const seedLimit = (last: Timestamp, previous: Timestamp | null) =>
+  env.withSecurityRulesDisabled((context) =>
+    setDoc(doc(context.firestore(), LIMIT), { postId: 'vieja', last, previous }),
+  );
+
+describe('quién ve una publicación', () => {
+  beforeEach(async () => {
+    await assertSucceeds(publish('uno'));
+  });
+
+  it('la ve cualquier cuenta con el correo confirmado', async () => {
+    const db = luis().firestore();
+    await assertSucceeds(getDoc(doc(db, 'posts/uno')));
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(db, 'posts'),
+          where('ownerId', '==', 'ana'),
+          where('status', '==', 'perdida'),
+        ),
+      ),
+    );
+    for (const context of unconfirmed()) {
+      await assertFails(getDoc(doc(context.firestore(), 'posts/uno')));
+    }
+  });
+
+  it('nadie la cambia ni la borra todavía', async () => {
+    for (const context of [ana(), luis()]) {
+      await assertFails(updateDoc(doc(context.firestore(), 'posts/uno'), { name: 'Otro' }));
+      await assertFails(deleteDoc(doc(context.firestore(), 'posts/uno')));
+    }
+  });
+});
+
+describe('límite de 2 al día', () => {
+  it('rechaza la tercera', async () => {
+    await assertSucceeds(publish('uno'));
+    await assertSucceeds(publish('dos'));
+    await assertFails(publish('tres'));
+  });
+
+  it('vuelve a permitir al día siguiente', async () => {
+    await seedLimit(hoursAgo(24), hoursAgo(25));
+    await assertSucceeds(publish('uno'));
+    await assertSucceeds(publish('dos'));
+    await assertFails(publish('tres'));
+  });
+
+  it('cambia de día a la medianoche de Colombia', async () => {
+    const now = new Date();
+    const today = new Date(now.getTime() - 5 * HOUR);
+    today.setUTCHours(0, 0, 0, 0);
+    const midnight = today.getTime() + 5 * HOUR;
+    await seedLimit(Timestamp.now(), Timestamp.fromMillis(midnight + 1));
+    await assertFails(publish('uno'));
+    await seedLimit(Timestamp.now(), Timestamp.fromMillis(midnight - 1));
+    await assertSucceeds(publish('uno'));
+  });
+
+  it('no se puede publicar sin anotarla', async () => {
+    const db = ana().firestore();
+    await assertFails(setDoc(doc(db, 'posts/uno'), post('uno')));
+    await assertSucceeds(publish('uno'));
+    await assertFails(setDoc(doc(db, 'posts/dos'), post('dos')));
+  });
+
+  it('no se puede publicar más de una con la misma anotación', async () => {
+    const db = ana().firestore();
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'posts/uno'), post('uno'));
+    batch.set(doc(db, 'posts/dos'), post('dos'));
+    batch.set(doc(db, LIMIT), { postId: 'uno', last: serverTimestamp(), previous: null });
+    await assertFails(batch.commit());
+  });
+
+  it('no se puede borrar, falsear ni cambiar sin publicar', async () => {
+    await assertSucceeds(publish('uno'));
+    await assertFails(publish('dos', {}, { previous: null }));
+    await assertFails(publish('dos', {}, { previous: hoursAgo(48) }));
+    await assertFails(publish('dos', {}, { last: hoursAgo(48) }));
+    const db = ana().firestore();
+    await assertFails(deleteDoc(doc(db, LIMIT)));
+    const { last } = (await getDoc(doc(db, LIMIT))).data() ?? {};
+    for (const postId of ['uno', 'inventada']) {
+      await assertFails(
+        setDoc(doc(db, LIMIT), { postId, last: serverTimestamp(), previous: last }),
+      );
+    }
+    await assertFails(getDoc(doc(luis().firestore(), LIMIT)));
+  });
+});
+
+it('acepta los datos opcionales vacíos', async () => {
+  await assertSucceeds(
+    publish('uno', {
+      petId: null,
+      name: '',
+      breed: '',
+      color: '',
+      sex: null,
+      place: '',
+      description: '',
+      behavior: null,
+    }),
+  );
+});
+
+it.each([
+  ['a nombre de otra persona', { ownerId: 'luis' }],
+  ['con un campo de más', { phone: '3005550142' }],
+  ['con un teléfono en la descripción', { description: 'Llamar al\n300 555 01-42 gracias' }],
+  ['con un teléfono en el lugar', { place: 'Cabecera +57 (300) 5550142' }],
+  ['con un teléfono en el nombre', { name: 'Milo 3005550142' }],
+  ['sin foto', { photoPath: null }],
+  ['con la foto privada de la ficha', { photoPath: 'users/ana/pets/milo/1.jpg' }],
+  ['sin un punto en el mapa', { location: null }],
+  ['con una fecha futura', { lostAt: hoursAgo(-1) }],
+  ['sin fecha', { lostAt: null }],
+  ['con una especie desconocida', { species: 'dragón' }],
+  ['con otro estado', { status: 'en-casa' }],
+  ['con una descripción muy larga', { description: 'a'.repeat(501) }],
+  ['con otra hora de publicación', { createdAt: hoursAgo(1) }],
+])('rechaza un reporte %s', async (_, changes) => {
+  await assertFails(publish('uno', changes));
+});
+
+it('rechaza un reporte sin el correo confirmado', async () => {
+  const [context] = unconfirmed();
+  const db = context.firestore();
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'posts/uno'), post('uno'));
+  batch.set(doc(db, LIMIT), { postId: 'uno', last: serverTimestamp(), previous: null });
+  await assertFails(batch.commit());
+});
+
+it('la foto la sube su dueña y la ve cualquier cuenta confirmada', async () => {
+  const jpg = { contentType: 'image/jpeg' };
+  const small = new Uint8Array(10);
+  const path = 'posts/ana/uno/1.jpg';
+  await assertFails(uploadBytes(ref(luis().storage(), path), small, jpg));
+  await assertSucceeds(uploadBytes(ref(ana().storage(), path), small, jpg));
+  await assertSucceeds(getBytes(ref(luis().storage(), path)));
+  await assertFails(listAll(ref(luis().storage(), 'posts/ana/uno')));
+  await assertFails(deleteObject(ref(luis().storage(), path)));
+  await assertFails(uploadBytes(ref(ana().storage(), path), small, jpg));
+  await assertFails(
+    uploadBytes(ref(ana().storage(), 'posts/ana/uno/2.gif'), small, { contentType: 'image/gif' }),
+  );
+  for (const context of unconfirmed()) {
+    await assertFails(getBytes(ref(context.storage(), path)));
+  }
+});

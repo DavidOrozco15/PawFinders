@@ -54,3 +54,13 @@ export function getMicrochipError(value: string): string | null {
   if (!code || /^\d{9,15}$/.test(code)) return null;
   return 'El microchip tiene entre 9 y 15 números';
 }
+
+/**
+ * PRI-01: nadie puede dejar un teléfono en un texto público. El servidor repite esta
+ * revisión en `firebase/firestore.rules`.
+ */
+export function getPublicTextError(value: string): string | null {
+  return /\d([\s.()+-]*\d){9,}/.test(value)
+    ? 'Quita el teléfono o el número largo. Quien la encuentre te avisará por la app.'
+    : null;
+}

@@ -30,7 +30,12 @@ export default function InicioScreen() {
       </Link>
 
       <View style={styles.row}>
-        <Tile href="/publicar" icon="alerta" label="Perdí mi mascota" color={colors.amarillo} />
+        <Tile
+          href="/publicar/mascota"
+          icon="alerta"
+          label="Perdí mi mascota"
+          color={colors.amarillo}
+        />
         <Tile
           href="/publicar"
           icon="ojo"
