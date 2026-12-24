@@ -86,11 +86,11 @@ export default function PoliticaScreen() {
             },
             {
               title: 'Los avisos y las pistas',
-              text: 'Solo los ven quien los envió y el dueño de la mascota. Al dueño no le mostramos quién envió una pista.',
+              text: 'Solo los ven quien los envió, el dueño de la mascota y quien administra la app. Al dueño no le mostramos quién envió una pista.',
             },
             {
               title: 'Los reclamos',
-              text: 'Solo los ven quien lo envió y quien cuida a la mascota, que ve tu teléfono únicamente si acepta el reclamo.',
+              text: 'Solo los ven quien lo envió, quien administra la app y quien cuida a la mascota, que ve tu teléfono únicamente si acepta el reclamo.',
             },
             {
               title: 'Lo que nadie más ve en la app',
@@ -98,7 +98,7 @@ export default function PoliticaScreen() {
             },
             {
               title: 'Quien administra la app',
-              text: 'Lee los mensajes que nos envías. Cuando alguien reporta algo, también ve lo reportado, y el nombre y el correo de la persona reportada, para decidir qué hacer. Su panel no muestra teléfonos, señas secretas ni contraseñas.',
+              text: 'Para atender quejas y cuidar la app, ve en su panel las cuentas con su nombre, foto, correo y fechas de uso, las publicaciones, los avisos, las pistas, los reclamos, los reportes y los mensajes que nos envías. No ve teléfonos, señas secretas ni contraseñas. Puede retirar una publicación o suspender una cuenta, y siempre te decimos por qué.',
             },
             {
               title: 'Las notificaciones',
@@ -117,7 +117,7 @@ export default function PoliticaScreen() {
             },
             {
               title: 'Cuando cierras un caso',
-              text: 'Se borran enseguida el lugar, la descripción y el comportamiento de la mascota. A los 30 días se borran los avisos, las pistas y los reclamos de ese caso, con sus teléfonos, lugares y fotos.',
+              text: 'Se borran enseguida el lugar, la descripción y el comportamiento de la mascota. Solo queda el municipio, para saber cuántas vuelven a casa. A los 30 días se borran los avisos, las pistas y los reclamos de ese caso, con sus teléfonos, lugares y fotos.',
             },
             {
               title: 'Cuando borras tu cuenta',

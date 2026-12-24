@@ -2,7 +2,18 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    // SEG-09: `suspended` lo pone el panel del dueño. Una cuenta suspendida no ve ni cambia nada, salvo
+    // su suspensión, sus permisos y sus mensajes de "Escríbenos".
+    function isActive() {
+      return request.auth.token.email_verified == true
+        && request.auth.token.get('suspended', false) != true;
+    }
+
     function isOwner(uid) {
+      return request.auth.uid == uid && isActive();
+    }
+
+    function isSelf(uid) {
       return request.auth.uid == uid && request.auth.token.email_verified == true;
     }
 
@@ -107,7 +118,11 @@ service cloud.firestore {
     // PUB-02 y PUB-08: reporte de una mascota perdida, o de una encontrada que busca a su familia.
     // Lo lee cualquier cuenta con el correo confirmado.
     match /posts/{postId} {
-      allow read: if request.auth.token.email_verified == true;
+      // SEG-09: una retirada por el panel solo la ve su dueño.
+      allow read: if isActive() && resource.data.status in ['perdida', 'encontrada', 'en-casa'];
+      allow read: if isOwner(resource.data.ownerId);
+      // Al publicarla se comprueba que un intento anterior no la haya guardado.
+      allow get: if resource == null && isActive();
       allow create: if isOwner(request.resource.data.ownerId)
         && isNewPost(request.resource.data)
         && isCounted(request.resource.data.ownerId);
@@ -234,7 +249,7 @@ service cloud.firestore {
       allow read: if isOwner(resource.data.ownerId) || isOwner(resource.data.finderId);
       // Quien va a avisar puede comprobar que aún no lo ha hecho.
       allow get: if resource == null
-        && request.auth.token.email_verified == true
+        && isActive()
         && noticeId.matches('.*_' + request.auth.uid);
       allow create: if isOwner(request.resource.data.finderId)
         && isNewNotice(request.resource.data)
@@ -333,7 +348,7 @@ service cloud.firestore {
     match /sightings/{sightingId} {
       allow read: if isOwner(resource.data.ownerId) || isOwner(resource.data.spotterId);
       // Al enviarla se comprueba que un intento anterior no la haya guardado.
-      allow get: if resource == null && request.auth.token.email_verified == true;
+      allow get: if resource == null && isActive();
       allow create: if isOwner(request.resource.data.spotterId)
         && isNewSighting(request.resource.data)
         && isCounted(request.resource.data.spotterId);
@@ -399,7 +414,7 @@ service cloud.firestore {
       allow read: if isOwner(resource.data.keeperId) || isOwner(resource.data.claimantId);
       // Quien va a reclamar puede comprobar que aún no lo ha hecho.
       allow get: if resource == null
-        && request.auth.token.email_verified == true
+        && isActive()
         && claimId.matches('.*_' + request.auth.uid);
       allow create: if isOwner(request.resource.data.claimantId)
         && isNewClaim(request.resource.data)
@@ -614,7 +629,7 @@ service cloud.firestore {
       allow create, update: if isOwner(request.resource.data.uid)
         && request.resource.data.keys().hasOnly(['uid', 'updatedAt'])
         && request.resource.data.updatedAt == request.time;
-      allow delete: if resource == null || isOwner(resource.data.uid);
+      allow delete: if resource == null || isSelf(resource.data.uid);
     }
 
     // PRI-02: prueba de cada permiso. Solo su dueño la crea y la lee; nadie la cambia ni la borra.
@@ -648,16 +663,16 @@ service cloud.firestore {
 
     // PER-05: mensajes de "Escríbenos". Los responde el dueño de la app desde el panel web.
     match /complaints/{complaintId} {
-      allow read: if isOwner(resource.data.uid);
+      allow read: if isSelf(resource.data.uid);
       // Al enviarlo se comprueba que un intento anterior no lo haya guardado.
       allow get: if resource == null && request.auth.token.email_verified == true;
-      allow create: if isOwner(request.resource.data.uid)
+      allow create: if isSelf(request.resource.data.uid)
         && isComplaint(request.resource.data)
         && isCounted(request.resource.data.uid);
 
       function isComplaint(data) {
         return data.keys().hasOnly(['uid', 'kind', 'text', 'createdAt'])
-          && data.kind in ['queja', 'problema', 'sugerencia', 'datos']
+          && data.kind in ['queja', 'problema', 'sugerencia', 'datos', 'apelacion']
           && data.text is string
           && data.text.size() >= 10
           && data.text.size() <= 1000
@@ -672,11 +687,11 @@ service cloud.firestore {
     }
 
     match /users/{uid}/limits/complaints {
-      allow get: if isOwner(uid);
-      allow create: if isOwner(uid)
+      allow get: if isSelf(uid);
+      allow create: if isSelf(uid)
         && isLimit(request.resource.data)
         && request.resource.data.count == 1;
-      allow update: if isOwner(uid)
+      allow update: if isSelf(uid)
         && isLimit(request.resource.data)
         && request.resource.data.count
           == (day(resource.data.last) == day(request.time) ? resource.data.count + 1 : 1);
@@ -690,6 +705,11 @@ service cloud.firestore {
           && !exists(complaint)
           && existsAfter(complaint);
       }
+    }
+
+    // SEG-09: por qué está suspendida la cuenta. Solo la escribe el servidor.
+    match /suspensions/{uid} {
+      allow get: if request.auth.uid == uid;
     }
 
     // CON-08: reporte de abuso. Hay uno por persona y cosa reportada, y repetirlo cambia el motivo.

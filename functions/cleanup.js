@@ -1,6 +1,8 @@
 import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 
+import { getCity } from './public-post.js';
+
 /** PRI-03: días que se guardan los avisos, las pistas y los reclamos de un caso cerrado. */
 export const KEEP_DAYS = 30;
 
@@ -43,10 +45,12 @@ export async function findMessages(field, value) {
 
 /**
  * PRI-03: al cerrar un caso, su lugar y sus detalles dejan de estar guardados. La publicación la puede
- * leer cualquier cuenta, así que no basta con que la app no los muestre.
+ * leer cualquier cuenta, así que no basta con que la app no los muestre. Queda el municipio, para las
+ * cifras del panel.
  */
-export const clearClosedPost = (ref, closedAt) =>
+export const clearClosedPost = (ref, closedAt, location) =>
   ref.update({
+    ...(location && { city: getCity(location) }),
     location: null,
     place: '',
     description: '',

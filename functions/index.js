@@ -8,7 +8,16 @@ import { onSchedule } from 'firebase-functions/scheduler';
 
 import { deleteAccount, readRequester } from './account.js';
 import { cleanClosedCases, clearClosedPost } from './cleanup.js';
-import { getCasePhoto, listCases, PanelError, readCase, readOwner, saveCase } from './panel.js';
+import { changePost, changeUser, liftExpired, removeMessage } from './moderation.js';
+import { readCase, readOwner, saveCase } from './panel.js';
+import {
+  getPanelPhoto,
+  listActions,
+  readPanel,
+  readPostDetail,
+  readUserDetail,
+} from './panel-data.js';
+import { PanelError } from './panel-error.js';
 import { renderClosed, renderError, renderMissing, renderPost } from './page.js';
 
 initializeApp();
@@ -65,7 +74,7 @@ export const publicacion = onRequest(
     try {
       const post = id && (await readPost(id));
       response.set('Cache-Control', CACHE);
-      if (!post) response.status(404).send(renderMissing());
+      if (!post || post.status === 'retirada') response.status(404).send(renderMissing());
       else if (post.status === 'en-casa')
         response.status(photo ? 404 : 200).send(renderClosed(post));
       else if (photo) await sendPhoto(response, post);
@@ -125,15 +134,16 @@ export const borrarCuenta = onRequest(
 
 /** Panel web del dueño, en `/panel`. Cada petición comprueba el permiso antes de leer o cambiar algo. */
 export const panel = onRequest(
-  { region: 'us-central1', maxInstances: 2, invoker: 'public' },
+  // Borrar una cuenta con muchas fotos tarda.
+  { region: 'us-central1', maxInstances: 2, invoker: 'public', timeoutSeconds: 120 },
   async (request, response) => {
     response.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
     try {
       const owner = await readOwner(request.headers.authorization);
       const id = String(request.query.id ?? '');
       switch (`${request.method} ${request.path.replace(/^\/panel\/api/, '')}`) {
-        case 'GET /casos':
-          response.json({ email: owner.email, cases: await listCases() });
+        case 'GET /datos':
+          response.json(await readPanel(owner));
           return;
         case 'GET /caso':
           response.json(await readCase(id));
@@ -143,7 +153,30 @@ export const panel = onRequest(
           response.json(await readCase(id));
           return;
         case 'GET /foto':
-          await sendPhoto(response, { photoPath: await getCasePhoto(id) });
+          await sendPhoto(response, {
+            photoPath: await getPanelPhoto(String(request.query.tipo), id),
+          });
+          return;
+        case 'GET /publicacion':
+          response.json(await readPostDetail(id));
+          return;
+        case 'POST /publicacion':
+          await changePost(owner, id, request.body);
+          response.json({ done: true });
+          return;
+        case 'GET /persona':
+          response.json(await readUserDetail(id));
+          return;
+        case 'POST /persona':
+          await changeUser(owner, id, request.body);
+          response.json({ done: true });
+          return;
+        case 'POST /mensaje':
+          await removeMessage(owner, id, request.body);
+          response.json({ done: true });
+          return;
+        case 'GET /historial':
+          response.json({ actions: await listActions() });
           return;
         default:
           throw new PanelError(404, 'no-existe');
@@ -165,7 +198,7 @@ export const limpiarAlCerrar = onDocumentUpdated(
   async ({ data }) => {
     const [before, after] = [data.before.data(), data.after.data()];
     if (before.status === 'en-casa' || after.status !== 'en-casa') return;
-    await clearClosedPost(data.after.ref, after.closedAt);
+    await clearClosedPost(data.after.ref, after.closedAt, after.location);
   },
 );
 
@@ -174,5 +207,6 @@ export const limpiarCasosCerrados = onSchedule(
   { schedule: '0 3 * * *', timeZone: 'America/Bogota', region: 'us-central1', maxInstances: 1 },
   async () => {
     logger.info('Casos cerrados sin teléfonos ni lugares', { cases: await cleanClosedCases() });
+    logger.info('Suspensiones terminadas', { accounts: await liftExpired() });
   },
 );

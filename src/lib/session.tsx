@@ -18,6 +18,7 @@ import {
   type ConsentType,
 } from './consents';
 import { auth } from './firebase';
+import { watchSuspension, type Suspension } from './moderation';
 import { forgetDevice } from './push';
 import { registerUse } from './session-expiry';
 
@@ -25,15 +26,23 @@ export type SessionUser = { uid: string; email: string; emailVerified: boolean }
 
 /** Decide qué pantallas puede abrir la persona. */
 export type SessionStatus =
-  'cargando' | 'sin-sesion' | 'sin-confirmar' | 'sin-permisos' | 'sin-conexion' | 'lista';
+  | 'cargando'
+  | 'sin-sesion'
+  | 'sin-confirmar'
+  | 'suspendida'
+  | 'sin-permisos'
+  | 'sin-conexion'
+  | 'lista';
 
 export function getSessionStatus(
   user: SessionUser | null | undefined,
   consents: ConsentState | null,
+  suspended = false,
 ): SessionStatus {
   if (user === undefined) return 'cargando';
   if (user === null) return 'sin-sesion';
   if (!user.emailVerified) return 'sin-confirmar';
+  if (suspended) return 'suspendida';
   if (!consents) return 'cargando';
   if (getMissingConsents(consents.accepted).length === 0) return 'lista';
   if (consents.confirmed) return 'sin-permisos';
@@ -44,6 +53,8 @@ type Session = {
   status: SessionStatus;
   user: SessionUser | null;
   missingConsents: ConsentType[];
+  /** SEG-09: por qué la cuenta está suspendida. */
+  suspension: Suspension | null;
   /** El primer correo de confirmación no salió. */
   verificationFailed: boolean;
   signUp: (email: string, password: string) => Promise<void>;
@@ -77,6 +88,16 @@ async function signIn(email: string, password: string) {
   await signInWithEmailAndPassword(auth, email.trim(), password);
 }
 
+/** SEG-09: si la suspensión terminó con la app cerrada, la sesión guardada todavía la lleva. */
+async function renewSuspended() {
+  try {
+    const result = await auth.currentUser?.getIdTokenResult();
+    if (result?.claims.suspended) await auth.currentUser?.getIdToken(true);
+  } catch {
+    // Sin internet, la app abre con lo que tiene guardado.
+  }
+}
+
 async function resetPassword(email: string) {
   try {
     await sendPasswordResetEmail(auth, email.trim());
@@ -98,6 +119,7 @@ async function checkVerification() {
 export function SessionProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<SessionUser | null | undefined>(undefined);
   const [consents, setConsents] = useState<{ uid: string; state: ConsentState } | null>(null);
+  const [suspension, setSuspension] = useState<{ uid: string; state: Suspension } | null>(null);
   const [verificationFailed, setVerificationFailed] = useState(false);
   /** El servidor borra los permisos antes que la cuenta: sin esto, la app los volvería a pedir. */
   const [deleting, setDeleting] = useState(false);
@@ -114,6 +136,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
     const start = async () => {
       await auth.authStateReady();
       await endExpiredSession();
+      await renewSuspended();
       if (!active) return;
       unsubscribe = onIdTokenChanged(auth, (next) => {
         setUser(
@@ -137,6 +160,19 @@ export function SessionProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     if (!uid) return;
     return watchConsents(uid, (state) => setConsents({ uid, state }));
+  }, [uid]);
+
+  useEffect(() => {
+    if (!uid) return;
+    let known = false;
+    return watchSuspension(uid, async (state) => {
+      const changed = known !== Boolean(state);
+      known = Boolean(state);
+      if (state) setSuspension({ uid, state });
+      // La sesión lleva la suspensión a las reglas. Al terminar, se renueva antes de abrir la app.
+      if (changed) await auth.currentUser?.getIdToken(true).catch(() => {});
+      if (!known) setSuspension(null);
+    });
   }, [uid]);
 
   const signUp = async (email: string, password: string) => {
@@ -166,15 +202,20 @@ export function SessionProvider({ children }: PropsWithChildren) {
     }
   };
 
+  const currentSuspension = suspension?.uid === uid ? (suspension?.state ?? null) : null;
   const consentState = consents?.uid === uid ? (consents?.state ?? null) : null;
   const missingConsents = getMissingConsents(consentState?.accepted ?? []);
 
   return (
     <SessionContext
       value={{
-        status: deleting && user ? 'lista' : getSessionStatus(user, consentState),
+        status:
+          deleting && user
+            ? 'lista'
+            : getSessionStatus(user, consentState, currentSuspension !== null),
         user: user ?? null,
         missingConsents,
+        suspension: currentSuspension,
         verificationFailed,
         signUp,
         signIn: async (email, password) => {

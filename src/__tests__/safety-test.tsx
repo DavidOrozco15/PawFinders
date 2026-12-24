@@ -26,6 +26,10 @@ jest.mock('@react-native-community/datetimepicker', () => ({
   DateTimePickerAndroid: { open: jest.fn() },
 }));
 jest.mock('@/lib/network', () => jest.requireActual('@/test/fake-network').fakeNetworkModule);
+jest.mock('@/lib/moderation', () => ({
+  ...jest.requireActual('@/lib/moderation'),
+  ...jest.requireActual('@/test/fake-firebase').fakeModerationModule,
+}));
 jest.mock('firebase/auth', () => jest.requireActual('@/test/fake-firebase').fakeAuthModule);
 jest.mock('@/lib/firebase', () => jest.requireActual('@/test/fake-firebase').fakeFirebaseModule);
 jest.mock('@/lib/profile', () => jest.requireActual('@/test/fake-data').fakeProfileModule);
@@ -360,5 +364,56 @@ describe('PER-05: Escríbenos', () => {
     await screen.findByText('Recibimos tu mensaje');
     const [first, second] = fakeComplaintsModule.sendComplaint.mock.calls;
     expect(second[1].id).toBe(first[1].id);
+  });
+});
+
+describe('SEG-09: decisiones del panel', () => {
+  it('una cuenta suspendida solo ve el motivo y puede pedir que la revisen', async () => {
+    await open('/mapa');
+    await act(async () =>
+      fake.setSuspension({ reason: 'acoso', message: 'Tres personas lo contaron.', until: null }),
+    );
+    await at('/suspendida');
+    expect(screen.getByText(/Otras personas reportaron acoso/)).toBeOnTheScreen();
+    expect(screen.getByText('Tres personas lo contaron.')).toBeOnTheScreen();
+    await act(async () => router.push('/mapa'));
+    await at('/suspendida');
+
+    await press('Pedir que la revisen');
+    await at('/escribenos');
+    await fireEvent.changeText(screen.getByLabelText('Tu mensaje'), 'Fue un malentendido');
+    await press('Enviar mensaje');
+    await screen.findByText('Recibimos tu mensaje');
+    expect(fakeComplaintsModule.sendComplaint).toHaveBeenCalledWith(
+      'ana',
+      expect.objectContaining({ kind: 'apelacion' }),
+    );
+
+    await act(async () => fake.setSuspension(null));
+    await act(async () => router.push('/mapa'));
+    await at('/mapa');
+  });
+
+  it('el dueño de una publicación retirada ve por qué y no la puede editar', async () => {
+    fakeData.set({
+      posts: {
+        data: [
+          {
+            ...miloPost,
+            status: 'retirada',
+            removal: { reason: 'dinero', message: 'Quita el precio.' },
+          },
+        ],
+        failed: false,
+      },
+    });
+    await open('/publicacion/reporte-milo');
+    expect(await screen.findByText('Retiramos esta publicación')).toBeOnTheScreen();
+    expect(screen.getByText(/Pide dinero por la mascota/)).toBeOnTheScreen();
+    expect(screen.getByText('Quita el precio.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
+    await act(async () => router.push('/mis-publicaciones'));
+    expect(await screen.findByText(/Retirad[oa]/)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
   });
 });

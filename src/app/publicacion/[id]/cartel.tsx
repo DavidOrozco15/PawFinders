@@ -11,6 +11,7 @@ import { PostMissing } from '@/components/post-missing';
 import { Poster } from '@/components/poster';
 import { Tip } from '@/components/tip';
 import { colors } from '@/constants/theme';
+import { isActive } from '@/lib/pet-text';
 import { usePost, type Post } from '@/lib/posts';
 import { printPoster } from '@/lib/print-poster';
 import { sendPoster } from '@/lib/share';
@@ -21,7 +22,7 @@ export default function CartelScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: post, failed } = usePost(id);
   if (!post) return <PostMissing loaded={post === null} failed={failed} />;
-  if (post.status === 'en-casa') {
+  if (!isActive(post)) {
     return <Redirect href={{ pathname: '/publicacion/[id]', params: { id } }} />;
   }
   return <PosterScreen post={post} />;

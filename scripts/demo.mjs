@@ -1,7 +1,7 @@
 // Pone en los emuladores reportes, avisos, pistas y reclamos de personas inventadas, para probar con una sola
 // cuenta. Uso: npm run demo, y demo:nuevo, demo:en-casa, demo:aviso, demo:responde, demo:mira,
 // demo:pista, demo:ve-pista, demo:reclamo, demo:acepta, demo:rechaza, demo:secreto, demo:cupo,
-// demo:enlace, demo:cerca, demo:cerca-noche, demo:lejos, demo:reportes, demo:quejas,
+// demo:enlace, demo:cerca, demo:cerca-noche, demo:lejos, demo:reportes, demo:panel,
 // demo:limpieza, demo:rastro o demo:borrar
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 const PROJECT = 'demo-pawfinders';
 const BUCKET = `${PROJECT}.appspot.com`;
 const FIRESTORE = `http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents`;
+const ACCOUNTS = `http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts`;
 const STORAGE = 'http://127.0.0.1:9199';
 const WEB = 'http://127.0.0.1:5000';
 /** Solo los emuladores aceptan esta clave, que se salta las reglas de seguridad. */
@@ -78,6 +79,35 @@ const complainers = [
   { id: 'demo-laura', name: 'Laura' },
   { id: 'demo-andres', name: 'Andrés' },
   { id: 'demo-camila', name: 'Camila' },
+];
+/** Quienes publicaron las mascotas de prueba, en el mismo orden. */
+const people = [
+  'Valentina Rueda',
+  'Julián Ortiz',
+  'Marcela Pinto',
+  'Óscar Díaz',
+  'Natalia Gómez',
+  'Felipe Serrano',
+  'Paola Mantilla',
+  'Diego Vargas',
+  'Liliana Suárez',
+  'Hernán Prada',
+  'Sofía Carreño',
+  'Mateo Jaimes',
+  'Gloria Acevedo',
+  'Iván Rangel',
+];
+/** Mascotas que ya volvieron: días desde que se perdieron, días que tardaron, cómo y dónde. */
+const reunions = [
+  ['toby', 'Rocky', 58, 6, 'aviso', 'Bucaramanga'],
+  ['misu', 'Lola', 47, 2, 'sola', 'Floridablanca'],
+  ['luna', 'Canela', 39, 9, 'aviso', 'Bucaramanga'],
+  ['garfio', 'Simba', 27, 3, 'busqueda', 'Girón'],
+  ['simon', 'Pantera', 21, 1, 'aviso', 'Bucaramanga'],
+  ['chocolate', '', 16, 4, 'familia', 'Piedecuesta'],
+  ['nube', 'Algodón', 11, 5, 'aviso', 'Floridablanca'],
+  ['toby', 'Bruno', 6, 2, 'busqueda', 'Bucaramanga'],
+  ['luna', 'Nala', 3, 1, null, 'Bucaramanga'],
 ];
 const complaints = [
   ['demo-laura', 'queja', 'Una persona me escribió groserías por fuera de la app.', 3],
@@ -297,7 +327,21 @@ async function removeDemo(saved) {
       if (/^(reports|complaints)\/demo-|^cases\/mensaje_demo-/.test(item)) await remove(item);
     }
   }
-  for (const { id } of complainers) await remove(`users/${id}`);
+  for (const { document } of await readDocuments('users')) {
+    const [, user] = document.name.split('/documents/');
+    if (user.startsWith('users/demo-')) await remove(user);
+  }
+  for (const name of ['suspensions', 'userNotes']) {
+    for (const { document } of await readDocuments(name)) {
+      const [, item] = document.name.split('/documents/');
+      if (item.startsWith(`${name}/demo-`)) await remove(item);
+    }
+  }
+  const { users = [] } = await request(`${ACCOUNTS}:batchGet?maxResults=1000`);
+  const localIds = users.map(({ localId }) => localId).filter((id) => id.startsWith('demo-'));
+  if (localIds.length > 0) {
+    await sendJson(`${ACCOUNTS}:batchDelete`, 'POST', { localIds, force: true });
+  }
   for (const { document } of await readDocuments('limits', true)) {
     const [, limit] = document.name.split('/documents/');
     if (/\/(notices|sightings|claims)$/.test(limit)) await remove(limit);
@@ -706,12 +750,71 @@ const commands = {
       console.log(`  ${name}: ${answer}.`);
     }
   },
-  async quejas(saved) {
-    const reported = saved.filter(({ demo }) => demo).slice(0, 2);
+  async panel(saved) {
+    const demos = saved.filter(({ demo }) => demo);
+    const reported = demos.filter(({ status }) => status !== 'en-casa').slice(0, 2);
     if (reported.length === 0)
       throw new Error('No hay publicaciones de prueba. Corre: npm run demo');
-    for (const { id, name } of complainers) {
+    const owners = [...new Set(demos.map(({ ownerId }) => ownerId))].sort();
+    const users = [
+      ...complainers,
+      ...owners.map((id, index) => ({ id, name: people[index % people.length] })),
+    ];
+    await sendJson(`${ACCOUNTS}:batchCreate`, 'POST', {
+      allowOverwrite: true,
+      users: users.map(({ id }, index) => {
+        // Repartidas en los dos últimos meses.
+        const createdAt = Date.now() - ((index * 7) % 58) * 24 * HOUR - 2 * HOUR;
+        return {
+          localId: id,
+          email: `${id}@ejemplo.invalid`,
+          emailVerified: true,
+          createdAt: String(createdAt),
+          lastLoginAt: String(createdAt + HOUR),
+        };
+      }),
+    });
+    for (const { id, name } of users) {
       await sendJson(`${FIRESTORE}/users/${id}`, 'PATCH', { fields: { name: text(name) } });
+    }
+    for (const [index, [pet, name, days, took, how, city]] of reunions.entries()) {
+      const id = `prueba-casa-${index + 1}`;
+      // Como queda un caso cerrado: sin el lugar ni la descripción.
+      await savePost(
+        id,
+        { pet, name, base: BUCARAMANGA, north: 0, east: 0, hours: days * 24, status: 'en-casa' },
+        BUCARAMANGA,
+        {
+          ownerId: text(owners[index % owners.length]),
+          photoPath: text(`posts/demo-${id}/${id}/1.jpg`),
+          closedAt: time(Date.now() - (days - took) * 24 * HOUR),
+          returnedBy: how ? text(how) : none,
+          city: text(city),
+          location: none,
+          place: text(''),
+          description: text(''),
+        },
+      );
+    }
+    const lost = reported.find(({ status }) => status === 'perdida');
+    if (lost) {
+      for (const [index, clue] of clues.entries()) {
+        await sendJson(`${FIRESTORE}/sightings/demo-panel-${index}`, 'PATCH', {
+          fields: {
+            postId: text(lost.id),
+            petName: text(lost.name),
+            ownerId: text(lost.ownerId),
+            spotterId: text(complainers[index % complainers.length].id),
+            location: point(lost.location.latitude, lost.location.longitude, clue),
+            place: text(clue.place),
+            seenAt: time(Date.now() - (5 - index) * 0.2 * HOUR),
+            direction: clue.direction ? text(clue.direction) : none,
+            note: text(clue.note ?? ''),
+            createdAt: time(Date.now() - (5 - index) * 0.2 * HOUR),
+            openedAt: none,
+          },
+        });
+      }
     }
     const [first, second] = reported;
     const reports = [
@@ -742,7 +845,7 @@ const commands = {
       });
     }
     console.log(
-      `Listo: ${reports.length} reportes de abuso y ${complaints.length} mensajes de prueba. Míralos en ${WEB.replace('127.0.0.1', 'localhost')}/panel`,
+      `Listo: ${users.length} cuentas, ${reunions.length} reencuentros, ${reports.length} reportes de abuso y ${complaints.length} mensajes de prueba. Míralos en ${WEB.replace('127.0.0.1', 'localhost')}/panel`,
     );
   },
   async reportes() {
@@ -798,9 +901,7 @@ const commands = {
     if (deleted.length === 0) {
       throw new Error('Todavía no se ha borrado ninguna cuenta. Hazlo en Mis datos y repite esto.');
     }
-    const { users = [] } = await request(
-      `http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:batchGet?maxResults=1000`,
-    );
+    const { users = [] } = await request(`${ACCOUNTS}:batchGet?maxResults=1000`);
     const all = await sendJson(`${FIRESTORE}:runQuery`, 'POST', {
       structuredQuery: { from: [{ allDescendants: true }] },
     });

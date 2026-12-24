@@ -40,6 +40,10 @@ jest.mock('expo-file-system', () => ({
   },
 }));
 jest.mock('@/lib/network', () => jest.requireActual('@/test/fake-network').fakeNetworkModule);
+jest.mock('@/lib/moderation', () => ({
+  ...jest.requireActual('@/lib/moderation'),
+  ...jest.requireActual('@/test/fake-firebase').fakeModerationModule,
+}));
 jest.mock('firebase/auth', () => jest.requireActual('@/test/fake-firebase').fakeAuthModule);
 jest.mock('@/lib/firebase', () => jest.requireActual('@/test/fake-firebase').fakeFirebaseModule);
 jest.mock('@/lib/profile', () => jest.requireActual('@/test/fake-data').fakeProfileModule);

@@ -4,7 +4,6 @@ import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 
 import { deleteMessage, deletePhotos, findMessages } from './cleanup.js';
-import { deleteComplaints } from './panel.js';
 
 /** La contraseña se tiene que haber escrito hace menos de esto, en segundos. */
 const RECENT = 5 * 60;
@@ -54,9 +53,18 @@ async function keepProof(uid, email, from) {
   }
 }
 
+/** Sus mensajes de "Escríbenos", con la nota y el estado de cada uno. */
+async function deleteComplaints(uid) {
+  const db = getFirestore();
+  const { docs } = await db.collection('complaints').where('uid', '==', uid).get();
+  await Promise.all(
+    docs.flatMap((item) => [item.ref.delete(), db.doc(`cases/mensaje_${item.id}`).delete()]),
+  );
+}
+
 /**
  * PER-04: borra todo lo de una cuenta. Se puede repetir si algo falla: la cuenta se borra de última, así
- * que la persona puede volver a pedirlo. `from` es `app` o `web`.
+ * que la persona puede volver a pedirlo. `from` es `app`, `web` o `panel`.
  */
 export async function deleteAccount({ uid, email = '' }, from) {
   const db = getFirestore();
@@ -76,6 +84,8 @@ export async function deleteAccount({ uid, email = '' }, from) {
     ...devices.docs.map((device) => device.ref.delete()),
     db.doc(`alertSettings/${uid}`).delete(),
     deleteComplaints(uid),
+    db.doc(`suspensions/${uid}`).delete(),
+    db.doc(`userNotes/${uid}`).delete(),
   ]);
   // Lo que haya quedado suelto en sus carpetas.
   await Promise.all(

@@ -11,7 +11,7 @@ import { Intro, TextGroup } from '@/components/note';
 import { Photo } from '@/components/photo';
 import { PostMissing } from '@/components/post-missing';
 import { colors, fonts, spacing } from '@/constants/theme';
-import { matchSex } from '@/lib/pet-text';
+import { matchSex, isActive } from '@/lib/pet-text';
 import { closePost, usePost, type Return } from '@/lib/posts';
 import { getSaveErrorMessage } from '@/lib/saving';
 import { useSession } from '@/lib/session';
@@ -29,7 +29,7 @@ export default function CerrarScreen() {
 
   if (!post) return <PostMissing loaded={post === null} failed={failed} />;
   // Mientras se cierra, el reporte ya puede llegar como cerrado antes de pasar al reencuentro.
-  if (post.ownerId !== uid || (post.status === 'en-casa' && !closing)) {
+  if (post.ownerId !== uid || (!isActive(post) && !closing)) {
     return <Redirect href={{ pathname: '/publicacion/[id]', params: { id } }} />;
   }
 

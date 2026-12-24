@@ -98,6 +98,7 @@ export const miloPost: Post = {
   createdAt: new Date(Date.now() - 60 * 60 * 1000),
   closedAt: null,
   returnedBy: null,
+  removal: null,
   alertKm: 5,
 };
 
@@ -145,6 +146,7 @@ export const fakePostsModule = {
       createdAt: new Date(),
       closedAt: null,
       returnedBy: null,
+      removal: null,
       alertKm: 5,
     };
     if (secretSign) secretSigns = { ...secretSigns, [post.id]: secretSign };

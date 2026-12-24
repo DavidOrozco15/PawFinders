@@ -2,6 +2,9 @@
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 
+import { buildAction } from './moderation.js';
+import { PanelError } from './panel-error.js';
+
 /** Tras estas horas hay que escribir otra vez la contraseña. */
 const SESSION_HOURS = 12;
 /** Los más recientes de cada tipo. */
@@ -16,13 +19,6 @@ const targets = {
   pista: 'sightings',
   reclamo: 'claims',
 };
-
-export class PanelError extends Error {
-  constructor(status, code) {
-    super(code);
-    this.status = status;
-  }
-}
 
 /** Cuenta del dueño que hace la petición. El permiso lo da `npm run panel:permiso`, nunca la app. */
 export async function readOwner(authorization = '') {
@@ -145,6 +141,7 @@ async function describePerson(uid) {
     count(db.collection('posts').where('ownerId', '==', uid)),
   ]);
   return {
+    id: uid,
     name: profile.get('name') ?? '',
     email: account?.email ?? null,
     joinedAt: account ? Date.parse(account.metadata.creationTime) : null,
@@ -216,7 +213,7 @@ export async function readCase(id) {
     kind,
     target,
     person,
-    page: kind === 'publicacion' && target ? `/p/${targetId}` : null,
+    targetId,
     reports: reports.map(({ reporterId, reason, createdAt }) => ({
       name: people.get(reporterId)?.name ?? '',
       reason,
@@ -224,16 +221,6 @@ export async function readCase(id) {
     })),
     status: getStatus(saved, toTime(reports[0].createdAt)),
   };
-}
-
-/** Ruta de la foto de lo reportado. */
-export async function getCasePhoto(id) {
-  const { type, kind, targetId } = parseCaseId(id);
-  const path =
-    type === 'reporte' &&
-    (await getFirestore().doc(`${targets[kind]}/${targetId}`).get()).get('photoPath');
-  if (!path) throw new PanelError(404, 'no-existe');
-  return path;
 }
 
 const isText = (value) => typeof value === 'string' && value.length <= MAX_TEXT;
@@ -258,23 +245,9 @@ export async function saveCase(owner, id, { status, note, reply } = {}) {
       repliedAt: reply.trim() ? now : null,
     });
   }
-  batch.create(db.collection('adminActions').doc(), {
-    action: 'caso',
-    caseId: id,
-    from: before.status,
-    to: status,
-    replied: newReply,
-    adminId: owner.uid,
-    createdAt: now,
-  });
-  await batch.commit();
-}
-
-/** Al borrar una cuenta se van sus mensajes, con la nota y el estado de cada uno. */
-export async function deleteComplaints(uid) {
-  const db = getFirestore();
-  const { docs } = await db.collection('complaints').where('uid', '==', uid).get();
-  await Promise.all(
-    docs.flatMap((item) => [item.ref.delete(), getCaseRef(`mensaje_${item.id}`).delete()]),
+  batch.create(
+    db.collection('adminActions').doc(),
+    buildAction(owner, 'caso', id, { from: before.status, to: status, replied: newReply }),
   );
+  await batch.commit();
 }

@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -33,7 +33,9 @@ export default function EscribenosScreen() {
   const { busy, error, run } = useAction();
   // El mismo `id` en cada intento evita enviarlo dos veces.
   const [id, setId] = useState(createComplaintId);
-  const [kind, setKind] = useState<ComplaintKind | null>(null);
+  /** `tipo`: se llega desde una publicación retirada o una cuenta suspendida. */
+  const { tipo } = useLocalSearchParams<{ tipo?: ComplaintKind }>();
+  const [kind, setKind] = useState<ComplaintKind | null>(tipo ?? null);
   const [text, setText] = useState('');
   const [checked, setChecked] = useState(false);
   const [sent, setSent] = useState(false);
@@ -54,7 +56,7 @@ export default function EscribenosScreen() {
   return (
     <AccountScreen
       title="Escríbenos"
-      back={{ onPress: () => (router.canGoBack() ? router.back() : router.replace('/ayuda')) }}
+      back={{ onPress: () => (router.canGoBack() ? router.back() : router.replace('/')) }}
       footer={
         <>
           {error ? <FieldError>{error}</FieldError> : null}

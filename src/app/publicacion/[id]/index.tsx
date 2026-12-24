@@ -10,6 +10,7 @@ import { IconButton } from '@/components/icon-button';
 import { Photo } from '@/components/photo';
 import { PlaceMap } from '@/components/place-map';
 import { PostMissing } from '@/components/post-missing';
+import { RemovedPost } from '@/components/removed-post';
 import { useReport } from '@/components/report-button';
 import { ClosedPost } from '@/components/closed-post';
 import { Note } from '@/components/note';
@@ -45,6 +46,7 @@ export default function PublicacionScreen() {
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
   if (post && isBlocked(post.ownerId)) return <BlockedPost onBack={goBack} />;
   if (post?.status === 'en-casa') return <ClosedPost post={post} onBack={goBack} />;
+  if (post?.status === 'retirada') return <RemovedPost post={post} onBack={goBack} />;
   if (post) return <PostDetail post={post} onBack={goBack} />;
   return <PostMissing loaded={post === null} failed={failed} />;
 }

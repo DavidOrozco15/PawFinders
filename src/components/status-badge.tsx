@@ -6,6 +6,7 @@ import type { Post } from '@/lib/posts';
 const statusColors = {
   perdida: { background: colors.amarillo, text: colors.tinta },
   encontrada: { background: colors.verdeProfundo, text: colors.blanco },
+  retirada: { background: colors.amarilloClaro, text: colors.tinta },
   'en-casa': { background: colors.verdeProfundo, text: colors.blanco },
 } as const;
 

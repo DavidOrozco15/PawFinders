@@ -12,6 +12,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  GeoPoint,
   getDocs,
   query,
   serverTimestamp,
@@ -108,13 +109,73 @@ describe('PER-05: reglas de Escríbenos', () => {
   });
 
   it('los casos y el historial del panel están cerrados para cualquier cuenta', async () => {
-    for (const path of ['cases/mensaje_uno', 'adminActions/uno']) {
+    for (const path of ['cases/mensaje_uno', 'adminActions/uno', 'userNotes/ana']) {
       await seed(path, { status: 'nuevo' });
       for (const db of [as('ana'), as('ana', { admin: true })]) {
         await assertFails(getDoc(doc(db, path)));
         await assertFails(setDoc(doc(db, path), { status: 'resuelto' }));
       }
     }
+  });
+});
+
+describe('SEG-09: reglas de cuentas suspendidas y publicaciones retiradas', () => {
+  let env: RulesTestEnvironment;
+  beforeAll(async () => {
+    env = await initializeTestEnvironment({
+      projectId: 'demo-pawfinders-suspension',
+      firestore: { rules },
+    });
+    await env.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      const removal = { from: 'perdida', reason: 'falsa', message: '', at: Timestamp.now() };
+      await setDoc(doc(db, 'posts/activa'), { ownerId: 'ana', status: 'perdida' });
+      await setDoc(doc(db, 'posts/retirada'), { ownerId: 'ana', status: 'retirada', removal });
+      await setDoc(doc(db, 'suspensions/ana'), { reason: 'acoso' });
+      await setDoc(doc(db, 'users/ana'), { name: 'Ana' });
+    });
+  });
+  afterAll(() => env.cleanup());
+
+  const as = (uid: string, claims = {}) =>
+    env.authenticatedContext(uid, { email_verified: true, ...claims }).firestore();
+
+  it('una publicación retirada solo la ve su dueño, que no la puede volver a mostrar', async () => {
+    await assertSucceeds(getDoc(doc(as('eva'), 'posts/activa')));
+    await assertFails(getDoc(doc(as('eva'), 'posts/retirada')));
+    await assertFails(getDocs(collection(as('eva'), 'posts')));
+    await assertSucceeds(getDoc(doc(as('ana'), 'posts/retirada')));
+    await assertFails(updateDoc(doc(as('ana'), 'posts/retirada'), { status: 'perdida' }));
+    await assertFails(
+      updateDoc(doc(as('ana'), 'posts/retirada'), {
+        status: 'en-casa',
+        closedAt: serverTimestamp(),
+        returnedBy: 'sola',
+      }),
+    );
+  });
+
+  it('una cuenta suspendida solo lee su suspensión y escribe para reclamar', async () => {
+    const db = as('ana', { suspended: true });
+    for (const path of ['posts/activa', 'posts/retirada', 'users/ana']) {
+      await assertFails(getDoc(doc(db, path)));
+    }
+    await assertSucceeds(getDoc(doc(db, 'suspensions/ana')));
+    await assertFails(getDoc(doc(as('eva'), 'suspensions/ana')));
+    await assertFails(deleteDoc(doc(db, 'suspensions/ana')));
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'complaints/uno'), {
+      uid: 'ana',
+      kind: 'apelacion',
+      text: 'No fui yo, por favor revisen',
+      createdAt: serverTimestamp(),
+    });
+    batch.set(doc(db, 'users/ana/limits/complaints'), {
+      complaintId: 'uno',
+      last: serverTimestamp(),
+      count: 1,
+    });
+    await assertSucceeds(batch.commit());
   });
 });
 
@@ -220,9 +281,15 @@ describe('CON-08: servidor del panel', () => {
     const id = `mensaje_${message}`;
     for (const [token, status] of cases) {
       for (const result of [
-        await call('casos', token),
+        await call('datos', token),
         await call(`caso?id=${id}`, token),
-        await call(`foto?id=${id}`, token),
+        await call(`foto?tipo=persona&id=${other.uid}`, token),
+        await call(`publicacion?id=${message}`, token),
+        await call(`persona?id=${other.uid}`, token),
+        await call('historial', token),
+        await call(`publicacion?id=${message}`, token, { action: 'borrar' }),
+        await call(`persona?id=${other.uid}`, token, { action: 'borrar' }),
+        await call(`mensaje?id=${message}`, token, { kind: 'aviso' }),
         await call(`caso?id=${id}`, token, { status: 'resuelto', note: '', reply: 'Hola' }),
       ]) {
         expect(result.status).toBe(status);
@@ -231,7 +298,7 @@ describe('CON-08: servidor del panel', () => {
     }
     expect(await read(`cases/${id}`)).toBeUndefined();
     expect(await read(`complaints/${message}`)).not.toHaveProperty('reply');
-    expect((await call('casos', owner.token)).status).toBe(200);
+    expect((await call('datos', owner.token)).status).toBe(200);
   }, 60_000);
 
   it('junta los reportes de una misma cosa, sin teléfonos ni señas, y guarda el estado', async () => {
@@ -263,7 +330,7 @@ describe('CON-08: servidor del panel', () => {
 
     const id = `reporte_reclamo_${claimId}`;
     const find = async () =>
-      (await call('casos', owner.token)).data.cases.find((item: { id: string }) => item.id === id);
+      (await call('datos', owner.token)).data.cases.find((item: { id: string }) => item.id === id);
     expect(await find()).toMatchObject({ amount: 2, status: 'nuevo', person: 'Andrés' });
 
     const { data } = await call(`caso?id=${id}`, owner.token);
@@ -303,6 +370,124 @@ describe('CON-08: servidor del panel', () => {
     expect((await call('caso?id=mensaje_no-existe', owner.token)).status).toBe(404);
     expect((await call('caso?id=../users/x', owner.token)).status).toBe(404);
   }, 40_000);
+
+  const savePost = (id: string, ownerId: string, changes = {}) =>
+    save(`posts/${id}`, {
+      ownerId,
+      name: 'Toby',
+      species: 'perro',
+      status: 'perdida',
+      photoPath: `posts/${ownerId}/${id}/1.jpg`,
+      place: 'Cabecera',
+      location: new GeoPoint(7.12, -73.11),
+      lostAt: Timestamp.now(),
+      createdAt: Timestamp.now(),
+      ...changes,
+    });
+  const readClaims = async (uid: string) => {
+    const { users } = await post(
+      `${AUTH}/projects/demo-pawfinders/accounts:lookup`,
+      { localId: [uid] },
+      true,
+    );
+    return users && JSON.parse(users[0].customAttributes || '{}');
+  };
+
+  it('SEG-09: retira, restaura, cierra y borra una publicación', async () => {
+    const owner = await createAccount('dueno4', { admin: true });
+    const id = `publicacion-${mark}`;
+    await savePost(id, 'laura');
+    const act = async (body: object) =>
+      (await call(`publicacion?id=${id}`, owner.token, body)).status;
+
+    expect(await act({ action: 'retirar', reason: 'x', message: '' })).toBe(400);
+    expect(await act({ action: 'constructor' })).toBe(400);
+    expect(await act({ action: 'retirar', reason: 'falsa', message: 'No existe' })).toBe(200);
+    expect(await read(`posts/${id}`)).toMatchObject({
+      status: 'retirada',
+      removal: { from: 'perdida', reason: 'falsa', message: 'No existe' },
+    });
+    expect((await fetch(`${WEB}/p/${id}`)).status).toBe(404);
+    expect(await act({ action: 'cerrar' })).toBe(400);
+    expect(await act({ action: 'restaurar' })).toBe(200);
+    expect(await read(`posts/${id}`)).toMatchObject({ status: 'perdida' });
+    expect(await read(`posts/${id}`)).not.toHaveProperty('removal');
+    expect(await act({ action: 'cerrar' })).toBe(200);
+    expect(await read(`posts/${id}`)).toMatchObject({ status: 'en-casa' });
+
+    await save(`notices/${id}_eva`, {
+      postId: id,
+      ownerId: 'laura',
+      finderId: 'eva',
+      finderContact: { phone: '3005550199' },
+      photoPath: null,
+      createdAt: Timestamp.now(),
+    });
+    const { data } = await call(`publicacion?id=${id}`, owner.token);
+    expect(data.messages).toMatchObject([{ kind: 'aviso', personId: 'eva', shared: true }]);
+    expect(JSON.stringify(data)).not.toContain('3005550199');
+    expect((await call(`mensaje?id=${id}_eva`, owner.token, { kind: 'aviso' })).status).toBe(200);
+    expect(await read(`notices/${id}_eva`)).toBeUndefined();
+
+    expect(await act({ action: 'borrar' })).toBe(200);
+    expect(await read(`posts/${id}`)).toBeUndefined();
+    const { actions } = (await call('historial', owner.token)).data;
+    expect(
+      actions
+        .filter(({ target }: { target: string }) => target === id)
+        .map(({ action }: { action: string }) => action)
+        .sort(),
+    ).toEqual(['borrar-aviso', 'borrar-publicacion', 'cerrar', 'restaurar', 'retirar']);
+  }, 60_000);
+
+  it('SEG-09: suspende, reactiva y borra una cuenta, pero nunca una del panel', async () => {
+    const owner = await createAccount('dueno5', { admin: true });
+    const user = await createAccount('suspendida');
+    const id = `suspendida-${mark}`;
+    const removed = `retirada-${mark}`;
+    await savePost(id, user.uid);
+    await savePost(removed, user.uid, {
+      status: 'retirada',
+      removal: { from: 'perdida', reason: 'falsa', message: '', at: Timestamp.now() },
+    });
+    const act = async (body: object, uid = user.uid) =>
+      (await call(`persona?id=${uid}`, owner.token, body)).status;
+    const suspend = { action: 'suspender', reason: 'acoso', message: '', days: 7, hide: true };
+
+    expect(await act({ ...suspend, days: 3 })).toBe(400);
+    expect(await act(suspend, owner.uid)).toBe(409);
+    expect(await act({ action: 'borrar' }, owner.uid)).toBe(409);
+    expect(await act(suspend)).toBe(200);
+    expect(await readClaims(user.uid)).toEqual({ suspended: true });
+    expect(await read(`suspensions/${user.uid}`)).toMatchObject({ reason: 'acoso' });
+    expect(await read(`posts/${id}`)).toMatchObject({ status: 'retirada' });
+
+    expect(await act({ action: 'reactivar' })).toBe(200);
+    expect(await readClaims(user.uid)).toEqual({});
+    expect(await read(`suspensions/${user.uid}`)).toBeUndefined();
+    expect(await read(`posts/${id}`)).toMatchObject({ status: 'perdida' });
+    // La que se retiró por otro motivo sigue retirada.
+    expect(await read(`posts/${removed}`)).toMatchObject({ status: 'retirada' });
+
+    // Una suspensión con la fecha cumplida se quita sola al abrir el panel.
+    expect(await act(suspend)).toBe(200);
+    await save(`suspensions/${user.uid}`, {
+      reason: 'acoso',
+      message: '',
+      until: Timestamp.fromMillis(Date.now() - 1000),
+      createdAt: Timestamp.now(),
+    });
+    await call('datos', owner.token);
+    expect(await readClaims(user.uid)).toEqual({});
+
+    expect(await act({ action: 'nota', note: 'Llamar el lunes' })).toBe(200);
+    expect((await call(`persona?id=${user.uid}`, owner.token)).data.note).toBe('Llamar el lunes');
+    expect(await act({ action: 'borrar' })).toBe(200);
+    expect(await readClaims(user.uid)).toBeUndefined();
+    for (const path of [`posts/${id}`, `userNotes/${user.uid}`, `users/${user.uid}`]) {
+      expect(await read(path)).toBeUndefined();
+    }
+  }, 60_000);
 
   it('la página del panel no se puede meter en otra ni aparece en buscadores', async () => {
     const page = await fetch(`${WEB}/panel`);

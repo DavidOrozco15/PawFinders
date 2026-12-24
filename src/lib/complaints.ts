@@ -20,6 +20,7 @@ export const complaintKinds = [
   { value: 'problema', label: 'Algo no funciona' },
   { value: 'sugerencia', label: 'Sugerencia' },
   { value: 'datos', label: 'Mis datos personales' },
+  { value: 'apelacion', label: 'Revisar una decisión' },
 ] as const;
 
 export type ComplaintKind = (typeof complaintKinds)[number]['value'];
