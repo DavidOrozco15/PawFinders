@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
+import { Dimensions } from 'react-native';
+
 import { registerUse, SESSION_DAYS } from '@/lib/session-expiry';
 import {
   allConsents,
@@ -57,6 +59,35 @@ beforeEach(async () => {
   jest.clearAllMocks();
   fake.reset();
   await AsyncStorage.clear();
+  await AsyncStorage.setItem('bienvenida:vista', 'si');
+});
+
+describe('diapositivas de bienvenida', () => {
+  const scrollTo = (index: number) => {
+    const { width } = Dimensions.get('window');
+    return fireEvent.scroll(screen.getByTestId('diapositivas'), {
+      nativeEvent: { contentOffset: { x: width * index, y: 0 } },
+    });
+  };
+  beforeEach(() => AsyncStorage.removeItem('bienvenida:vista'));
+
+  it('salen antes de crear la cuenta y no vuelven a salir', async () => {
+    await openApp();
+    expect(await screen.findByText('Juntos las traemos a casa')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Crear cuenta' })).toBeNull();
+    await scrollTo(3);
+    expect(screen.queryByRole('button', { name: 'Saltar' })).toBeNull();
+    await press('Empezar');
+    expect(screen.getByRole('button', { name: 'Crear cuenta' })).toBeOnTheScreen();
+    expect(await AsyncStorage.getItem('bienvenida:vista')).toBe('si');
+  });
+
+  it('se pueden saltar', async () => {
+    await openApp();
+    await screen.findByText('Juntos las traemos a casa');
+    await press('Saltar');
+    expect(screen.getByRole('button', { name: 'Ya tengo cuenta' })).toBeOnTheScreen();
+  });
 });
 
 describe('crear una cuenta', () => {

@@ -63,6 +63,15 @@ export default function AyudaScreen() {
           </Expandable>
         ))}
       </View>
+
+      <RowGroup title="Sobre la app">
+        <Row
+          icon="huella"
+          label="Conoce PawFinders"
+          detail="Mira otra vez las diapositivas de bienvenida"
+          onPress={() => router.push('/conoce')}
+        />
+      </RowGroup>
     </AccountScreen>
   );
 }
