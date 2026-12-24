@@ -16,12 +16,14 @@ import { ClosedPost } from '@/components/closed-post';
 import { Note } from '@/components/note';
 import { ShareSheet } from '@/components/share-sheet';
 import { StatusBadge } from '@/components/status-badge';
+import { StillSearching } from '@/components/still-searching';
 import { Tip } from '@/components/tip';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { useBlocks } from '@/lib/blocks';
 import { useMyClaim, usePostClaims } from '@/lib/claim-list';
 import { describeClaims } from '@/lib/claim-text';
 import { usePostMatches } from '@/lib/match-list';
+import { isOffMap } from '@/lib/freshness';
 import { useOpenNearAlert } from '@/lib/near-alert-list';
 import { useMyNotice, usePostNotices } from '@/lib/notice-list';
 import {
@@ -90,6 +92,7 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
   );
   const params = { id: post.id };
   const found = post.status === 'encontrada';
+  const offMap = isOffMap(post);
   const facts = [
     { label: 'Especie', value: getSpeciesName(post) },
     { label: post.species === 'otra' ? 'Animal' : 'Raza', value: post.breed },
@@ -130,6 +133,16 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
           </StatusBadge>
         </View>
 
+        {own ? <StillSearching post={post} /> : null}
+        {offMap && !own ? (
+          <Tip icon="mapa">
+            Hace más de 30 días que no confirman esta publicación, así que ya no está en el mapa.{' '}
+            {found
+              ? `Si es tuya, ${matchSex(post.sex, 'reclámala')} igual.`
+              : `Si ${matchSex(post.sex, 'la')} viste, avísale igual a su familia.`}
+          </Tip>
+        ) : null}
+
         <View style={styles.row}>
           {facts.map(({ label, value }) => (
             <View key={label} style={styles.fact}>
@@ -143,6 +156,7 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Ver en el mapa"
+            disabled={offMap}
             onPress={() =>
               router.dismissTo({
                 pathname: '/mapa',

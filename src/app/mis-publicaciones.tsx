@@ -9,11 +9,13 @@ import { Icon } from '@/components/icon';
 import { LoadState } from '@/components/load-state';
 import { Photo } from '@/components/photo';
 import { Press } from '@/components/press';
+import { StillSearching } from '@/components/still-searching';
 import { colors, fonts, spacing } from '@/constants/theme';
 import { usePostClaims } from '@/lib/claim-list';
 import { describeClaims } from '@/lib/claim-text';
 import { usePostMatches } from '@/lib/match-list';
 import { describeMatches, getOpenMatches, isMatchUnread } from '@/lib/match-text';
+import { isOffMap } from '@/lib/freshness';
 import { enterInOrder } from '@/lib/motion';
 import { usePostNotices } from '@/lib/notice-list';
 import { describeNotices, isNoticeUnread } from '@/lib/notice-text';
@@ -133,7 +135,7 @@ function PostCard({ post, order }: { post: Post; order: number }) {
         <Summary
           name={post.name || (found ? FOUND_NAME : '')}
           photo={{ path: post.photoPath, uri: null }}
-          status={getStatusLabel(post)}
+          status={isOffMap(post) ? 'Fuera del mapa' : getStatusLabel(post)}
           color={
             removed
               ? colors.amarilloClaro
@@ -157,6 +159,7 @@ function PostCard({ post, order }: { post: Post; order: number }) {
           }
         />
       </Press>
+      <StillSearching post={post} inCard />
       {notices.length > 0 ? (
         <Button
           label={`Ver ${describeNotices(notices)}`}

@@ -2,7 +2,7 @@
 
 App para reportar y encontrar mascotas perdidas en Bucaramanga y su área metropolitana. Está hecha con React Native, Expo y Firebase, primero para Android.
 
-Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con hasta 4 fotos, el reporte de una mascota perdida, “Mis publicaciones”, el panel de inicio, el mapa en vivo con filtros y su lista, los avisos de quien encuentra una mascota, las pistas de quien la vio, el panel de búsqueda, las mascotas encontradas sin reporte, los reclamos de su familia, las coincidencias entre perdidas y encontradas, compartir una publicación con su página web y su cartel, las notificaciones por zona, reportar y bloquear, “Mis datos”, borrar la cuenta, la ayuda y los ajustes.
+Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con hasta 4 fotos, el reporte de una mascota perdida, “Mis publicaciones”, el panel de inicio, el mapa en vivo con filtros y su lista, los avisos de quien encuentra una mascota, las pistas de quien la vio, el panel de búsqueda, las mascotas encontradas sin reporte, los reclamos de su familia, las coincidencias entre perdidas y encontradas, la pregunta semanal para mantener los reportes al día, compartir una publicación con su página web y su cartel, las notificaciones por zona, reportar y bloquear, “Mis datos”, borrar la cuenta, la ayuda y los ajustes.
 
 ## Qué necesitas
 
@@ -153,6 +153,17 @@ Las coincidencias están en `users/{uid}/matches`, que escribe la función `cruz
 | `npm run demo:parecida` | Alguien publica una encontrada como tu mascota perdida, a unos 860 m: llega "¿Será ...?"       |
 | `npm run demo:distinta` | Alguien publica una de la misma especie y de otro color: no llega nada, si la tuya tiene color |
 
+## Reportes al día
+
+Cada 7 días la app le pregunta al dueño si sigue buscando a su mascota, o si todavía cuida a la que encontró. Si en 30 días no responde ni edita el reporte, sale del mapa y de las listas, y él lo devuelve con un toque. Una semana después de salir, Inicio y Avisos dejan de insistirle. No se borra: el enlace, el cartel, los avisos y las pistas siguen funcionando, porque algunas mascotas aparecen meses después.
+
+Las cuentas de días están en `functions/freshness.js`, que usan la app, el servidor y el panel. Salir del mapa no necesita que corra nada. La función `preguntarSiSigue` solo envía las notificaciones, cada mañana a las 10. Los emuladores no tienen reloj, así que el paso del tiempo se prueba con estos comandos, que corren hacia atrás las fechas de tus reportes activos:
+
+| Comando               | Qué hace                                                                    |
+| --------------------- | --------------------------------------------------------------------------- |
+| `npm run demo:semana` | Pasa una semana. A la primera llega la pregunta y a la quinta sale del mapa |
+| `npm run demo:mes`    | Pasan 30 días de una vez: el reporte sale del mapa                          |
+
 ## Compartir, página pública y cartel
 
 Cada publicación activa tiene una página web que abre sin cuenta, en `/p/{id}`. Muestra la foto principal, el nombre, la raza, el color, la fecha y la zona. No lleva teléfonos, el punto del mapa, la descripción, la seña secreta ni quién la publicó. Al cerrar el caso, la página solo dice que ya está en casa.
@@ -279,6 +290,7 @@ GitHub las corre todas en cada pull request.
 - `src/lib/claims.ts`: reclamos de mascotas encontradas. `src/lib/claim-list.tsx` es su conexión en vivo.
 - `functions/match.js`: cuándo una encontrada se parece a una perdida. Lo usan la app y `functions/matches.js`, que cruza las publicaciones.
 - `src/lib/matches.ts`: encontradas parecidas a una mascota de la persona. `src/lib/match-list.tsx` es su conexión en vivo.
+- `functions/freshness.js`: cuándo se pregunta si un reporte sigue vigente y cuándo sale del mapa. `functions/reminders.js` envía las notificaciones, `src/lib/freshness.ts` arma los textos y `src/components/still-searching.tsx` es la pregunta.
 - `src/lib/phone-share.ts`: autorización para compartir un teléfono, en avisos y reclamos.
 - `src/lib/alert-settings.ts`: zona, distancia, especies y silencio de cada persona. `src/lib/near-alerts.ts` son sus avisos de cercanía.
 - `src/lib/push.ts` y `src/lib/use-push.ts`: permiso, registro del teléfono y qué pantalla abre cada notificación.

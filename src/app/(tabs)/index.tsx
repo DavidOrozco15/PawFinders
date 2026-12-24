@@ -9,16 +9,18 @@ import { PetPhotos } from '@/components/pet-photos';
 import { Photo } from '@/components/photo';
 import { PostsMap } from '@/components/posts-map';
 import { Press } from '@/components/press';
+import { StillSearching } from '@/components/still-searching';
 import { Tile } from '@/components/tile';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { BUCARAMANGA } from '@/lib/location';
 import { usePostMatches } from '@/lib/match-list';
+import { isOffMap } from '@/lib/freshness';
 import { enterFromBottom } from '@/lib/motion';
-import { defaultFilters, getRegion, type NearbyPost } from '@/lib/nearby';
+import { defaultFilters, getRegion } from '@/lib/nearby';
 import { usePostNotices } from '@/lib/notice-list';
 import { getStatusLabel } from '@/lib/pet-text';
 import { usePets } from '@/lib/pets';
-import { useSession } from '@/lib/session';
+import { useMyPosts, type Post } from '@/lib/posts';
 import { usePostSightings } from '@/lib/sighting-list';
 import { describeElapsed } from '@/lib/time-text';
 import { describeActivity } from '@/lib/trail';
@@ -32,10 +34,11 @@ const CITY_KM = 7;
 /** MAP-01: panel de inicio con el mapa en vivo. */
 export default function InicioScreen() {
   const insets = useSafeAreaInsets();
-  const uid = useSession().user?.uid;
   const { data: pets } = usePets();
   const nearby = useNearby(defaultFilters);
-  const search = nearby.all?.find((post) => post.ownerId === uid && post.status === 'perdida');
+  // Las propias aparte: también las que ya salieron del mapa.
+  const { data: mine } = useMyPosts();
+  const search = mine?.find((post) => post.status === 'perdida');
 
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]}>
@@ -70,6 +73,9 @@ export default function InicioScreen() {
           color={colors.turquesa}
         />
       </View>
+      {mine?.map((post) => (
+        <StillSearching key={post.id} post={post} urgentOnly />
+      ))}
       {search ? <SearchTile post={search} /> : null}
       <View style={styles.row}>
         <Tile
@@ -129,7 +135,7 @@ function MapTile(nearby: ReturnType<typeof useNearby>) {
 }
 
 /** Reporte activo de la persona. Abre el panel de búsqueda. */
-function SearchTile({ post }: { post: NearbyPost }) {
+function SearchTile({ post }: { post: Post }) {
   const now = useNow();
   const { data: notices = [] } = usePostNotices(post.id);
   const { data: sightings = [] } = usePostSightings(post.id);
@@ -150,7 +156,9 @@ function SearchTile({ post }: { post: NearbyPost }) {
             <Text style={styles.searchDetail}>
               {activity
                 ? `Tienes ${activity}`
-                : `${getStatusLabel(post)} ${describeElapsed(post.lostAt, now)}`}
+                : isOffMap(post, now)
+                  ? 'Fuera del mapa. Ábrelo para volver a mostrarlo'
+                  : `${getStatusLabel(post)} ${describeElapsed(post.lostAt, now)}`}
             </Text>
           </View>
           <Icon name="flecha" color={colors.blanco} />

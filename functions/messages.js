@@ -1,5 +1,6 @@
 // NOT-02: lo que dice cada notificación. Se ve en la pantalla bloqueada, así que nunca lleva
 // teléfonos, notas, señas ni el lugar exacto.
+import { getAskTitle } from './freshness.js';
 import { describePet, getArea } from './public-post.js';
 import { describeDistance } from './zone.js';
 
@@ -154,6 +155,22 @@ export function describeMatches(matches) {
     message: `Encontraron: ${describePet(match).toLocaleLowerCase('es')}, a ${describeDistance(match.distance)} de donde se perdió. Mira la foto.`,
   };
 }
+
+/**
+ * BUS-07: pregunta semanal al dueño de un reporte, o que ya salió del mapa.
+ * @param {string} id
+ * @param {{ name: string, status: string }} post
+ * @param {boolean} offMap
+ * @returns {Message}
+ */
+export const describeAsk = (id, post, offMap) => ({
+  title: getAskTitle(post, offMap),
+  message: offMap
+    ? 'Tu reporte sigue guardado. Vuelve a mostrarlo con un toque.'
+    : 'Respóndenos con un toque para que siga en el mapa.',
+  path: `/publicacion/${id}`,
+  channel: 'mascota',
+});
 
 /**
  * NOT-01: se perdió una mascota en la zona de la persona.

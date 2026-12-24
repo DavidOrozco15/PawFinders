@@ -2,7 +2,7 @@
 // cuenta. Uso: npm run demo, y demo:nuevo, demo:en-casa, demo:aviso, demo:responde, demo:mira,
 // demo:contesta, demo:prueba, demo:pista, demo:ve-pista, demo:reclamo, demo:acepta, demo:rechaza, demo:secreto, demo:cupo,
 // demo:parecida, demo:distinta, demo:enlace, demo:cerca, demo:cerca-noche, demo:lejos, demo:reportes, demo:panel,
-// demo:limpieza, demo:rastro o demo:borrar
+// demo:semana, demo:mes, demo:limpieza, demo:rastro o demo:borrar
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -526,7 +526,8 @@ async function findLike(saved, getChanges) {
 }
 
 /** Las mismas funciones del servidor, conectadas a los emuladores. */
-async function openServer() {
+async function openServer(file) {
+  process.env.FUNCTIONS_EMULATOR = 'true';
   process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080';
   process.env.FIREBASE_STORAGE_EMULATOR_HOST = '127.0.0.1:9199';
   // `firebase-admin` se instala dentro de `functions`.
@@ -534,10 +535,62 @@ async function openServer() {
     'firebase-admin/app',
   );
   initializeApp({ projectId: PROJECT, storageBucket: BUCKET });
-  return import('../functions/cleanup.js');
+  return import(`../functions/${file}`);
+}
+
+/**
+ * Hace como si hubieran pasado esos días para tus reportes activos: corre sus fechas hacia atrás y ejecuta lo que
+ * el servidor hace cada mañana.
+ */
+async function passDays(saved, days) {
+  const mine = saved.filter(
+    ({ demo, status }) => !demo && ['perdida', 'encontrada'].includes(status),
+  );
+  if (mine.length === 0) throw new Error('Primero publica en la app una mascota.');
+  const dates = ['createdAt', 'lostAt', 'updatedAt', 'confirmedAt', 'remindedAt'];
+  for (const { id } of mine) {
+    const { fields } = await request(`${FIRESTORE}/posts/${id}`);
+    const saved = dates.filter((name) => fields[name]?.timestampValue);
+    const mask = saved.map((name) => `updateMask.fieldPaths=${name}`).join('&');
+    await sendJson(`${FIRESTORE}/posts/${id}?${mask}`, 'PATCH', {
+      fields: Object.fromEntries(
+        saved.map((name) => [
+          name,
+          time(Date.parse(fields[name].timestampValue) - days * 24 * HOUR),
+        ]),
+      ),
+    });
+  }
+  const { askOwners } = await openServer('reminders.js');
+  await askOwners();
+  const { getFreshness } = await import('../functions/freshness.js');
+  console.log(`Listo: para tus reportes activos pasaron ${days} días.`);
+  for (const { id, name, status } of mine) {
+    const { fields } = await request(`${FIRESTORE}/posts/${id}`);
+    const read = (field) =>
+      fields[field]?.timestampValue ? new Date(fields[field].timestampValue) : null;
+    const { askedAt, leavesAt, offMap } = getFreshness({
+      createdAt: read('createdAt'),
+      updatedAt: read('updatedAt'),
+      confirmedAt: read('confirmedAt'),
+    });
+    const left = Math.ceil((leavesAt - Date.now()) / (24 * HOUR));
+    const pet = name || (status === 'encontrada' ? 'La que encontraste' : 'Tu mascota');
+    console.log(
+      offMap
+        ? `  ${pet}: ya NO está en el mapa. El reporte sigue guardado.`
+        : `  ${pet}: está en el mapa. ${askedAt ? 'La app te pregunta si sigues' : 'Todavía no toca preguntarte'}. Sin respuesta, le quedan ${left} días.`,
+    );
+  }
 }
 
 const commands = {
+  async semana(saved) {
+    await passDays(saved, 7);
+  },
+  async mes(saved) {
+    await passDays(saved, 30);
+  },
   async parecida(saved) {
     const { name } = await findLike(saved, () => ({}));
     console.log(`Listo: alguien encontró una mascota parecida a ${name}, a unos 860 m.`);
@@ -1049,7 +1102,7 @@ const commands = {
         fields: { cleanAt: time(Date.now() - HOUR) },
       });
     }
-    const { cleanClosedCases } = await openServer();
+    const { cleanClosedCases } = await openServer('cleanup.js');
     await cleanClosedCases();
     console.log(`Casos cerrados, como si ya hubieran pasado 30 días: ${closed.length}`);
     console.log(`  Avisos, pistas y reclamos antes: ${before}`);

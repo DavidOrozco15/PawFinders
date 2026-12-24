@@ -94,6 +94,8 @@
     "demo:cerca-noche": "node scripts/demo.mjs cerca-noche",
     "demo:lejos": "node scripts/demo.mjs lejos",
     "demo:reportes": "node scripts/demo.mjs reportes",
+    "demo:semana": "node scripts/demo.mjs semana",
+    "demo:mes": "node scripts/demo.mjs mes",
     "demo:limpieza": "node scripts/demo.mjs limpieza",
     "demo:rastro": "node scripts/demo.mjs rastro",
     "demo:borrar": "node scripts/demo.mjs borrar",

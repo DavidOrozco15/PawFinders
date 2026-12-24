@@ -120,6 +120,8 @@ export const miloPost: Post = {
   description: 'Collar verde',
   behavior: 'asustadiza',
   createdAt: new Date(Date.now() - 60 * 60 * 1000),
+  updatedAt: null,
+  confirmedAt: null,
   closedAt: null,
   returnedBy: null,
   removal: null,
@@ -169,6 +171,8 @@ export const fakePostsModule = {
       photoPath: `posts/${photos[0].uri}`,
       morePhotos: photos.slice(1).map(({ uri }) => `posts/${uri}`),
       createdAt: new Date(),
+      updatedAt: null,
+      confirmedAt: null,
       closedAt: null,
       returnedBy: null,
       removal: null,
@@ -187,6 +191,9 @@ export const fakePostsModule = {
   }),
   changeReach: jest.fn(async (id: string, alertKm: number) => {
     changePost(id, { alertKm });
+  }),
+  confirmPost: jest.fn(async (id: string) => {
+    changePost(id, { confirmedAt: new Date() });
   }),
   deletePost: jest.fn(async ({ id }: Pick<Post, 'id'>) => {
     const others = (data.posts.data ?? []).filter((post) => post.id !== id);
