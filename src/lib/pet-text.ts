@@ -1,5 +1,5 @@
 import type { Pet, PetData } from './pets';
-import type { Behavior } from './posts';
+import type { Behavior, Post } from './posts';
 
 const speciesNames = {
   perro: { macho: 'Perro', hembra: 'Perra' },
@@ -34,6 +34,12 @@ export function describePet({
 
 /** "Perdido" o "Perdida": sin el sexo se habla de la mascota. */
 export const getLostLabel = (sex: PetData['sex']) => (sex === 'macho' ? 'Perdido' : 'Perdida');
+
+/** "Perdida", "Encontrada" o "En casa", según el sexo. */
+export const getStatusLabel = ({ status, sex }: Pick<Post, 'status' | 'sex'>) =>
+  status === 'en-casa'
+    ? 'En casa'
+    : matchSex(sex, status === 'encontrada' ? 'Encontrada' : 'Perdida');
 
 /** Termina una palabra según el sexo: "lo" o "la", "solo" o "sola". */
 export const matchSex = (sex: PetData['sex'], word: string) =>

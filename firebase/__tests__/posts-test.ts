@@ -15,6 +15,8 @@ import {
   getDoc,
   getDocs,
   GeoPoint,
+  limit,
+  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -113,6 +115,36 @@ describe('quién ve una publicación', () => {
     for (const context of unconfirmed()) {
       await assertFails(getDoc(doc(context.firestore(), 'posts/uno')));
     }
+  });
+});
+
+describe('mapa', () => {
+  const active = (context = luis()) =>
+    getDocs(
+      query(
+        collection(context.firestore(), 'posts'),
+        where('status', 'in', ['perdida', 'encontrada']),
+        orderBy('createdAt', 'desc'),
+        limit(300),
+      ),
+    );
+
+  it('trae los reportes activos de todos y deja de traer el que se cierra', async () => {
+    await assertSucceeds(publish('uno'));
+    expect((await assertSucceeds(active())).size).toBe(1);
+    await assertSucceeds(
+      updateDoc(doc(ana().firestore(), 'posts/uno'), {
+        status: 'en-casa',
+        closedAt: serverTimestamp(),
+        returnedBy: null,
+      }),
+    );
+    expect((await active()).size).toBe(0);
+    for (const context of unconfirmed()) await assertFails(active(context));
+  });
+
+  it('todavía nadie publica una mascota como encontrada', async () => {
+    await assertFails(publish('uno', { status: 'encontrada' }));
   });
 });
 

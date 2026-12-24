@@ -9,6 +9,48 @@ export const BUCARAMANGA: Coords = { latitude: 7.1193, longitude: -73.1227 };
 
 const GPS_DEADLINE = 15_000;
 
+/** Dónde está la persona y por cuántos metros puede fallar. */
+export type Position = { coords: Coords; accuracy: number };
+
+const readPosition = ({ coords }: Location.LocationObject): Position => ({
+  coords: { latitude: coords.latitude, longitude: coords.longitude },
+  accuracy: coords.accuracy ?? 0,
+});
+
+/**
+ * Sigue la ubicación hasta que se llame a la función que devuelve. Empieza por la última que
+ * conoce el teléfono para no hacer esperar. Necesita el permiso de ubicación.
+ */
+export function watchPosition(onChange: (position: Position) => void, onError: () => void) {
+  let active = true;
+  let fresh = false;
+  let subscription: Location.LocationSubscription | null = null;
+
+  Location.getLastKnownPositionAsync({ maxAge: 10 * 60_000 })
+    .then((last) => {
+      if (last && active && !fresh) onChange(readPosition(last));
+    })
+    .catch(() => {});
+
+  Location.watchPositionAsync(
+    { accuracy: Location.Accuracy.High, timeInterval: 5_000, distanceInterval: 10 },
+    (position) => {
+      fresh = true;
+      if (active) onChange(readPosition(position));
+    },
+  )
+    .then((started) => {
+      if (active) subscription = started;
+      else started.remove();
+    })
+    .catch(() => active && onError());
+
+  return () => {
+    active = false;
+    subscription?.remove();
+  };
+}
+
 export async function isLocationAllowed() {
   return (await Location.getForegroundPermissionsAsync()).granted;
 }

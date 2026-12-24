@@ -7,21 +7,54 @@ import { Icon } from '@/components/icon';
 import { colors } from '@/constants/theme';
 import { askForLocation, isLocationAllowed } from '@/lib/location';
 
-type LocationSheetProps = { visible: boolean; onClose: () => void; onAllowed: () => void };
+type LocationSheetProps = {
+  visible: boolean;
+  /** Para qué se pide: marcar el lugar de un reporte o ver los que están cerca. */
+  reason?: keyof typeof texts;
+  onClose: () => void;
+  onAllowed: () => void;
+};
+
+const texts = {
+  marcar: {
+    title: 'Lleva el mapa hasta donde estás',
+    text: 'Usamos tu ubicación para abrir el mapa cerca de ti y escribir el nombre del barrio. Solo la leemos cuando tú lo pides. En el reporte queda el lugar que marques.',
+    denied:
+      'No hace falta para publicar: mueve el mapa con el dedo hasta el lugar. Si prefieres usar tu ubicación, actívala en los ajustes del teléfono y vuelve aquí.',
+    skip: 'Marcar el lugar a mano',
+  },
+  cerca: {
+    title: 'Mira qué mascotas se perdieron cerca',
+    text: 'Usamos tu ubicación para centrar el mapa y medir distancias. Solo la leemos con la app abierta y los demás usuarios no la ven.',
+    denied:
+      'Puedes ver los reportes de toda la ciudad. Para saber cuáles están cerca, activa la ubicación en los ajustes del teléfono y vuelve aquí.',
+    skip: 'Ver toda la ciudad',
+  },
+} as const;
 
 /**
  * EST-01 y EST-02: explica para qué es la ubicación antes de pedirla y, si se niega, recuerda
- * que el lugar también se marca a mano.
+ * que la app sirve igual.
  */
-export function LocationSheet({ visible, onClose, onAllowed }: LocationSheetProps) {
+export function LocationSheet({
+  visible,
+  reason = 'marcar',
+  onClose,
+  onAllowed,
+}: LocationSheetProps) {
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <LocationSheetContent onClose={onClose} onAllowed={onAllowed} />
+      <LocationSheetContent reason={reason} onClose={onClose} onAllowed={onAllowed} />
     </Modal>
   );
 }
 
-function LocationSheetContent({ onClose, onAllowed }: Omit<LocationSheetProps, 'visible'>) {
+function LocationSheetContent({
+  reason,
+  onClose,
+  onAllowed,
+}: Required<Omit<LocationSheetProps, 'visible'>>) {
+  const { title, text, denied: deniedText, skip } = texts[reason];
   const [denied, setDenied] = useState(false);
 
   // Al volver de los ajustes con el permiso dado, sigue sin otro toque.
@@ -39,7 +72,7 @@ function LocationSheetContent({ onClose, onAllowed }: Omit<LocationSheetProps, '
         back={{ onPress: onClose }}
         footer={
           <>
-            <Button label="Marcar el lugar a mano" onPress={onClose} />
+            <Button label={skip} onPress={onClose} />
             <Button
               label="Abrir ajustes"
               variant="suave"
@@ -50,8 +83,7 @@ function LocationSheetContent({ onClose, onAllowed }: Omit<LocationSheetProps, '
           </>
         }>
         <Hero icon="ubicacion" title="No sabemos dónde estás" color={colors.errorClaro}>
-          No hace falta para publicar: mueve el mapa con el dedo hasta el lugar. Si prefieres usar
-          tu ubicación, actívala en los ajustes del teléfono y vuelve aquí.
+          {deniedText}
         </Hero>
       </AccountScreen>
     );
@@ -73,9 +105,8 @@ function LocationSheetContent({ onClose, onAllowed }: Omit<LocationSheetProps, '
           <Button label="Ahora no" variant="texto" onPress={onClose} />
         </>
       }>
-      <Hero icon="ubicacion" title="Lleva el mapa hasta donde estás">
-        Usamos tu ubicación para abrir el mapa cerca de ti y escribir el nombre del barrio. Solo la
-        leemos cuando tú lo pides. En el reporte queda el lugar que marques.
+      <Hero icon="ubicacion" title={title}>
+        {text}
       </Hero>
     </AccountScreen>
   );

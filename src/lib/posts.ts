@@ -3,7 +3,9 @@ import {
   doc,
   getDoc,
   GeoPoint,
+  limit as limitTo,
   onSnapshot,
+  orderBy,
   query,
   runTransaction,
   serverTimestamp,
@@ -49,7 +51,8 @@ export type Post = PostContent & {
   ownerId: string;
   /** Ficha de la que salió, o `null` si la mascota no tiene. */
   petId: string | null;
-  status: 'perdida' | 'en-casa';
+  /** `encontrada`: alguien la cuida y busca a su familia. Se publica desde el módulo 8. */
+  status: 'perdida' | 'encontrada' | 'en-casa';
   photoPath: string;
   createdAt: Date;
   /** Cuándo se cerró el caso. */
@@ -105,6 +108,33 @@ function watchMyPosts(uid: string, onChange: (state: Watched<Post[]>) => void) {
 }
 
 export const useMyPosts = () => useWatched(watchMyPosts);
+
+/** Los más recientes. Con más de estos, el mapa tendrá que pedir solo los de su zona. */
+const MAX_ACTIVE = 300;
+
+/**
+ * MAP-01 y MAP-07: reportes activos de todos, en vivo. `synced` es falso cuando no vienen del
+ * servidor sino de lo que ya tenía el teléfono, así que pueden faltar reportes.
+ */
+export const watchActivePosts = (
+  onChange: (posts: Post[], synced: boolean) => void,
+  onError: () => void,
+) =>
+  onSnapshot(
+    query(
+      collection(db, 'posts'),
+      where('status', 'in', ['perdida', 'encontrada']),
+      orderBy('createdAt', 'desc'),
+      limitTo(MAX_ACTIVE),
+    ),
+    { includeMetadataChanges: true },
+    (snapshot) =>
+      onChange(
+        snapshot.docs.map((item) => readPost(item.id, item.data())),
+        !snapshot.metadata.fromCache,
+      ),
+    onError,
+  );
 
 /** `data` es `null` si la publicación no existe. */
 export function usePost(id: string): Watched<Post | null> {

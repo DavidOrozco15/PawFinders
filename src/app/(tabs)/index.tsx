@@ -1,15 +1,36 @@
-import { Link } from 'expo-router';
+import { Link, type Href } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { Logo } from '@/components/logo';
+import { PetPhotos } from '@/components/pet-photos';
+import { Photo } from '@/components/photo';
+import { PostsMap } from '@/components/posts-map';
 import { Tile } from '@/components/tile';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { BUCARAMANGA } from '@/lib/location';
+import { defaultFilters, getRegion, type NearbyPost } from '@/lib/nearby';
+import { getStatusLabel } from '@/lib/pet-text';
+import { usePets } from '@/lib/pets';
+import { useSession } from '@/lib/session';
+import { describeElapsed } from '@/lib/time-text';
+import { useNearby } from '@/lib/use-nearby';
+import { useNow } from '@/lib/use-now';
 
-/** MAP-01: panel de inicio. El bloque del mapa mostrará el mapa en vivo. */
+/** Kilómetros que se ven en el bloque del mapa. */
+const NEAR_KM = 1.5;
+const CITY_KM = 7;
+
+/** MAP-01: panel de inicio con el mapa en vivo. */
 export default function InicioScreen() {
   const insets = useSafeAreaInsets();
+  const uid = useSession().user?.uid;
+  const { data: pets } = usePets();
+  const nearby = useNearby(defaultFilters);
+  const search = nearby.all?.find((post) => post.ownerId === uid && post.status === 'perdida');
+
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]}>
       <View style={styles.header}>
@@ -17,17 +38,17 @@ export default function InicioScreen() {
         <Text accessibilityRole="header" style={styles.brand}>
           PawFinders
         </Text>
+        <Link href="/buscar" asChild>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel="Buscar mascotas"
+            style={styles.search}>
+            <Icon name="buscar" />
+          </Pressable>
+        </Link>
       </View>
 
-      <Link href="/mapa" asChild>
-        <Pressable accessibilityRole="link" style={styles.map}>
-          <Icon name="mapa" size={56} color={colors.verde} />
-          <View style={styles.mapLabel}>
-            <Text style={styles.mapText}>Ver el mapa</Text>
-            <Icon name="flecha" size={20} />
-          </View>
-        </Pressable>
-      </Link>
+      <MapTile {...nearby} />
 
       <View style={styles.row}>
         <Tile
@@ -43,12 +64,14 @@ export default function InicioScreen() {
           color={colors.turquesa}
         />
       </View>
+      {search ? <SearchTile post={search} /> : null}
       <View style={styles.row}>
         <Tile
           href="/mis-mascotas"
           icon="huella"
           label="Mis mascotas"
           color={colors.turquesaClaro}
+          media={pets?.length ? <PetPhotos pets={pets} /> : undefined}
         />
         <Tile
           href="/ayuda"
@@ -62,18 +85,88 @@ export default function InicioScreen() {
   );
 }
 
+function describeNearby({ visible, position, location, failed }: ReturnType<typeof useNearby>) {
+  if (!visible) return failed ? 'Ver el mapa' : 'Cargando reportes…';
+  if (location === 'buscando') return 'Buscando tu ubicación…';
+  const lost = visible.filter(({ status }) => status === 'perdida').length;
+  const place = position ? `a menos de ${defaultFilters.km} km` : 'en la ciudad';
+  return `${lost || 'Ninguna'} perdida${lost > 1 ? 's' : ''} ${place}`;
+}
+
+function MapTile(nearby: ReturnType<typeof useNearby>) {
+  const { visible, position, staleSince } = nearby;
+  const region = position ? getRegion(position.coords, NEAR_KM) : getRegion(BUCARAMANGA, CITY_KM);
+  return (
+    <Link href="/mapa" asChild>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={`${describeNearby(nearby)}. Abrir el mapa`}
+        style={styles.map}>
+        <PostsMap
+          // El mapa se abre de nuevo, ya centrado, cuando se sabe dónde está la persona.
+          key={position ? 'cerca' : 'ciudad'}
+          posts={visible ?? []}
+          initialRegion={region}
+          position={position}
+          offline={staleSince !== null}
+          padding={{ top: 0, right: 0, bottom: 64, left: 0 }}
+          label="Mapa con las mascotas perdidas cerca"
+          style={StyleSheet.absoluteFill}
+        />
+        <View style={styles.mapLabel}>
+          <Text style={styles.mapText}>{describeNearby(nearby)}</Text>
+          <Icon name="flecha" size={20} />
+        </View>
+      </Pressable>
+    </Link>
+  );
+}
+
+/** Reporte activo de la persona. El panel de búsqueda llega con el módulo 7. */
+function SearchTile({ post }: { post: NearbyPost }) {
+  const now = useNow();
+  const href: Href = { pathname: '/publicacion/[id]', params: { id: post.id } };
+  return (
+    <Animated.View entering={FadeInDown.duration(340)}>
+      <Link href={href} asChild>
+        <Pressable accessibilityRole="link" style={styles.searchTile}>
+          <Photo
+            path={post.photoPath}
+            label={post.name ? `Foto de ${post.name}` : 'Foto de tu mascota'}
+            icon="huella"
+            style={styles.searchPhoto}
+          />
+          <View style={styles.searchText}>
+            <Text style={styles.searchName}>Buscas a {post.name || 'tu mascota'}</Text>
+            <Text style={styles.searchDetail}>
+              {getStatusLabel(post)} {describeElapsed(post.lostAt, now)}
+            </Text>
+          </View>
+          <Icon name="flecha" color={colors.blanco} />
+        </Pressable>
+      </Link>
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing.md, paddingBottom: spacing.lg, gap: spacing.sm },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
-  brand: { fontFamily: fonts.titulo, fontSize: 26, color: colors.verdeProfundo },
-  row: { flexDirection: 'row', gap: spacing.sm },
-  map: {
-    minHeight: 226,
-    padding: spacing.sm,
-    borderRadius: radius.bloque,
-    backgroundColor: colors.turquesaClaro,
+  brand: { flex: 1, fontFamily: fonts.titulo, fontSize: 26, color: colors.verdeProfundo },
+  search: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.boton,
+    backgroundColor: colors.blanco,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  row: { flexDirection: 'row', gap: spacing.sm },
+  map: {
+    height: 226,
+    borderRadius: radius.bloque,
+    overflow: 'hidden',
+    backgroundColor: colors.turquesaClaro,
   },
   mapLabel: {
     position: 'absolute',
@@ -89,4 +182,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   mapText: { fontFamily: fonts.textoFuerte, fontSize: 16, color: colors.tinta },
+  searchTile: {
+    padding: spacing.sm,
+    gap: 14,
+    borderRadius: radius.bloque,
+    backgroundColor: colors.verdeProfundo,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  searchPhoto: { width: 76, height: 76, borderRadius: 20 },
+  searchText: { flex: 1, gap: 3 },
+  searchName: { fontFamily: fonts.titulo, fontSize: 21, color: colors.blanco },
+  searchDetail: { fontFamily: fonts.textoSemi, fontSize: 15, color: colors.blanco },
 });

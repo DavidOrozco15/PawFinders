@@ -2,7 +2,7 @@
 
 App para reportar y encontrar mascotas perdidas en Bucaramanga y su área metropolitana. Está hecha con React Native, Expo y Firebase, primero para Android.
 
-Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto, el reporte de una mascota perdida, “Mis publicaciones” y la navegación de las 4 pestañas. Las demás pantallas dicen qué irá en ellas.
+Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto, el reporte de una mascota perdida, “Mis publicaciones”, el panel de inicio, el mapa en vivo con filtros y su lista, y la navegación de las 4 pestañas. Las demás pantallas dicen qué irá en ellas.
 
 ## Qué necesitas
 
@@ -58,6 +58,21 @@ Un reporte propio se edita, se elimina o se cierra desde "Mis publicaciones". Al
 
 Sin internet, el reporte queda guardado en el teléfono y se envía solo cuando vuelve la red, con la app abierta. Para probarlo, activa el modo avión justo antes de tocar "Publicar ahora". No recargues la app mientras tanto: Expo Go la trae del computador por wifi.
 
+## Mapa y reportes de prueba
+
+El mapa muestra en vivo los reportes activos de todas las cuentas. Con una sola cuenta casi no hay nada que ver, así que estos comandos ponen reportes de mascotas inventadas en los emuladores. Córrelos en otra terminal, con los emuladores prendidos:
+
+| Comando                | Qué hace                                                                          |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| `npm run demo`         | Pone 14 reportes, 8 de ellos cerca del centro y el resto en el área metropolitana |
+| `npm run demo:nuevo`   | Agrega uno más, como si otra persona acabara de publicarlo                        |
+| `npm run demo:en-casa` | Cierra el más reciente                                                            |
+| `npm run demo:borrar`  | Borra los de prueba y deja los tuyos                                              |
+
+El centro es tu último reporte o, si no tienes, el centro de Bucaramanga. Para usar otro punto, escríbelo: `npm run demo "7.0622, -73.0864"`.
+
+La ubicación se lee solo con la app abierta en Inicio, Mapa o la lista, y no se guarda en Firebase.
+
 ## Pruebas
 
 | Comando                | Qué revisa                                                 |
@@ -80,11 +95,15 @@ GitHub las corre todas en cada pull request.
 - `src/lib/consents.ts`: textos que cada persona acepta. Si uno cambia, sube su versión para volver a pedirlo.
 - `src/lib/profile.ts` y `src/lib/pets.ts`: perfil y fichas de mascotas. El teléfono va en un documento aparte que solo lee su dueño.
 - `src/lib/posts.ts`: publicaciones, que ve cualquier cuenta confirmada. Nunca llevan teléfonos.
+- `src/lib/active-posts.tsx`: conexión en vivo que comparten Inicio, Mapa y la lista.
+- `src/lib/nearby.ts`: distancias, filtros, búsqueda y grupos de marcadores.
+- `src/lib/user-position.ts`: ubicación de la persona, solo en las pantallas que la usan.
 - `src/lib/post-draft.ts`: reporte sin publicar, guardado en el teléfono.
 - `src/lib/outbox.ts`: reportes por enviar. `src/lib/network.ts` avisa cuando vuelve la red.
 - `src/lib/location.ts`: ubicación y nombre del barrio.
 - `src/lib/photos.ts`: elegir, comprimir, subir y borrar fotos.
 - `scripts/emulators.mjs`: prende los emuladores y guarda sus datos.
+- `scripts/demo.mjs`: reportes de prueba.
 - `firebase`: reglas de seguridad y sus pruebas. Todo está cerrado hasta que un módulo abra lo que necesita.
 
 ## Ramas

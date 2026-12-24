@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 
 import { MapPin } from '@/components/map-pin';
 import type { PlaceMapProps } from '@/components/place-map';
+import { StreetGrid } from '@/components/street-grid.web';
 import { colors, fonts } from '@/constants/theme';
 
 const DEGREES_PER_PIXEL = 0.006 / 360;
-const BLOCK = 60;
 
 /**
  * El mapa de Google solo existe en el teléfono. En el navegador, que sirve para probar con
@@ -48,20 +47,7 @@ export function PlaceMap({ initial, target, onMove, label, style }: PlaceMapProp
         drag.current = null;
         onMove?.(center);
       }}>
-      <Svg width="100%" height="100%" pointerEvents="none">
-        <Defs>
-          <Pattern
-            id="calles"
-            x={(-center.longitude / DEGREES_PER_PIXEL) % BLOCK}
-            y={(center.latitude / DEGREES_PER_PIXEL) % BLOCK}
-            width={BLOCK}
-            height={BLOCK}
-            patternUnits="userSpaceOnUse">
-            <Path d={`M0 0H${BLOCK}M0 0V${BLOCK}`} stroke={colors.blanco} strokeWidth={12} />
-          </Pattern>
-        </Defs>
-        <Rect width="100%" height="100%" fill="url(#calles)" />
-      </Svg>
+      <StreetGrid center={center} perPixel={DEGREES_PER_PIXEL} />
       <Text style={styles.note}>El mapa real se ve en el teléfono</Text>
       <MapPin />
     </View>

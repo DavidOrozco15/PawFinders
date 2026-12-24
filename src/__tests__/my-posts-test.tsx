@@ -12,12 +12,7 @@ jest.mock('expo-font', () => ({
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
-jest.mock('react-native-maps', () => {
-  const { View } = jest.requireActual('react-native');
-  return function FakeMap({ ref: _, ...props }: { ref: unknown }) {
-    return <View {...props} />;
-  };
-});
+jest.mock('react-native-maps', () => jest.requireActual('@/test/fake-map').fakeMapsModule);
 jest.mock('@react-native-community/datetimepicker', () => ({
   __esModule: true,
   default: () => null,

@@ -1,8 +1,14 @@
+import { useSyncExternalStore } from 'react';
+
 /** Reemplaza la red del teléfono en las pruebas de pantallas. */
 const listeners = new Set<() => void>();
 
 export const network = {
   offline: false,
+  setOffline(offline: boolean) {
+    network.offline = offline;
+    listeners.forEach((listener) => listener());
+  },
   reconnect: () => listeners.forEach((listener) => listener()),
   reset() {
     network.offline = false;
@@ -12,8 +18,12 @@ export const network = {
 
 export const fakeNetworkModule = {
   isOffline: async () => network.offline,
+  useOffline: () => useSyncExternalStore(fakeNetworkModule.onReconnect, () => network.offline),
+  wakeFirestore: jest.fn(async () => {}),
   onReconnect: (listener: () => void) => {
     listeners.add(listener);
-    return () => listeners.delete(listener);
+    return () => {
+      listeners.delete(listener);
+    };
   },
 };
