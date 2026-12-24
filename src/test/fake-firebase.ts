@@ -6,6 +6,7 @@ type FakeUser = {
   uid: string;
   email: string;
   emailVerified: boolean;
+  providerData: { providerId: string }[];
   reload: () => Promise<void>;
   getIdToken: () => Promise<string>;
   getIdTokenResult: () => Promise<{ claims: object }>;
@@ -23,12 +24,13 @@ export const fake = {
   consentListener: null as Listener<ConsentState> | null,
   suspensionListener: null as Listener<Suspension | null> | null,
 
-  setUser(email: string | null, emailVerified = false) {
+  setUser(email: string | null, emailVerified = false, provider = 'password') {
     fake.user = email
       ? {
           uid: 'ana',
           email,
           emailVerified,
+          providerData: [{ providerId: provider }],
           reload: async () => {
             if (fake.user) fake.user.emailVerified ||= fake.linkOpened;
           },
@@ -82,6 +84,13 @@ export const fakeAuthModule = {
     fake.setUser(email, true);
   }),
   EmailAuthProvider: { credential: (email: string, password: string) => ({ email, password }) },
+  GoogleAuthProvider: {
+    PROVIDER_ID: 'google.com',
+    credential: (token: string) => ({ token }),
+  },
+  signInWithCredential: jest.fn(async (_: unknown, { token }: { token: string }) => {
+    fake.setUser(JSON.parse(token).email, true, 'google.com');
+  }),
   reauthenticateWithCredential: jest.fn(async () => {}),
   signOut: jest.fn(async () => fake.setUser(null)),
   sendEmailVerification: jest.fn(async () => {}),

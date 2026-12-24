@@ -5,6 +5,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { GoogleButton } from '@/components/google-button';
 import { IntroSlides } from '@/components/intro-slides';
 import { Logo } from '@/components/logo';
 import { Tip } from '@/components/tip';
@@ -45,6 +46,7 @@ function Welcome({ accountDeleted }: { accountDeleted: boolean }) {
         <Text style={styles.text}>
           Reporta y encuentra mascotas perdidas en Bucaramanga, con ayuda de tus vecinos.
         </Text>
+        <GoogleButton />
         <Button label="Crear cuenta" onPress={() => router.push('/registro')} />
         <Button
           label="Ya tengo cuenta"

@@ -17,6 +17,10 @@ export default function PoliticaScreen() {
               text: 'Tu nombre, tu fecha de nacimiento, tu teléfono, tu correo, tu contraseña cifrada y la fecha en que diste cada permiso. Si las agregas, también tu foto y las fichas de tus mascotas.',
             },
             {
+              title: 'Si entras con Google',
+              text: 'Google nos da tu nombre, tu correo y el enlace de tu foto. No nos da tu contraseña ni nos deja ver tus correos.',
+            },
+            {
               title: 'Si publicas una mascota perdida',
               text: 'Su foto, el punto del mapa, la fecha y lo que escribas.',
             },

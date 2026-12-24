@@ -280,6 +280,38 @@ describe('PER-04: borrar la cuenta', () => {
     expect(fakeAuthModule.signOut).not.toHaveBeenCalled();
   });
 
+  describe('de una cuenta de Google', () => {
+    const openGoogle = async () => {
+      await open('/borrar-cuenta');
+      await act(async () => fake.setUser('camila.prueba@gmail.com', true, 'google.com'));
+      expect(screen.queryByLabelText('Escribe tu contraseña para confirmar')).toBeNull();
+      await press('Entiendo que voy a perder mi cuenta y mis datos', 'checkbox');
+      await press('Borrar mi cuenta');
+    };
+
+    it('se confirma eligiendo la cuenta, sin contraseña', async () => {
+      const request = respond(true);
+      await openGoogle();
+      expect(request).not.toHaveBeenCalled();
+      await press(/Camila Rojas/);
+      await at('/bienvenida');
+      expect(request).toHaveBeenCalledTimes(1);
+    });
+
+    it('con otra cuenta de Google no borra nada', async () => {
+      const request = respond(true);
+      fakeAuthModule.reauthenticateWithCredential.mockRejectedValueOnce({
+        code: 'auth/user-mismatch',
+      });
+      await openGoogle();
+      await press(/Mateo Díaz/);
+      expect(
+        await screen.findByText(/Elige la cuenta de Google con la que entras/),
+      ).toBeOnTheScreen();
+      expect(request).not.toHaveBeenCalled();
+    });
+  });
+
   it('si el servidor falla, la cuenta sigue abierta y se puede repetir', async () => {
     respond(false);
     await open('/borrar-cuenta');
