@@ -2,6 +2,24 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    // PRI-02: prueba de cada permiso. Solo su dueño la crea y la lee; nadie la cambia ni la borra.
+    match /users/{uid}/consents/{consentId} {
+      allow read: if request.auth.uid == uid;
+      allow create: if request.auth.uid == uid && isConsent(request.resource.data, consentId);
+
+      function isConsent(data, id) {
+        return data.keys().hasOnly(['type', 'version', 'text', 'acceptedAt'])
+          && data.type in ['edad', 'datos', 'normas']
+          && data.version is int
+          && data.version > 0
+          && id == data.type + '-v' + string(data.version)
+          && data.text is string
+          && data.text.size() > 0
+          && data.text.size() <= 1000
+          && data.acceptedAt == request.time;
+      }
+    }
+
     // Todo empieza cerrado. Cada módulo abre solo lo que necesita y agrega su prueba.
     match /{document=**} {
       allow read, write: if false;

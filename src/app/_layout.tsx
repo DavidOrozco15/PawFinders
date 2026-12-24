@@ -9,8 +9,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { colors, fonts } from '@/constants/theme';
-
-export const unstable_settings = { anchor: '(tabs)' };
+import { SessionProvider, useSession, type SessionStatus } from '@/lib/session';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -21,32 +20,70 @@ export default function RootLayout() {
     Nunito_600SemiBold,
     Nunito_800ExtraBold,
   });
-  // Si las fuentes fallan, la app abre igual con la letra del sistema.
-  const ready = loaded || error !== null;
+  return (
+    <SessionProvider>
+      <StatusBar style="dark" />
+      {/* Si las fuentes fallan, la app abre igual con la letra del sistema. */}
+      <RootNavigator fontsReady={loaded || error !== null} />
+    </SessionProvider>
+  );
+}
 
+/** Pantalla que abre cada estado de la sesión cuando la ruta pedida no está disponible. */
+const entries = {
+  'sin-sesion': 'bienvenida',
+  'sin-confirmar': 'confirma-correo',
+  'sin-permisos': 'normas',
+  'sin-conexion': 'sin-conexion',
+  lista: '(tabs)',
+} as const satisfies Record<Exclude<SessionStatus, 'cargando'>, string>;
+
+/** Cada estado de la sesión abre solo sus pantallas. */
+function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
+  const { status } = useSession();
+  const ready = fontsReady && status !== 'cargando';
   useEffect(() => {
     if (ready) SplashScreen.hide();
   }, [ready]);
 
   if (!ready) return null;
 
+  const entry = entries[status];
   return (
-    <>
-      <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          contentStyle: { backgroundColor: colors.hueso },
-          headerStyle: { backgroundColor: colors.hueso },
-          headerShadowVisible: false,
-          headerTintColor: colors.tinta,
-          headerTitleStyle: { fontFamily: fonts.titulo },
-          headerBackButtonDisplayMode: 'minimal',
-        }}>
+    <Stack
+      screenOptions={{
+        contentStyle: { backgroundColor: colors.hueso },
+        headerStyle: { backgroundColor: colors.hueso },
+        headerShadowVisible: false,
+        headerTintColor: colors.tinta,
+        headerTitleStyle: { fontFamily: fonts.titulo },
+        headerBackButtonDisplayMode: 'minimal',
+      }}>
+      <Stack.Protected guard={status === 'lista'} redirectTo={entry}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="publicar" options={{ title: 'Publicar' }} />
         <Stack.Screen name="mis-mascotas" options={{ title: 'Mis mascotas' }} />
         <Stack.Screen name="ayuda" options={{ title: 'Ayuda y emergencias' }} />
-      </Stack>
-    </>
+      </Stack.Protected>
+      <Stack.Protected guard={status === 'sin-sesion'} redirectTo={entry}>
+        <Stack.Screen name="bienvenida" options={{ headerShown: false }} />
+        <Stack.Screen name="registro" options={{ headerShown: false }} />
+        <Stack.Screen name="iniciar-sesion" options={{ headerShown: false }} />
+        <Stack.Screen name="olvide-clave" options={{ headerShown: false }} />
+        <Stack.Screen name="clave-enviada" options={{ headerShown: false }} />
+      </Stack.Protected>
+      <Stack.Protected guard={status === 'sin-confirmar'} redirectTo={entry}>
+        <Stack.Screen name="confirma-correo" options={{ headerShown: false }} />
+      </Stack.Protected>
+      <Stack.Protected guard={status === 'sin-permisos'} redirectTo={entry}>
+        <Stack.Screen name="normas" options={{ headerShown: false }} />
+      </Stack.Protected>
+      <Stack.Protected guard={status === 'sin-conexion'} redirectTo={entry}>
+        <Stack.Screen name="sin-conexion" options={{ headerShown: false }} />
+      </Stack.Protected>
+      {/* Se leen antes y después de crear la cuenta. */}
+      <Stack.Screen name="politica" options={{ title: 'Política de datos' }} />
+      <Stack.Screen name="terminos" options={{ title: 'Términos de uso' }} />
+    </Stack>
   );
 }

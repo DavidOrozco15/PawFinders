@@ -41,6 +41,8 @@ export const auth =
   Platform.OS === 'web'
     ? getAuth(app)
     : initializeAuth(app, { persistence: getReactNativePersistence(AsyncStorage) });
+// Los correos de Firebase salen en español.
+auth.languageCode = 'es';
 export const db = getFirestore(app);
 export const storage = getStorage(app);
 

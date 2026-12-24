@@ -13,13 +13,24 @@ const paths = {
   huella:
     'M12 12c-3 0-5.5 2.700-5.500 5.200 0 1.800 1.500 2.800 3 2.800 1 0 1.500-.5 2.500-.5s1.500.5 2.500.5c1.500 0 3-1 3-2.800C17.500 14.700 15 12 12 12zM5 9.500v1M9 5v1.500M15 5v1.500M19 9.500v1',
   flecha: 'M9 5l7 7-7 7',
+  volver: 'M19 12H5M11 6l-6 6 6 6',
+  listo: 'M5 12.5l4.5 4.5L19 7.5',
+  equis: 'M6 6l12 12M18 6L6 18',
+  candado: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3',
+  correo: 'M4 6h16v12H4zM4 7l8 6 8-6',
+  enviado: 'M4 12l16-7-6 15-3-6z',
+  telefono:
+    'M6 3.5l3.5 1 1 4-2 2c1 2.4 2.6 4 5 5l2-2 4 1 1 3.5c-.6 2-2 2.5-3.5 2.5C10 19.5 4 13 3.5 7 3.5 5.5 4.2 4 6 3.5z',
+  prohibido: 'M12 21a9 9 0 100-18 9 9 0 000 18zM6 6l12 12',
+  bandera: 'M6 21V4h11l-2 4 2 4H6',
+  salir: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
 } as const;
 
 export type IconName = keyof typeof paths;
 
-type IconProps = { name: IconName; size?: number; color?: string };
+type IconProps = { name: IconName; size?: number; color?: string; strokeWidth?: number };
 
-export function Icon({ name, size = 24, color = colors.tinta }: IconProps) {
+export function Icon({ name, size = 24, color = colors.tinta, strokeWidth = 2 }: IconProps) {
   return (
     <Svg
       width={size}
@@ -27,7 +38,7 @@ export function Icon({ name, size = 24, color = colors.tinta }: IconProps) {
       viewBox="0 0 24 24"
       fill="none"
       stroke={color}
-      strokeWidth={2}
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round">
       <Path d={paths[name]} />

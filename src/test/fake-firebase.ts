@@ -1,0 +1,95 @@
+import type { ConsentState } from '@/lib/consents';
+
+type FakeUser = {
+  uid: string;
+  email: string;
+  emailVerified: boolean;
+  reload: () => Promise<void>;
+  getIdToken: () => Promise<string>;
+};
+
+type Listener<T> = (value: T) => void;
+
+/** Reemplaza a Firebase en las pruebas de pantallas: una cuenta y sus permisos en memoria. */
+export const fake = {
+  user: null as FakeUser | null,
+  consents: { accepted: [], confirmed: true, unreachable: false } as ConsentState,
+  /** La persona abrió el enlace del correo, pero la app aún no lo sabe. */
+  linkOpened: false,
+  userListener: null as Listener<FakeUser | null> | null,
+  consentListener: null as Listener<ConsentState> | null,
+
+  setUser(email: string | null, emailVerified = false) {
+    fake.user = email
+      ? {
+          uid: 'ana',
+          email,
+          emailVerified,
+          reload: async () => {
+            if (fake.user) fake.user.emailVerified ||= fake.linkOpened;
+          },
+          getIdToken: async () => {
+            fake.userListener?.(fake.user);
+            return 'token';
+          },
+        }
+      : null;
+    fake.userListener?.(fake.user);
+  },
+
+  setConsents(accepted: string[], changes: Partial<ConsentState> = {}) {
+    fake.consents = { accepted, confirmed: true, unreachable: false, ...changes };
+    fake.consentListener?.(fake.consents);
+  },
+
+  reset() {
+    Object.assign(fake, {
+      user: null,
+      consents: { accepted: [], confirmed: true, unreachable: false },
+      linkOpened: false,
+      userListener: null,
+      consentListener: null,
+    });
+  },
+};
+
+export const allConsents = ['edad-v1', 'datos-v1', 'normas-v1'];
+
+export const fakeAuthModule = {
+  onIdTokenChanged: (_: unknown, listener: Listener<FakeUser | null>) => {
+    fake.userListener = listener;
+    listener(fake.user);
+    return () => {};
+  },
+  createUserWithEmailAndPassword: jest.fn(async (_: unknown, email: string) => {
+    fake.setUser(email);
+    return { user: fake.user };
+  }),
+  signInWithEmailAndPassword: jest.fn(async (_: unknown, email: string) => {
+    fake.setUser(email, true);
+  }),
+  signOut: jest.fn(async () => fake.setUser(null)),
+  sendEmailVerification: jest.fn(async () => {}),
+  sendPasswordResetEmail: jest.fn(async () => {}),
+};
+
+export const fakeConsentsModule = {
+  watchConsents: (_: string, listener: Listener<ConsentState>) => {
+    fake.consentListener = listener;
+    listener(fake.consents);
+    return () => {};
+  },
+  acceptConsents: jest.fn(async (_: string, types: string[]) => {
+    fake.setConsents([...fake.consents.accepted, ...types.map((type) => `${type}-v1`)]);
+  }),
+};
+
+export const fakeFirebaseModule = {
+  auth: {
+    authStateReady: async () => {},
+    get currentUser() {
+      return fake.user;
+    },
+  },
+  db: {},
+};

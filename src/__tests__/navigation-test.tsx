@@ -1,11 +1,28 @@
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+
+import { allConsents, fake } from '@/test/fake-firebase';
 
 jest.mock('expo-font', () => ({
   ...jest.requireActual('expo-font'),
   useFonts: () => [true, null],
 }));
 
-const openApp = () => renderRouter('./src/app');
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+jest.mock('firebase/auth', () => jest.requireActual('@/test/fake-firebase').fakeAuthModule);
+jest.mock('@/lib/firebase', () => jest.requireActual('@/test/fake-firebase').fakeFirebaseModule);
+jest.mock('@/lib/consents', () => ({
+  ...jest.requireActual('@/lib/consents'),
+  ...jest.requireActual('@/test/fake-firebase').fakeConsentsModule,
+}));
+
+const openApp = async () => {
+  fake.setUser('ana@correo.com', true);
+  fake.setConsents(allConsents);
+  await renderRouter('./src/app');
+  await waitFor(() => expect(screen).toHavePathname('/'));
+};
 
 describe('barra inferior', () => {
   it('muestra las 4 pestañas de la primera versión, sin Adopta', async () => {

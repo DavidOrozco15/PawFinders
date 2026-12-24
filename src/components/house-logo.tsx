@@ -1,0 +1,32 @@
+import Svg, { Ellipse, G, Path } from 'react-native-svg';
+
+import { colors } from '@/constants/theme';
+
+const toes = [
+  { angle: -14, cx: 727, cy: 354, rx: 26, ry: 36 },
+  { angle: -6, cx: 792, cy: 288, rx: 30, ry: 41 },
+  { angle: 8, cx: 882, cy: 288, rx: 30, ry: 41 },
+  { angle: 16, cx: 953, cy: 346, rx: 29, ry: 39 },
+];
+
+/** Casa con huella: los reencuentros y la comunidad. `background` recorta los dedos. */
+export function HouseLogo({ background }: { background: string }) {
+  return (
+    <Svg
+      accessibilityLabel="Casa con huella"
+      width={79}
+      height={70}
+      viewBox="575 55 535 475"
+      fill={background}>
+      <Path
+        fill={colors.verdeProfundo}
+        d="M866 82L1080 245Q1100 262 1085 278Q1078 285 1066 285H1049V456A55 55 0 0 1 994 511H930Q920 511 924 500C935 480 936 470 936 450C936 395 893 353 845 353C797 353 753 395 753 450C753 470 754 485 760 500Q762 511 754 511H687A55 55 0 0 1 632 456V285H616Q604 285 597 278Q582 262 602 245L814 82Q840 64 866 82Z"
+      />
+      {toes.map(({ angle, ...toe }) => (
+        <G key={toe.cx} transform={`rotate(${angle} ${toe.cx} ${toe.cy})`}>
+          <Ellipse {...toe} />
+        </G>
+      ))}
+    </Svg>
+  );
+}

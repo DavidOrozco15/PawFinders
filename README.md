@@ -2,7 +2,7 @@
 
 App para reportar y encontrar mascotas perdidas en Bucaramanga y su área metropolitana. Está hecha con React Native, Expo y Firebase, primero para Android.
 
-Esta es la base: las 4 pestañas, el panel de inicio, los colores y la letra aprobados, los emuladores de Firebase y las pruebas. Las demás pantallas dicen qué irá en ellas.
+Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos) y la navegación de las 4 pestañas. Las demás pantallas dicen qué irá en ellas.
 
 ## Qué necesitas
 
@@ -14,20 +14,33 @@ No necesitas una cuenta de Firebase ni una tarjeta.
 
 ## Abrir la app
 
+Necesitas dos terminales abiertas en la carpeta del proyecto. En PowerShell escribe `npm.cmd` en lugar de `npm`.
+
+En la primera, prende los emuladores de Firebase y espera a que diga `All emulators ready!`:
+
 ```bash
 npm install
-npm start
-```
-
-Escanea el código QR con Expo Go. El teléfono y el computador deben estar en la misma red wifi.
-
-En otra terminal puedes prender los emuladores y ver sus datos en http://localhost:4000:
-
-```bash
 npm run emulators
 ```
 
+En la segunda, abre la app:
+
+```bash
+npm start
+```
+
+Escanea el código QR con Expo Go. El teléfono y el computador deben estar en la misma red wifi. Si Windows pregunta si Node.js o Java pueden usar la red, permite las redes privadas.
+
 Los emuladores aceptan conexiones de tu red para que el teléfono pueda usarlos. Préndelos solo en redes de confianza.
+
+## Probar las cuentas
+
+Los emuladores no envían correos: cada enlace aparece en la terminal donde corren.
+
+- **Confirmar el correo:** copia el enlace que sigue a `To verify the email address`, ábrelo en el navegador del computador y toca "Ya lo confirmé" en la app.
+- **Cambiar la contraseña:** copia el enlace que sigue a `To reset the password`, pégalo en el navegador y, antes de abrirlo, cambia `NEW_PASSWORD_HERE` del final por la contraseña nueva.
+
+Usa un correo y una contraseña inventados: los emuladores guardan la contraseña sin cifrar. Al apagarlos con `Ctrl + C`, las cuentas quedan en la carpeta `.emuladores`, que no se sube a GitHub; bórrala para empezar de cero. También puedes verlas en http://localhost:4000.
 
 ## Pruebas
 
@@ -47,6 +60,8 @@ GitHub las corre todas en cada pull request.
 - `src/components`: piezas compartidas, como los bloques del inicio.
 - `src/constants/theme.ts`: colores, letras y medidas.
 - `src/lib/firebase.ts`: conexión con Firebase. Al programar usa siempre los emuladores.
+- `src/lib/session.tsx`: estado de la cuenta. Decide qué pantallas se pueden abrir.
+- `src/lib/consents.ts`: textos que cada persona acepta. Si uno cambia, sube su versión para volver a pedirlo.
 - `firebase`: reglas de seguridad y sus pruebas. Todo está cerrado hasta que un módulo abra lo que necesita.
 
 ## Ramas
