@@ -103,6 +103,33 @@ export function describeClaimChange(id, before, after) {
 }
 
 /**
+ * PUB-08: apareció una mascota parecida a la perdida. Es una sugerencia, así que no afirma que sea ella.
+ * @param {{ lostId: string, petName: string, distance: number, species: import('./public-post.js').Species, sex: import('./public-post.js').Sex, breed: string, color: string }[]} matches
+ * Todas de la misma mascota perdida.
+ * @returns {Message}
+ */
+export function describeMatches(matches) {
+  const [match] = matches;
+  const pet = getPet(match.petName);
+  const base = {
+    path: `/publicacion/${match.lostId}/coincidencias`,
+    channel: /** @type {const} */ ('mascota'),
+  };
+  if (matches.length > 1) {
+    return {
+      ...base,
+      title: `${matches.length} encontradas se parecen a ${pet}`,
+      message: 'Mira las fotos y dinos si es alguna.',
+    };
+  }
+  return {
+    ...base,
+    title: `¿Será ${pet}?`,
+    message: `Encontraron: ${describePet(match).toLocaleLowerCase('es')}, a ${describeDistance(match.distance)} de donde se perdió. Mira la foto.`,
+  };
+}
+
+/**
  * NOT-01: se perdió una mascota en la zona de la persona.
  * @param {number} distance En metros.
  * @returns {Message}

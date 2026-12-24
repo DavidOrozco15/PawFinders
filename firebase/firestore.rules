@@ -659,6 +659,21 @@ service cloud.firestore {
         && request.resource.data.openedAt == request.time;
     }
 
+    // PUB-08: encontradas que se parecen a una perdida de esta persona. Las guarda el servidor; ella las
+    // abre, o dice que no es su mascota y lo puede deshacer.
+    match /users/{uid}/matches/{matchId} {
+      allow read: if isOwner(uid);
+      allow update: if isOwner(uid)
+        && ((changesOnly(['openedAt']) && request.resource.data.openedAt == request.time)
+          || (changesOnly(['dismissedAt'])
+            && (request.resource.data.dismissedAt == null
+              || request.resource.data.dismissedAt == request.time)));
+
+      function changesOnly(keys) {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+      }
+    }
+
     // Teléfonos que reciben notificaciones. El id es la dirección secreta que Google le da a cada
     // instalación: si otra cuenta entra en el mismo teléfono, pasa a ser suya.
     match /devices/{token} {

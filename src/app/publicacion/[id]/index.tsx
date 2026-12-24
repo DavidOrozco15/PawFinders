@@ -21,6 +21,7 @@ import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { useBlocks } from '@/lib/blocks';
 import { useMyClaim, usePostClaims } from '@/lib/claim-list';
 import { describeClaims } from '@/lib/claim-text';
+import { usePostMatches } from '@/lib/match-list';
 import { useOpenNearAlert } from '@/lib/near-alert-list';
 import { useMyNotice, usePostNotices } from '@/lib/notice-list';
 import {
@@ -77,7 +78,8 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
   const own = useSession().user?.uid === post.ownerId;
   const { data: notices = [] } = usePostNotices(post.id);
   const { data: sightings = [] } = usePostSightings(post.id);
-  const activity = describeActivity(notices, sightings);
+  const { data: matches } = usePostMatches(post.id);
+  const activity = describeActivity(notices, sightings, matches);
   const { data: myNotice } = useMyNotice(post.id);
   const { data: myClaim } = useMyClaim(post.id);
   const [sharing, setSharing] = useState(false);

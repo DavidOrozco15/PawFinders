@@ -5,6 +5,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 import { fakeAlerts, fakeNearModule, fakeSettingsModule, misuAlert } from '@/test/fake-alerts';
 import { fakeData, fakePostsModule, miloPost } from '@/test/fake-data';
 import { allConsents, fake } from '@/test/fake-firebase';
+import { fakeMatches, fakeMatchesModule, miloMatch } from '@/test/fake-matches';
 import { fakeNotices, luisNotice } from '@/test/fake-notices';
 
 jest.mock('expo-font', () => ({
@@ -36,6 +37,7 @@ jest.mock(
 );
 jest.mock('@/lib/blocked-people', () => jest.requireActual('@/test/fake-blocks').fakeBlocksModule);
 jest.mock('@/lib/near-alerts', () => jest.requireActual('@/test/fake-alerts').fakeNearModule);
+jest.mock('@/lib/matches', () => jest.requireActual('@/test/fake-matches').fakeMatchesModule);
 jest.mock('@/lib/claims', () => jest.requireActual('@/test/fake-claims').fakeClaimsModule);
 jest.mock('@/lib/sightings', () => jest.requireActual('@/test/fake-sightings').fakeSightingsModule);
 jest.mock('@/lib/photos', () => ({ getPhotoUrl: jest.fn(async () => 'http://fotos/1.jpg') }));
@@ -89,6 +91,7 @@ beforeEach(async () => {
   fakeData.reset();
   fakeNotices.reset();
   fakeAlerts.reset();
+  fakeMatches.reset();
   await AsyncStorage.clear();
   push.getPushPermission.mockResolvedValue('activo');
   push.watchTaps.mockImplementation(() => () => {});
@@ -240,5 +243,64 @@ describe('radio de avisos', () => {
     await at('/publicacion/reporte-milo/busqueda');
     expect(fakePostsModule.changeReach).toHaveBeenCalledWith('reporte-milo', 8);
     expect(screen.getByText('Hasta 8 km a la redonda')).toBeOnTheScreen();
+  });
+});
+
+describe('PUB-08: encontradas parecidas', () => {
+  const found = {
+    ...miloPost,
+    id: 'encontrado',
+    ownerId: 'eva',
+    status: 'encontrada' as const,
+    name: '',
+    sex: null,
+  };
+  beforeEach(() => {
+    fakeData.set({ posts: { data: [miloPost, found], failed: false } });
+    fakeMatches.set([miloMatch]);
+  });
+
+  it('avisa al dueño, que la mira y abre la publicación', async () => {
+    await open('/avisos');
+    expect(screen.getByRole('tab', { name: 'Avisos, 1 sin leer' })).toBeOnTheScreen();
+    expect(screen.getByText('Encontraron: gato criollo, amarillo, a 1,2 km')).toBeOnTheScreen();
+    await press('¿Será Milo?. Sin leer');
+    await at('/publicacion/reporte-milo/coincidencias');
+    await waitFor(() => expect(fakeMatchesModule.markMatch).toHaveBeenCalledTimes(1));
+    expect(screen.getByText('Color parecido')).toBeOnTheScreen();
+    // La encontrada no dice el sexo.
+    expect(screen.queryByText(/sexo/)).toBeNull();
+    await press('Puede ser');
+    await at('/publicacion/encontrado');
+    expect(screen.getByRole('button', { name: 'Es mi mascota' })).toBeOnTheScreen();
+  });
+
+  it('si dice que no es, deja de contar y lo puede deshacer', async () => {
+    await open('/publicacion/reporte-milo/busqueda');
+    await fireEvent.press(screen.getByText('1 encontrada parecida'));
+    await at('/publicacion/reporte-milo/coincidencias');
+    await press('No es él');
+    expect(await screen.findByText('No quedan por revisar')).toBeOnTheScreen();
+    expect(screen.getByText('Dijiste que no son')).toBeOnTheScreen();
+    await press('Volver');
+    await at('/publicacion/reporte-milo/busqueda');
+    expect(screen.getByText('Ninguna por ahora. Te avisamos si aparece')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('Encontradas parecidas'));
+    await press('Me equivoqué, puede ser');
+    expect(await screen.findByText('¿Alguna es Milo?')).toBeOnTheScreen();
+  });
+
+  it('aparece al terminar de publicar la perdida', async () => {
+    await start();
+    await act(async () => router.push('/publicar/listo?id=reporte-milo'));
+    await press('Ver 1 encontrada parecida');
+    await at('/publicacion/reporte-milo/coincidencias');
+  });
+
+  it('otra persona no ve las coincidencias de un reporte ajeno', async () => {
+    fakeData.set({ posts: { data: [{ ...miloPost, ownerId: 'eva' }], failed: false } });
+    await start();
+    await act(async () => router.push('/publicacion/reporte-milo/coincidencias'));
+    await at('/publicacion/reporte-milo');
   });
 });

@@ -1,12 +1,14 @@
 // Pone en los emuladores reportes, avisos, pistas y reclamos de personas inventadas, para probar con una sola
 // cuenta. Uso: npm run demo, y demo:nuevo, demo:en-casa, demo:aviso, demo:responde, demo:mira,
 // demo:pista, demo:ve-pista, demo:reclamo, demo:acepta, demo:rechaza, demo:secreto, demo:cupo,
-// demo:enlace, demo:cerca, demo:cerca-noche, demo:lejos, demo:reportes, demo:panel,
+// demo:parecida, demo:distinta, demo:enlace, demo:cerca, demo:cerca-noche, demo:lejos, demo:reportes, demo:panel,
 // demo:limpieza, demo:rastro o demo:borrar
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { compareTraits } from '../functions/match.js';
 
 const PROJECT = 'demo-pawfinders';
 const BUCKET = `${PROJECT}.appspot.com`;
@@ -162,6 +164,9 @@ async function findPosts() {
       ownerId: fields.ownerId.stringValue,
       name: fields.name.stringValue,
       species: fields.species.stringValue,
+      breed: fields.breed.stringValue,
+      color: fields.color.stringValue,
+      sex: fields.sex.stringValue ?? null,
       status: fields.status.stringValue,
       createdAt: Date.parse(fields.createdAt.timestampValue),
       // Un caso cerrado ya no guarda su lugar.
@@ -444,6 +449,29 @@ async function loseNearZone(north, hour) {
   });
 }
 
+/** Colores para la mascota que NO se parece a la tuya. */
+const otherColors = ['Negro', 'Blanco', 'Gris', 'Naranja'];
+
+/** Alguien publica una encontrada cerca de donde se perdió tu mascota, con esos cambios en sus datos. */
+async function findLike(saved, getChanges) {
+  const post = saved.find(({ demo, status }) => !demo && status === 'perdida');
+  if (!post) throw new Error('Primero publica en la app una mascota perdida.');
+  const { latitude, longitude } = post.location;
+  // Un poco después de perderse, para que las fechas coincidan.
+  const lostAt = post.lostAt + (Date.now() - post.lostAt) / 2;
+  const pet = { perro: 'luna', gato: 'garfio', otra: 'nube' }[post.species];
+  const data = { breed: post.breed, color: post.color, sex: post.sex, ...getChanges(post) };
+  const item = { pet, name: '', base: null, north: 700, east: 500, hours: 0, status: 'encontrada' };
+  await savePost(`prueba-parecida-${Date.now()}`, item, [latitude, longitude], {
+    breed: text(data.breed),
+    color: text(data.color),
+    sex: data.sex ? text(data.sex) : none,
+    lostAt: time(lostAt),
+    description: text('Encontrada de prueba: esta mascota no existe.'),
+  });
+  return { name: post.name || 'tu mascota', color: data.color };
+}
+
 /** Las mismas funciones del servidor, conectadas a los emuladores. */
 async function openServer() {
   process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080';
@@ -457,6 +485,22 @@ async function openServer() {
 }
 
 const commands = {
+  async parecida(saved) {
+    const { name } = await findLike(saved, () => ({}));
+    console.log(`Listo: alguien encontró una mascota parecida a ${name}, a unos 860 m.`);
+    console.log('Mira la pestaña Avisos: debe decir "¿Será ...?".');
+  },
+  async distinta(saved) {
+    if (saved.some(({ demo, status, color }) => !demo && status === 'perdida' && !color)) {
+      console.log('Ojo: si tu mascota no tiene color, la app no puede descartar por él.');
+    }
+    const { name, color } = await findLike(saved, (post) => ({
+      color:
+        otherColors.find((color) => !compareTraits(post, { color, sex: null }).color) ?? 'Verde',
+    }));
+    console.log(`Listo: alguien encontró una mascota de otro color (${color}) que ${name}.`);
+    console.log('No debe llegar ningún aviso nuevo.');
+  },
   async cerca() {
     await loseNearZone(800, 12);
     console.log('Listo: Pelusa, una gata, se perdió a 800 m de tu zona. Debe sonar.');

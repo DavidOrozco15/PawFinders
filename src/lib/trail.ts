@@ -1,6 +1,8 @@
 import type { Coords } from './location';
+import { describeMatches, getOpenMatches, isMatchUnread } from './match-text';
+import type { Match } from './matches';
 import { getDistance } from './nearby';
-import { capitalize, getFinderName } from './notice-text';
+import { capitalize, getFinderName, joinNames } from './notice-text';
 import type { Notice } from './notices';
 import { matchSex } from './pet-text';
 import type { Post } from './posts';
@@ -50,15 +52,22 @@ export const countClues = (trail: TrailPoint[]) => trail.length - 1;
 /** "1 pista", "3 pistas". */
 export const describeClues = (amount: number) => `${amount} pista${amount === 1 ? '' : 's'}`;
 
-/** "2 avisos y 3 pistas, 1 sin ver", o `null` si no ha llegado nada. */
-export function describeActivity(notices: Notice[], sightings: Sighting[]): string | null {
-  const total = [
+/** "2 avisos, 3 pistas y 1 encontrada parecida, 1 sin ver", o `null` si no ha llegado nada. */
+export function describeActivity(
+  notices: Notice[],
+  sightings: Sighting[],
+  matches: Match[] = [],
+): string | null {
+  const similar = getOpenMatches(matches).length;
+  const items = [
     notices.length > 0 && `${notices.length} aviso${notices.length === 1 ? '' : 's'}`,
     sightings.length > 0 && describeClues(sightings.length),
-  ]
-    .filter(Boolean)
-    .join(' y ');
-  const unread = [...notices, ...sightings].filter(({ openedAt }) => !openedAt).length;
+    similar > 0 && describeMatches(similar),
+  ];
+  const total = joinNames(items.filter((item) => item !== false));
+  const unread =
+    [...notices, ...sightings].filter(({ openedAt }) => !openedAt).length +
+    matches.filter(isMatchUnread).length;
   return total ? `${total}${unread > 0 ? `, ${unread} sin ver` : ''}` : null;
 }
 

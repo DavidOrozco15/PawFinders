@@ -84,6 +84,8 @@
     "demo:acepta": "node scripts/demo.mjs acepta",
     "demo:rechaza": "node scripts/demo.mjs rechaza",
     "demo:secreto": "node scripts/demo.mjs secreto",
+    "demo:parecida": "node scripts/demo.mjs parecida",
+    "demo:distinta": "node scripts/demo.mjs distinta",
     "demo:enlace": "node scripts/demo.mjs enlace",
     "demo:cupo": "node scripts/demo.mjs cupo",
     "demo:cerca": "node scripts/demo.mjs cerca",
