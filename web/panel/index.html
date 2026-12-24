@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Panel de PawFinders</title>
+    <link rel="stylesheet" href="/panel/leaflet/leaflet.css" />
+    <link rel="stylesheet" href="/panel/panel.css" />
+  </head>
+  <body>
+    <main id="entrada" class="entrada" hidden>
+      <form id="formulario">
+        <p class="marca">PawFinders</p>
+        <h1>Panel administrativo</h1>
+        <p class="suave">Solo entra la cuenta dueña de la app.</p>
+        <label for="correo">Correo electrónico</label>
+        <input id="correo" type="email" autocomplete="username" required />
+        <label for="clave">Contraseña</label>
+        <input id="clave" type="password" autocomplete="current-password" required />
+        <p id="error-entrada" class="error" role="alert" hidden></p>
+        <button id="entrar" type="submit">Entrar</button>
+      </form>
+    </main>
+
+    <div id="panel" class="panel" hidden>
+      <header class="barra">
+        <div>
+          <p class="marca">PawFinders</p>
+          <p class="claro">Panel administrativo</p>
+        </div>
+        <nav id="menu" aria-label="Secciones"></nav>
+        <div class="cuenta">
+          <p id="quien" class="claro"></p>
+          <button id="salir" type="button">Cerrar sesión</button>
+        </div>
+      </header>
+      <div class="cuerpo">
+        <div class="arriba">
+          <div class="buscador" role="search">
+            <input
+              id="buscar"
+              type="search"
+              placeholder="Buscar una mascota o una persona"
+              aria-label="Buscar en todo el panel"
+              autocomplete="off" />
+            <div id="resultados" hidden></div>
+          </div>
+          <button id="actualizar" type="button" class="contorno">Actualizar</button>
+        </div>
+        <p id="error-panel" class="error" role="alert" hidden></p>
+        <main id="contenido"></main>
+      </div>
+    </div>
+    <p id="mensaje" role="status" hidden></p>
+    <noscript>Activa JavaScript para usar el panel.</noscript>
+    <script src="/panel/leaflet/leaflet.js"></script>
+    <script type="module" src="/panel/panel.js"></script>
+  </body>
+</html>

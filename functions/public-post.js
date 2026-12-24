@@ -8,7 +8,7 @@
  * @typedef {{ latitude: number, longitude: number }} Coords
  * @typedef {PetKind & {
  *   name: string,
- *   status: 'perdida' | 'encontrada' | 'en-casa',
+ *   status: 'perdida' | 'encontrada' | 'en-casa' | 'retirada',
  *   place: string,
  *   location: Coords,
  *   lostAt: Date,
@@ -90,7 +90,7 @@ const CITY_REACH = 0.1;
  * El municipio más cercano, o vacío si el punto queda lejos de todos.
  * @param {Coords} point
  */
-function getCity({ latitude, longitude }) {
+export function getCity({ latitude, longitude }) {
   const [nearest] = cities
     .map((city) => ({
       name: city.name,

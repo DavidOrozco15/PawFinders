@@ -1,4 +1,5 @@
 import type { ConsentState } from '@/lib/consents';
+import type { Suspension } from '@/lib/moderation';
 import type { Watched } from '@/lib/use-watched';
 
 type FakeUser = {
@@ -7,6 +8,7 @@ type FakeUser = {
   emailVerified: boolean;
   reload: () => Promise<void>;
   getIdToken: () => Promise<string>;
+  getIdTokenResult: () => Promise<{ claims: object }>;
 };
 
 type Listener<T> = (value: T) => void;
@@ -19,6 +21,7 @@ export const fake = {
   linkOpened: false,
   userListener: null as Listener<FakeUser | null> | null,
   consentListener: null as Listener<ConsentState> | null,
+  suspensionListener: null as Listener<Suspension | null> | null,
 
   setUser(email: string | null, emailVerified = false) {
     fake.user = email
@@ -29,6 +32,7 @@ export const fake = {
           reload: async () => {
             if (fake.user) fake.user.emailVerified ||= fake.linkOpened;
           },
+          getIdTokenResult: async () => ({ claims: {} }),
           getIdToken: async () => {
             fake.userListener?.(fake.user);
             return 'token';
@@ -43,6 +47,10 @@ export const fake = {
     fake.consentListener?.(fake.consents);
   },
 
+  setSuspension(suspension: Suspension | null) {
+    fake.suspensionListener?.(suspension);
+  },
+
   reset() {
     Object.assign(fake, {
       user: null,
@@ -50,6 +58,7 @@ export const fake = {
       linkOpened: false,
       userListener: null,
       consentListener: null,
+      suspensionListener: null,
     });
   },
 };
@@ -95,6 +104,14 @@ export const fakeConsentsModule = {
       ...types.map((type) => `${type}-v${versions[type]}`),
     ]);
   }),
+};
+
+export const fakeModerationModule = {
+  watchSuspension: (_: string, listener: Listener<Suspension | null>) => {
+    fake.suspensionListener = listener;
+    listener(null);
+    return () => {};
+  },
 };
 
 export const fakeFirebaseModule = {

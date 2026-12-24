@@ -6,6 +6,7 @@ import { Linking } from 'react-native';
 import { fakeAlerts, fakeSettingsModule, misuAlert } from '@/test/fake-alerts';
 import { fakeBlocks, fakeReportsModule } from '@/test/fake-blocks';
 import { fakeClaims, fakeClaimsModule, lauraClaim } from '@/test/fake-claims';
+import { fakeComplaints, fakeComplaintsModule } from '@/test/fake-complaints';
 import { fakeData, miloPost } from '@/test/fake-data';
 import { allConsents, fake, fakeAuthModule } from '@/test/fake-firebase';
 import { fakeNotices, fakeNoticesModule, luisNotice, makeContact } from '@/test/fake-notices';
@@ -25,6 +26,10 @@ jest.mock('@react-native-community/datetimepicker', () => ({
   DateTimePickerAndroid: { open: jest.fn() },
 }));
 jest.mock('@/lib/network', () => jest.requireActual('@/test/fake-network').fakeNetworkModule);
+jest.mock('@/lib/moderation', () => ({
+  ...jest.requireActual('@/lib/moderation'),
+  ...jest.requireActual('@/test/fake-firebase').fakeModerationModule,
+}));
 jest.mock('firebase/auth', () => jest.requireActual('@/test/fake-firebase').fakeAuthModule);
 jest.mock('@/lib/firebase', () => jest.requireActual('@/test/fake-firebase').fakeFirebaseModule);
 jest.mock('@/lib/profile', () => jest.requireActual('@/test/fake-data').fakeProfileModule);
@@ -39,6 +44,10 @@ jest.mock('@/lib/blocked-people', () => jest.requireActual('@/test/fake-blocks')
 jest.mock('@/lib/reports', () => ({
   ...jest.requireActual('@/lib/reports'),
   ...jest.requireActual('@/test/fake-blocks').fakeReportsModule,
+}));
+jest.mock('@/lib/complaints', () => ({
+  ...jest.requireActual('@/lib/complaints'),
+  ...jest.requireActual('@/test/fake-complaints').fakeComplaintsModule,
 }));
 jest.mock('@/lib/near-alerts', () => jest.requireActual('@/test/fake-alerts').fakeNearModule);
 jest.mock('@/lib/claims', () => jest.requireActual('@/test/fake-claims').fakeClaimsModule);
@@ -83,6 +92,7 @@ beforeEach(async () => {
   fakeClaims.reset();
   fakeAlerts.reset();
   fakeBlocks.reset();
+  fakeComplaints.reset();
   await AsyncStorage.clear();
   fakeData.set({ posts: { data: [miloPost, toby], failed: false } });
 });
@@ -304,5 +314,106 @@ describe('PER-05: ayuda', () => {
     expect(screen.queryByText(/No envíes dinero/)).toBeNull();
     await press(/Me piden dinero/);
     expect(screen.getByText(/No envíes dinero/)).toBeOnTheScreen();
+  });
+});
+
+describe('PER-05: Escríbenos', () => {
+  it('envía un mensaje desde Ayuda y muestra la respuesta cuando llega', async () => {
+    await open('/ayuda');
+    await press(/^Escríbenos/);
+    await at('/escribenos');
+    await press('Enviar mensaje');
+    expect(screen.getByText('Elige una opción')).toBeOnTheScreen();
+    expect(screen.getByText(/Cuéntanos un poco más/)).toBeOnTheScreen();
+    expect(fakeComplaintsModule.sendComplaint).not.toHaveBeenCalled();
+
+    await press('¿De qué se trata?: Sugerencia');
+    await fireEvent.changeText(screen.getByLabelText('Tu mensaje'), 'Quiero poner dos fotos');
+    await press('Enviar mensaje');
+    expect(await screen.findByText('Recibimos tu mensaje')).toBeOnTheScreen();
+    expect(fakeComplaintsModule.sendComplaint).toHaveBeenCalledWith(
+      'ana',
+      expect.objectContaining({ kind: 'sugerencia', text: 'Quiero poner dos fotos' }),
+    );
+    expect(screen.getByLabelText('Tu mensaje').props.value).toBe('');
+    expect(screen.getByText('Aún sin respuesta')).toBeOnTheScreen();
+
+    await act(async () =>
+      fakeComplaints.set([
+        {
+          id: 'uno',
+          kind: 'sugerencia',
+          text: 'Quiero poner dos fotos',
+          createdAt: new Date(),
+          reply: 'Buena idea, lo haremos.',
+        },
+      ]),
+    );
+    expect(screen.getByText('Buena idea, lo haremos.')).toBeOnTheScreen();
+  });
+
+  it('si falla el envío no pierde lo escrito y lo repite con el mismo código', async () => {
+    fakeComplaintsModule.sendComplaint.mockRejectedValueOnce(new Error('falló'));
+    await open('/escribenos');
+    await press('¿De qué se trata?: Queja');
+    await fireEvent.changeText(screen.getByLabelText('Tu mensaje'), 'No me llegan avisos');
+    await press('Enviar mensaje');
+    expect(await screen.findByText(/Algo falló de nuestro lado/)).toBeOnTheScreen();
+    expect(screen.getByLabelText('Tu mensaje').props.value).toBe('No me llegan avisos');
+    await press('Enviar mensaje');
+    await screen.findByText('Recibimos tu mensaje');
+    const [first, second] = fakeComplaintsModule.sendComplaint.mock.calls;
+    expect(second[1].id).toBe(first[1].id);
+  });
+});
+
+describe('SEG-09: decisiones del panel', () => {
+  it('una cuenta suspendida solo ve el motivo y puede pedir que la revisen', async () => {
+    await open('/mapa');
+    await act(async () =>
+      fake.setSuspension({ reason: 'acoso', message: 'Tres personas lo contaron.', until: null }),
+    );
+    await at('/suspendida');
+    expect(screen.getByText(/Otras personas reportaron acoso/)).toBeOnTheScreen();
+    expect(screen.getByText('Tres personas lo contaron.')).toBeOnTheScreen();
+    await act(async () => router.push('/mapa'));
+    await at('/suspendida');
+
+    await press('Pedir que la revisen');
+    await at('/escribenos');
+    await fireEvent.changeText(screen.getByLabelText('Tu mensaje'), 'Fue un malentendido');
+    await press('Enviar mensaje');
+    await screen.findByText('Recibimos tu mensaje');
+    expect(fakeComplaintsModule.sendComplaint).toHaveBeenCalledWith(
+      'ana',
+      expect.objectContaining({ kind: 'apelacion' }),
+    );
+
+    await act(async () => fake.setSuspension(null));
+    await act(async () => router.push('/mapa'));
+    await at('/mapa');
+  });
+
+  it('el dueño de una publicación retirada ve por qué y no la puede editar', async () => {
+    fakeData.set({
+      posts: {
+        data: [
+          {
+            ...miloPost,
+            status: 'retirada',
+            removal: { reason: 'dinero', message: 'Quita el precio.' },
+          },
+        ],
+        failed: false,
+      },
+    });
+    await open('/publicacion/reporte-milo');
+    expect(await screen.findByText('Retiramos esta publicación')).toBeOnTheScreen();
+    expect(screen.getByText(/Pide dinero por la mascota/)).toBeOnTheScreen();
+    expect(screen.getByText('Quita el precio.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
+    await act(async () => router.push('/mis-publicaciones'));
+    expect(await screen.findByText(/Retirad[oa]/)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
   });
 });

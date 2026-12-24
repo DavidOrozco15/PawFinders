@@ -205,6 +205,8 @@ describe('borrar datos en el servidor', () => {
       [`sightings/enviada-${uid}`]: { ownerId: kept, spotterId: uid, postId: 'b' },
       [`claims/enviado_${uid}`]: { keeperId: kept, claimantId: uid, postId: 'c' },
       [`claims/enviado_${uid}/private/contact`]: { phone: '3005550142' },
+      [`complaints/mensaje-${uid}`]: { uid, kind: 'queja', text: 'No sirve' },
+      [`cases/mensaje_mensaje-${uid}`]: { status: 'nuevo', note: 'Llamarle' },
       [`claims/recibido_${uid}`]: { keeperId: uid, claimantId: kept, postId: 'd' },
     };
     const photos = [

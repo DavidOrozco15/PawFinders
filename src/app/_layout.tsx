@@ -41,6 +41,7 @@ export default function RootLayout() {
 const entries = {
   'sin-sesion': 'bienvenida',
   'sin-confirmar': 'confirma-correo',
+  suspendida: 'suspendida',
   'sin-permisos': 'normas',
   'sin-conexion': 'sin-conexion',
   lista: '(tabs)',
@@ -135,13 +136,22 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
                     <Stack.Screen name="mascota/[id]/editar" options={{ headerShown: false }} />
                     <Stack.Screen name="mis-publicaciones" options={{ headerShown: false }} />
                     <Stack.Screen name="mis-datos" options={{ headerShown: false }} />
-                    <Stack.Screen name="borrar-cuenta" options={{ headerShown: false }} />
                     <Stack.Screen name="ajustes" options={{ headerShown: false }} />
                     <Stack.Screen name="bloqueadas" options={{ headerShown: false }} />
                     <Stack.Screen name="reportar" options={{ headerShown: false }} />
                     <Stack.Screen name="reporte-enviado" options={{ headerShown: false }} />
                     <Stack.Screen name="ayuda" options={{ headerShown: false }} />
                     <Stack.Screen name="conoce" options={{ headerShown: false }} />
+                  </Stack.Protected>
+                  {/* SEG-09: una cuenta suspendida todavía puede escribir y borrarse. */}
+                  <Stack.Protected
+                    guard={status === 'lista' || status === 'suspendida'}
+                    redirectTo={entry}>
+                    <Stack.Screen name="escribenos" options={{ headerShown: false }} />
+                    <Stack.Screen name="borrar-cuenta" options={{ headerShown: false }} />
+                  </Stack.Protected>
+                  <Stack.Protected guard={status === 'suspendida'} redirectTo={entry}>
+                    <Stack.Screen name="suspendida" options={{ headerShown: false }} />
                   </Stack.Protected>
                   <Stack.Protected guard={status === 'sin-sesion'} redirectTo={entry}>
                     <Stack.Screen name="bienvenida" options={{ headerShown: false }} />

@@ -23,7 +23,9 @@ import { getErrorCode } from './auth-errors';
 import { db } from './firebase';
 import { BUCARAMANGA, type Coords } from './location';
 import type { Sex, Species } from './pets';
+import type { Removal } from './moderation';
 import { requireNetwork } from './network';
+import { isActive } from './pet-text';
 import { deletePhoto, getPhotoUrl, storePhoto, type PhotoDraft } from './photos';
 import { UserError, withDeadline } from './saving';
 import { isSameDay } from './time-text';
@@ -61,12 +63,15 @@ export type Post = PostContent & {
   /** Ficha de la que salió, o `null` si la mascota no tiene. */
   petId: string | null;
   /** `encontrada`: alguien la cuida y busca a su familia. */
-  status: 'perdida' | 'encontrada' | 'en-casa';
+  /** `retirada`: SEG-09, la quitó el panel del dueño de la app. Solo la ve quien la publicó. */
+  status: 'perdida' | 'encontrada' | 'en-casa' | 'retirada';
   photoPath: string;
   createdAt: Date;
   /** Cuándo se cerró el caso. */
   closedAt: Date | null;
   returnedBy: Return | null;
+  /** Por qué se retiró. */
+  removal: Removal | null;
   /** BUS-04: hasta cuántos kilómetros se avisa. */
   alertKm: number;
 };
@@ -102,13 +107,14 @@ function readPost(id: string, data: DocumentData): Post {
     createdAt: createdAt.toDate(),
     closedAt: closedAt?.toDate() ?? null,
     returnedBy: returnedBy ?? null,
+    removal: rest.removal ?? null,
     alertKm: rest.alertKm ?? DEFAULT_KM,
   };
 }
 
 /** Primero las activas y, en cada grupo, la más reciente. */
 export const comparePosts = (a: Post, b: Post) =>
-  Number(a.status === 'en-casa') - Number(b.status === 'en-casa') ||
+  Number(!isActive(a)) - Number(!isActive(b)) ||
   (b.closedAt ?? b.createdAt).getTime() - (a.closedAt ?? a.createdAt).getTime();
 
 /** Reporte activo de una ficha. */
@@ -174,7 +180,13 @@ export function usePost(id: string): Watched<Post | null> {
           else if (snapshot.metadata.fromCache) onChange({ failed: true });
           else onChange({ data: null, failed: false });
         },
-        () => onChange({ failed: true }),
+        // Las reglas no muestran una publicación retirada: para los demás ya no está.
+        (error) =>
+          onChange(
+            getErrorCode(error) === 'permission-denied'
+              ? { data: null, failed: false }
+              : { failed: true },
+          ),
       ),
     [id],
   );
@@ -301,6 +313,7 @@ export async function updatePost(
   await changePost(
     post.id,
     (transaction, { status }) => {
+      if (status === 'retirada') throw new UserError('Esta publicación fue retirada.');
       if (status === 'en-casa') throw new UserError('Este reporte ya se cerró.');
       transaction.update(getPostRef(post.id), {
         ...data,
@@ -321,6 +334,7 @@ export const closePost = (id: string, returnedBy: Return | null) =>
   changePost(
     id,
     (transaction, { status }) => {
+      if (status === 'retirada') throw new UserError('Esta publicación fue retirada.');
       if (status === 'en-casa') return;
       transaction.update(getPostRef(id), {
         status: 'en-casa',

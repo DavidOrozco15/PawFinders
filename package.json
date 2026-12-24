@@ -92,6 +92,8 @@
     "demo:limpieza": "node scripts/demo.mjs limpieza",
     "demo:rastro": "node scripts/demo.mjs rastro",
     "demo:borrar": "node scripts/demo.mjs borrar",
+    "demo:panel": "node scripts/demo.mjs panel",
+    "panel:permiso": "node scripts/panel.mjs",
     "confirmar": "node scripts/confirmar.mjs"
   },
   "private": true,

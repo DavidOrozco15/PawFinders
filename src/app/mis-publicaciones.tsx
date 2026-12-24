@@ -14,7 +14,7 @@ import { describeClaims } from '@/lib/claim-text';
 import { usePostNotices } from '@/lib/notice-list';
 import { describeNotices } from '@/lib/notice-text';
 import { usePendingPosts, type PendingPost } from '@/lib/outbox';
-import { getStatusLabel } from '@/lib/pet-text';
+import { getStatusLabel, isActive } from '@/lib/pet-text';
 import type { PhotoDraft } from '@/lib/photos';
 import { isFoundDraft } from '@/lib/post-draft';
 import { useMyPosts, type Post } from '@/lib/posts';
@@ -112,7 +112,8 @@ function PostCard({ post, order }: { post: Post; order: number }) {
   const router = useRouter();
   const params = { id: post.id };
   const open = () => router.push({ pathname: '/publicacion/[id]', params });
-  const closed = post.status === 'en-casa';
+  const removed = post.status === 'retirada';
+  const closed = !isActive(post);
   const found = post.status === 'encontrada' || post.returnedBy === 'familia';
   const { data: claims = [] } = usePostClaims(post.id);
   const { data: notices = [] } = usePostNotices(post.id);
@@ -129,18 +130,26 @@ function PostCard({ post, order }: { post: Post; order: number }) {
           name={post.name || (found ? FOUND_NAME : '')}
           photo={{ path: post.photoPath, uri: null }}
           status={getStatusLabel(post)}
-          color={post.status === 'perdida' ? colors.amarillo : colors.verdeProfundo}
-          textColor={post.status === 'perdida' ? colors.tinta : colors.blanco}
+          color={
+            removed
+              ? colors.amarilloClaro
+              : post.status === 'perdida'
+                ? colors.amarillo
+                : colors.verdeProfundo
+          }
+          textColor={removed || post.status === 'perdida' ? colors.tinta : colors.blanco}
           detail={
-            closed
-              ? `Cerrada el ${describeDate(post.closedAt ?? post.createdAt)}`
-              : [
-                  describeElapsed(post.lostAt).replace('hace', 'Hace'),
-                  post.place,
-                  sightings.length > 0 && describeClues(sightings.length),
-                ]
-                  .filter(Boolean)
-                  .join(', ')
+            removed
+              ? 'Nadie más la ve. Ábrela para saber por qué'
+              : closed
+                ? `Cerrada el ${describeDate(post.closedAt ?? post.createdAt)}`
+                : [
+                    describeElapsed(post.lostAt).replace('hace', 'Hace'),
+                    post.place,
+                    sightings.length > 0 && describeClues(sightings.length),
+                  ]
+                    .filter(Boolean)
+                    .join(', ')
           }
         />
       </Pressable>

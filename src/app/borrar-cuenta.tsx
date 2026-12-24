@@ -22,7 +22,7 @@ export default function BorrarCuentaScreen() {
   const [accepted, setAccepted] = useState(false);
   const [password, setPassword] = useState('');
   const [submitted, setSubmitted] = useState(false);
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/mis-datos'));
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   const submit = async () => {
     setSubmitted(true);

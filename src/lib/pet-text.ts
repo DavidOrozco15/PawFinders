@@ -19,11 +19,15 @@ export const sexOptions = [
 /** "Perdido" o "Perdida": sin el sexo se habla de la mascota. */
 export const getLostLabel = (sex: PetData['sex']) => (sex === 'macho' ? 'Perdido' : 'Perdida');
 
-/** "Perdida", "Encontrada" o "En casa", según el sexo. */
+/** Sigue buscando a la mascota o a su familia. */
+export const isActive = ({ status }: Pick<Post, 'status'>) =>
+  status === 'perdida' || status === 'encontrada';
+
+/** "Perdida", "Encontrada", "Retirada" o "En casa", según el sexo. */
 export const getStatusLabel = ({ status, sex }: Pick<Post, 'status' | 'sex'>) =>
   status === 'en-casa'
     ? 'En casa'
-    : matchSex(sex, status === 'encontrada' ? 'Encontrada' : 'Perdida');
+    : matchSex(sex, { perdida: 'Perdida', encontrada: 'Encontrada', retirada: 'Retirada' }[status]);
 
 /** Nombre de una publicación. Una encontrada no lo tiene: pregunta por su familia. */
 export const getPostTitle = ({ name, status, sex }: Pick<Post, 'name' | 'status' | 'sex'>) =>

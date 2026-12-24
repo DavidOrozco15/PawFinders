@@ -5,7 +5,13 @@ service firebase.storage {
     // SEG-07: solo su dueño sube cada foto, en JPG o PNG de menos de 5 MB.
     // Una foto no se reemplaza: la nueva usa otro nombre y la anterior se borra.
     function isOwner(uid) {
-      return request.auth.uid == uid && request.auth.token.email_verified == true;
+      return request.auth.uid == uid && isActive();
+    }
+
+    // SEG-09: el panel del dueño suspende cuentas con `suspended`.
+    function isActive() {
+      return request.auth.token.email_verified == true
+        && request.auth.token.get('suspended', false) != true;
     }
 
     function isNewPhoto() {
@@ -26,7 +32,7 @@ service firebase.storage {
 
     // PUB-02: la foto de una publicación la ve cualquier cuenta con el correo confirmado.
     match /posts/{uid}/{postId}/{photo} {
-      allow get: if request.auth.token.email_verified == true;
+      allow get: if isActive();
       allow delete: if isOwner(uid);
       allow create: if isOwner(uid) && isNewPhoto();
     }
