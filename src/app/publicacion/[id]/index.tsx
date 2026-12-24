@@ -100,6 +100,7 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
         <View style={styles.row}>
           <PlaceMap
             initial={post.location}
+            found={found}
             close
             label={
               found

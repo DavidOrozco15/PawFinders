@@ -71,7 +71,7 @@ export default function ParecidasScreen() {
       ) : similar.length > 0 ? (
         <>
           <Text style={styles.text}>
-            {capitalize(kind)} {range}. Tócala para ver su reporte y avisarle a su familia.
+            {capitalize(kind)} {range}. Toca una para ver su reporte y avisarle a su familia.
           </Text>
           <View style={styles.grid}>
             {similar.map((item, index) => (

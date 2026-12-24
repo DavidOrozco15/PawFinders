@@ -16,6 +16,8 @@ export type PlaceMapProps = {
   /** Avisa el punto bajo el marcador. Sin esta función, el mapa no se mueve. */
   onMove?: (coords: Coords) => void;
   label: string;
+  /** Marcador verde, de una mascota encontrada. */
+  found?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -28,7 +30,7 @@ const getRegion = (coords: Coords, close: boolean) => {
 };
 
 /** Mapa con el marcador fijo en el centro. Expo Go trae la clave de Google Maps. */
-export function PlaceMap({ initial, close, target, onMove, label, style }: PlaceMapProps) {
+export function PlaceMap({ initial, close, target, onMove, label, found, style }: PlaceMapProps) {
   const map = useRef<MapView>(null);
   const [initialRegion] = useState(() => getRegion(initial, close));
 
@@ -50,7 +52,7 @@ export function PlaceMap({ initial, close, target, onMove, label, style }: Place
         pitchEnabled={false}
         toolbarEnabled={false}
       />
-      <MapPin />
+      <MapPin found={found} />
     </View>
   );
 }

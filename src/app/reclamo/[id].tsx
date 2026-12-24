@@ -66,7 +66,7 @@ const accepted = {
 } as const;
 const rejected = {
   title: 'Tu seña no coincidió',
-  text: 'Quien la cuida comparó tu respuesta con la seña que guardó y no era la misma. Tu teléfono no se le mostró.',
+  text: 'Quien la cuida comparó tu respuesta con la seña que guardó y no era la misma. No puede ver tu teléfono.',
   color: colors.amarilloClaro,
   icon: 'escudo',
 } as const;
