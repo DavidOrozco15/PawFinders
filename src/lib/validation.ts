@@ -63,6 +63,12 @@ export const getNoticeTextError = (value: string): string | null =>
     ? 'Quita el teléfono de aquí. Si quieres compartirlo, usa su propio campo.'
     : null;
 
+/** PRI-02: una pista no comparte teléfonos. Para eso está el aviso de quien tiene a la mascota. */
+export const getSightingTextError = (value: string): string | null =>
+  hasPhone(value)
+    ? 'Quita el teléfono. Si la mascota está contigo, vuelve y toca “Está conmigo” para compartirlo.'
+    : null;
+
 /**
  * PRI-01: nadie puede dejar un teléfono en un texto público. El servidor repite esta
  * revisión en `firebase/firestore.rules`.

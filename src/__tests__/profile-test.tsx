@@ -20,6 +20,7 @@ jest.mock('@/lib/profile', () => jest.requireActual('@/test/fake-data').fakeProf
 jest.mock('@/lib/pets', () => jest.requireActual('@/test/fake-data').fakePetsModule);
 jest.mock('@/lib/posts', () => jest.requireActual('@/test/fake-data').fakePostsModule);
 jest.mock('@/lib/notices', () => jest.requireActual('@/test/fake-notices').fakeNoticesModule);
+jest.mock('@/lib/sightings', () => jest.requireActual('@/test/fake-sightings').fakeSightingsModule);
 jest.mock('@/lib/photos', () => ({
   openPicker: jest.fn(),
   preparePhoto: jest.fn(async () => 'file:///lista.jpg'),

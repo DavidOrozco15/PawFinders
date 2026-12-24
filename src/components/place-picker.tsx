@@ -28,6 +28,8 @@ type PlacePickerProps = {
   onChange: (changes: Partial<Place>) => void;
   /** Lugar que encontró el teléfono. No debe reemplazar lo que la persona haya escrito. */
   onSuggestPlace: (place: string) => void;
+  /** Dónde abre el mapa mientras no haya un punto marcado. Sin esto, muestra toda la ciudad. */
+  start?: Coords;
   mapLabel: string;
   hint: string;
   /** Para qué se pide la ubicación. */
@@ -46,6 +48,7 @@ export function PlacePicker({
   value,
   onChange,
   onSuggestPlace,
+  start,
   mapLabel,
   hint,
   reason,
@@ -58,7 +61,7 @@ export function PlacePicker({
   const lastLookup = useRef(0);
 
   const mark = async (location: Coords) => {
-    if (isSamePlace(location, value.location ?? BUCARAMANGA)) return;
+    if (isSamePlace(location, value.location ?? start ?? BUCARAMANGA)) return;
     onChange({ location });
     if (value.placeEdited) return;
     const lookup = ++lastLookup.current;
@@ -86,8 +89,8 @@ export function PlacePicker({
     <>
       <View style={styles.mapFrame}>
         <PlaceMap
-          initial={value.location ?? BUCARAMANGA}
-          close={value.location !== null}
+          initial={value.location ?? start ?? BUCARAMANGA}
+          close={Boolean(value.location ?? start)}
           target={target}
           onMove={mark}
           label={mapLabel}

@@ -5,7 +5,7 @@ import { AccountScreen } from '@/components/account-screen';
 import { Icon, type IconName } from '@/components/icon';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 
-/** PUB-01: qué se reporta. "La vi pasar" llega con el módulo 7 y "Está conmigo", con el 8. */
+/** PUB-01: qué se reporta. "Está conmigo" llega con el módulo 8. */
 export default function PublicarScreen() {
   const router = useRouter();
   return (
@@ -26,9 +26,10 @@ export default function PublicarScreen() {
         />
         <View style={styles.row}>
           <Option
+            href={{ pathname: '/buscar', params: { para: 'vi' } }}
             icon="ojo"
             title="La vi pasar"
-            text="Ayuda a su familia con un lugar y una hora."
+            text="Busca su reporte y dile a su familia dónde y cuándo."
             color={colors.turquesaClaro}
           />
           <Option

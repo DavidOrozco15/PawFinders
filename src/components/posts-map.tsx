@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import MapView, { Circle, Marker } from 'react-native-maps';
+import MapView, { Circle } from 'react-native-maps';
 
 import { ClusterPin, PetPin, UserDot } from '@/components/pet-pin';
+import { StillMarker } from '@/components/still-marker';
 import { mapStyle, offlineMapStyle } from '@/constants/map-style';
 import { colors } from '@/constants/theme';
-import type { Coords, Position } from '@/lib/location';
+import type { Position } from '@/lib/location';
 import { clusterPosts, type NearbyPost, type Region } from '@/lib/nearby';
 
 export type PostsMapProps = {
@@ -145,47 +146,6 @@ function PostMarker({ post, selected, onSelect }: PostMarkerProps) {
       onPress={() => onSelect?.(post)}>
       {(onReady) => <PetPin post={post} selected={selected} onReady={onReady} />}
     </StillMarker>
-  );
-}
-
-type StillMarkerProps = {
-  center: Coords;
-  /** Cambia cuando el marcador se ve distinto. */
-  look: string;
-  /** La punta, y no el centro, señala el lugar. */
-  tip?: boolean;
-  zIndex: number;
-  onPress?: () => void;
-  children: (onReady: () => void) => ReactNode;
-};
-
-/** Lo que tarda Android en dibujar un marcador después de un cambio. */
-const DRAW_TIME = 800;
-
-/**
- * Android copia cada marcador como una imagen y, mientras `tracksViewChanges` esté activo, repite
- * la copia muchas veces por segundo. Aquí solo se activa mientras el marcador cambia.
- */
-function StillMarker({ center, look, tip = false, zIndex, onPress, children }: StillMarkerProps) {
-  const [photoReady, setPhotoReady] = useState(false);
-  const [drawn, setDrawn] = useState<string | null>(null);
-  const current = `${look} ${photoReady}`;
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDrawn(current), DRAW_TIME);
-    return () => clearTimeout(timer);
-  }, [current]);
-
-  return (
-    <Marker
-      coordinate={center}
-      anchor={tip ? { x: 0.5, y: 1 } : { x: 0.5, y: 0.5 }}
-      zIndex={zIndex}
-      tracksViewChanges={drawn !== current}
-      stopPropagation
-      onPress={onPress}>
-      {children(() => setPhotoReady(true))}
-    </Marker>
   );
 }
 

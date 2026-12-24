@@ -2,7 +2,7 @@ import { useRouter, type Href } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon } from '@/components/icon';
+import { Icon, type IconName } from '@/components/icon';
 import { LoadState } from '@/components/load-state';
 import { Photo } from '@/components/photo';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
@@ -16,6 +16,8 @@ import {
   isAnswerUnread,
 } from '@/lib/notice-text';
 import type { Notice } from '@/lib/notices';
+import { useSightings } from '@/lib/sighting-list';
+import type { Sighting } from '@/lib/sightings';
 import { describeElapsed } from '@/lib/time-text';
 import { useNow } from '@/lib/use-now';
 
@@ -26,6 +28,7 @@ type Item = {
   date: Date;
   unread: boolean;
   photoPath: string | null;
+  icon: IconName;
   href: Href;
 };
 
@@ -36,6 +39,7 @@ const describeReceived = (notice: Notice): Item => ({
   date: notice.createdAt,
   unread: !notice.openedAt,
   photoPath: notice.photoPath,
+  icon: 'huella',
   href: { pathname: '/publicacion/[id]/avisos', params: { id: notice.postId } },
 });
 
@@ -56,18 +60,45 @@ function describeSent(notice: Notice): Item {
     date: getAnswerDate(notice) ?? notice.createdAt,
     unread: isAnswerUnread(notice),
     photoPath: notice.photoPath,
+    icon: 'huella',
     href: { pathname: '/aviso/[id]', params: { id: notice.id } },
   };
 }
+
+const describeReceivedSighting = (sighting: Sighting): Item => ({
+  key: `pista-recibida-${sighting.id}`,
+  title: `Alguien vio a ${getPetName(sighting.petName)}`,
+  detail: sighting.place || (sighting.note ? `“${sighting.note}”` : 'Mira el lugar en el mapa'),
+  date: sighting.createdAt,
+  unread: !sighting.openedAt,
+  photoPath: null,
+  icon: 'ojo',
+  href: { pathname: '/publicacion/[id]/recorrido', params: { id: sighting.postId } },
+});
+
+const describeSentSighting = (sighting: Sighting): Item => ({
+  key: `pista-enviada-${sighting.id}`,
+  title: `Enviaste una pista de ${getPetName(sighting.petName)}`,
+  detail: sighting.openedAt ? 'El dueño ya la vio' : 'El dueño aún no la ha visto',
+  date: sighting.createdAt,
+  unread: false,
+  photoPath: null,
+  icon: 'ojo',
+  href: { pathname: '/pista/[id]', params: { id: sighting.id } },
+});
 
 /** NOT-02 dentro de la app. Los reportes cercanos y los filtros llegan con el módulo 10. */
 export default function AvisosScreen() {
   const insets = useSafeAreaInsets();
   const { received, sent } = useNotices();
-  const loaded = received.data && sent.data;
+  const sightings = useSightings();
+  const lists = [received, sent, sightings.received, sightings.sent];
+  const loaded = lists.every(({ data }) => data);
   const items = [
     ...(received.data ?? []).map(describeReceived),
     ...(sent.data ?? []).map(describeSent),
+    ...(sightings.received.data ?? []).map(describeReceivedSighting),
+    ...(sightings.sent.data ?? []).map(describeSentSighting),
   ].sort((a, b) => b.date.getTime() - a.date.getTime());
 
   return (
@@ -79,7 +110,7 @@ export default function AvisosScreen() {
         <Row key={item.key} item={item} />
       ))}
       {!loaded ? (
-        <LoadState failed={received.failed || sent.failed} />
+        <LoadState failed={lists.some(({ failed }) => failed)} />
       ) : items.length === 0 ? (
         <>
           <View style={styles.empty}>
@@ -87,7 +118,8 @@ export default function AvisosScreen() {
             <Text style={styles.emptyTitle}>No tienes avisos</Text>
           </View>
           <Text style={styles.text}>
-            Aquí verás si alguien encuentra a tu mascota y las respuestas a los avisos que envíes.
+            Aquí verás si alguien vio o encontró a tu mascota, y las respuestas a los avisos que
+            envíes.
           </Text>
         </>
       ) : null}
@@ -107,7 +139,7 @@ function Row({ item }: { item: Item }) {
       <Photo
         path={item.photoPath}
         label="Foto del aviso"
-        icon="huella"
+        icon={item.icon}
         iconSize={30}
         style={[styles.photo, item.unread && styles.photoUnread]}
       />

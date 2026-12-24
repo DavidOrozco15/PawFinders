@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,6 +9,7 @@ import { LoadState } from '@/components/load-state';
 import { LoadFailure, MessageCard, NoResults, OfflineNotice } from '@/components/map-messages';
 import { Photo } from '@/components/photo';
 import { StatusBadge } from '@/components/status-badge';
+import { Tip } from '@/components/tip';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { setMapFilters } from '@/lib/map-filters';
 import {
@@ -29,6 +30,8 @@ import { useNow } from '@/lib/use-now';
 /** MAP-08: los mismos reportes del mapa, en lista y con búsqueda. */
 export default function BuscarScreen() {
   const router = useRouter();
+  /** `vi`: la persona llegó desde "La vi pasar". */
+  const { para } = useLocalSearchParams<{ para?: string }>();
   const insets = useSafeAreaInsets();
   const now = useNow();
   const uid = useSession().user?.uid;
@@ -89,6 +92,11 @@ export default function BuscarScreen() {
         ListHeaderComponent={
           <View style={styles.listHeader}>
             {staleSince ? <OfflineNotice since={staleSince} /> : null}
+            {para === 'vi' ? (
+              <Tip icon="ojo" color={colors.turquesaClaro}>
+                Abre el reporte de la mascota que viste y toca “La vi” o “Lo vi”.
+              </Tip>
+            ) : null}
             {results?.length ? (
               <Text accessibilityLiveRegion="polite" style={styles.count}>
                 {describeCount(results)}

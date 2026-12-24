@@ -25,6 +25,7 @@ jest.mock('@/lib/profile', () => jest.requireActual('@/test/fake-data').fakeProf
 jest.mock('@/lib/pets', () => jest.requireActual('@/test/fake-data').fakePetsModule);
 jest.mock('@/lib/posts', () => jest.requireActual('@/test/fake-data').fakePostsModule);
 jest.mock('@/lib/notices', () => jest.requireActual('@/test/fake-notices').fakeNoticesModule);
+jest.mock('@/lib/sightings', () => jest.requireActual('@/test/fake-sightings').fakeSightingsModule);
 jest.mock('@/lib/photos', () => ({
   getPhotoUrl: jest.fn(async () => 'http://fotos/guardada.jpg'),
 }));
@@ -131,6 +132,8 @@ it('pregunta antes de eliminar', async () => {
 
 it('cierra el caso, muestra el reencuentro y la mascota vuelve a estar en casa', async () => {
   await open('/mis-publicaciones');
+  await press('Abrir panel');
+  await at('/publicacion/reporte-milo/busqueda');
   await press('Ya lo encontré');
   await at('/publicacion/reporte-milo/cerrar');
   expect(screen.getByText('¿Milo ya está en casa?')).toBeOnTheScreen();
