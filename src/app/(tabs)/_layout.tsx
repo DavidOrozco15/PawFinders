@@ -4,9 +4,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TabButton } from '@/components/tab-button';
 import { colors } from '@/constants/theme';
+import { useUnreadCount } from '@/lib/notice-list';
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
+  const unread = useUnreadCount();
   return (
     <Tabs style={styles.root}>
       <TabSlot />
@@ -18,7 +20,7 @@ export default function TabsLayout() {
           <TabButton icon="mapa" label="Mapa" />
         </TabTrigger>
         <TabTrigger name="avisos" href="/avisos" asChild>
-          <TabButton icon="avisos" label="Avisos" />
+          <TabButton icon="avisos" label="Avisos" badge={unread} />
         </TabTrigger>
         <TabTrigger name="perfil" href="/perfil" asChild>
           <TabButton icon="perfil" label="Perfil" />

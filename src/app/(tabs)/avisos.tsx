@@ -1,10 +1,153 @@
-import { PendingScreen } from '@/components/pending-screen';
+import { useRouter, type Href } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Icon } from '@/components/icon';
+import { LoadState } from '@/components/load-state';
+import { Photo } from '@/components/photo';
+import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { useNotices } from '@/lib/notice-list';
+import {
+  capitalize,
+  getAnswerDate,
+  getFinderName,
+  getOwnerName,
+  getPetName,
+  isAnswerUnread,
+} from '@/lib/notice-text';
+import type { Notice } from '@/lib/notices';
+import { describeElapsed } from '@/lib/time-text';
+import { useNow } from '@/lib/use-now';
+
+type Item = {
+  key: string;
+  title: string;
+  detail: string;
+  date: Date;
+  unread: boolean;
+  photoPath: string | null;
+  href: Href;
+};
+
+const describeReceived = (notice: Notice): Item => ({
+  key: `recibido-${notice.id}`,
+  title: `${capitalize(getFinderName(notice))} tiene a ${getPetName(notice.petName)}`,
+  detail: notice.note ? `“${notice.note}”` : notice.place || 'Mira el lugar en el mapa',
+  date: notice.createdAt,
+  unread: !notice.openedAt,
+  photoPath: notice.photoPath,
+  href: { pathname: '/publicacion/[id]/avisos', params: { id: notice.postId } },
+});
+
+function describeSent(notice: Notice): Item {
+  const pet = getPetName(notice.petName);
+  const [title, detail] = notice.thankedAt
+    ? [`La familia de ${pet} te da las gracias`, 'Por tu aviso']
+    : notice.ownerContact
+      ? [`${capitalize(getOwnerName(notice))} compartió su número`, `Por tu aviso de ${pet}`]
+      : [
+          `Avisaste que tienes a ${pet}`,
+          notice.openedAt ? 'El dueño ya lo abrió' : 'El dueño aún no lo ha abierto',
+        ];
+  return {
+    key: `enviado-${notice.id}`,
+    title,
+    detail,
+    date: getAnswerDate(notice) ?? notice.createdAt,
+    unread: isAnswerUnread(notice),
+    photoPath: notice.photoPath,
+    href: { pathname: '/aviso/[id]', params: { id: notice.id } },
+  };
+}
+
+/** NOT-02 dentro de la app. Los reportes cercanos y los filtros llegan con el módulo 10. */
 export default function AvisosScreen() {
+  const insets = useSafeAreaInsets();
+  const { received, sent } = useNotices();
+  const loaded = received.data && sent.data;
+  const items = [
+    ...(received.data ?? []).map(describeReceived),
+    ...(sent.data ?? []).map(describeSent),
+  ].sort((a, b) => b.date.getTime() - a.date.getTime());
+
   return (
-    <PendingScreen
-      title="Avisos"
-      description="Aquí llegarán las respuestas a tus publicaciones y los reportes cercanos."
-    />
+    <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.lg }]}>
+      <Text accessibilityRole="header" style={styles.title}>
+        Avisos
+      </Text>
+      {items.map((item) => (
+        <Row key={item.key} item={item} />
+      ))}
+      {!loaded ? (
+        <LoadState failed={received.failed || sent.failed} />
+      ) : items.length === 0 ? (
+        <>
+          <View style={styles.empty}>
+            <Icon name="avisos" size={84} strokeWidth={1.6} />
+            <Text style={styles.emptyTitle}>No tienes avisos</Text>
+          </View>
+          <Text style={styles.text}>
+            Aquí verás si alguien encuentra a tu mascota y las respuestas a los avisos que envíes.
+          </Text>
+        </>
+      ) : null}
+    </ScrollView>
   );
 }
+
+function Row({ item }: { item: Item }) {
+  const router = useRouter();
+  const now = useNow();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${item.title}${item.unread ? '. Sin leer' : ''}`}
+      onPress={() => router.push(item.href)}
+      style={[styles.row, item.unread && styles.rowUnread]}>
+      <Photo
+        path={item.photoPath}
+        label="Foto del aviso"
+        icon="huella"
+        iconSize={30}
+        style={[styles.photo, item.unread && styles.photoUnread]}
+      />
+      <View style={styles.rowText}>
+        <Text style={styles.rowTitle}>{item.title}</Text>
+        <Text numberOfLines={2} style={styles.detail}>
+          {item.detail}
+        </Text>
+        <Text style={styles.detail}>{capitalize(describeElapsed(item.date, now))}</Text>
+      </View>
+      {item.unread ? <View style={styles.dot} /> : null}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { paddingHorizontal: spacing.md, paddingBottom: spacing.lg, gap: spacing.sm },
+  title: { fontFamily: fonts.titulo, fontSize: 34, color: colors.tinta },
+  row: {
+    padding: spacing.sm,
+    gap: 14,
+    borderRadius: 24,
+    backgroundColor: colors.blanco,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  rowUnread: { backgroundColor: colors.turquesaClaro },
+  photo: { width: 64, height: 64, borderRadius: 18 },
+  photoUnread: { backgroundColor: colors.blanco },
+  rowText: { flex: 1, gap: 2 },
+  rowTitle: { fontFamily: fonts.textoFuerte, fontSize: 16, lineHeight: 21, color: colors.tinta },
+  detail: { fontFamily: fonts.textoSemi, fontSize: 15, lineHeight: 20, color: colors.tintaSuave },
+  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.verdeProfundo },
+  empty: {
+    minHeight: 230,
+    padding: spacing.md,
+    borderRadius: radius.bloque,
+    backgroundColor: colors.amarillo,
+    justifyContent: 'space-between',
+  },
+  emptyTitle: { fontFamily: fonts.titulo, fontSize: 28, lineHeight: 32, color: colors.tinta },
+  text: { fontFamily: fonts.texto, fontSize: 17, lineHeight: 24, color: colors.tintaSuave },
+});

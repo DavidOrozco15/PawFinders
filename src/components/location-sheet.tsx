@@ -10,7 +10,7 @@ import { askForLocation, isLocationAllowed } from '@/lib/location';
 type LocationSheetProps = {
   visible: boolean;
   /** Para qué se pide: marcar el lugar de un reporte o ver los que están cerca. */
-  reason?: keyof typeof texts;
+  reason?: LocationReason;
   onClose: () => void;
   onAllowed: () => void;
 };
@@ -23,6 +23,13 @@ const texts = {
       'No hace falta para publicar: mueve el mapa con el dedo hasta el lugar. Si prefieres usar tu ubicación, actívala en los ajustes del teléfono y vuelve aquí.',
     skip: 'Marcar el lugar a mano',
   },
+  aviso: {
+    title: 'Lleva el mapa hasta donde estás',
+    text: 'Usamos tu ubicación para decirle al dueño dónde está su mascota. Solo el dueño ve el lugar de tu aviso.',
+    denied:
+      'No hace falta para avisar: mueve el mapa con el dedo hasta el lugar. Si prefieres usar tu ubicación, actívala en los ajustes del teléfono y vuelve aquí.',
+    skip: 'Marcar el lugar a mano',
+  },
   cerca: {
     title: 'Mira qué mascotas se perdieron cerca',
     text: 'Usamos tu ubicación para centrar el mapa y medir distancias. Solo la leemos con la app abierta y los demás usuarios no la ven.',
@@ -31,6 +38,8 @@ const texts = {
     skip: 'Ver toda la ciudad',
   },
 } as const;
+
+export type LocationReason = keyof typeof texts;
 
 /**
  * EST-01 y EST-02: explica para qué es la ubicación antes de pedirla y, si se niega, recuerda

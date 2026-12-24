@@ -11,6 +11,18 @@ service cloud.firestore {
       return path == null || (path is string && path.matches(folder + '/[^/]+'));
     }
 
+    // PRI-01: ningún texto puede llevar un número de 10 cifras o más, aunque use espacios.
+    function isPublicText(value, max) {
+      return value is string
+        && value.size() <= max
+        && !value.matches('(?s).*[0-9]([\\s.()+-]*[0-9]){9,}.*');
+    }
+
+    // El día cambia a la medianoche de Colombia (UTC-5).
+    function day(time) {
+      return (time - duration.value(5, 'h')).date();
+    }
+
     // PER-01: datos del perfil. El teléfono no va aquí.
     match /users/{uid} {
       allow read: if isOwner(uid);
@@ -77,13 +89,6 @@ service cloud.firestore {
         && resource.data.status == 'perdida'
         && (isEdit(request.resource.data) || isClosing(request.resource.data));
       allow delete: if isOwner(resource.data.ownerId);
-
-      // PRI-01: ningún texto puede llevar un número de 10 cifras o más, aunque use espacios.
-      function isPublicText(value, max) {
-        return value is string
-          && value.size() <= max
-          && !value.matches('(?s).*[0-9]([\\s.()+-]*[0-9]){9,}.*');
-      }
 
       // Lo que la persona escribe al publicar y puede corregir después.
       function isContent(data, uid) {
@@ -154,17 +159,156 @@ service cloud.firestore {
         && request.resource.data.previous == resource.data.last
         && (resource.data.previous == null || day(resource.data.previous) < day(request.time));
 
-      // El día cambia a la medianoche de Colombia (UTC-5).
-      function day(time) {
-        return (time - duration.value(5, 'h')).date();
-      }
-
       function isLimit(data) {
         let post = /databases/$(database)/documents/posts/$(data.postId);
         return data.keys().hasOnly(['postId', 'last', 'previous'])
           && data.last == request.time
           && !exists(post)
           && existsAfter(post);
+      }
+    }
+
+    // CON-03 a CON-05: aviso de quien tiene a la mascota. Hay uno por persona y publicación, y solo
+    // lo leen esa persona y el dueño.
+    match /notices/{noticeId} {
+      allow read: if isOwner(resource.data.ownerId) || isOwner(resource.data.finderId);
+      // Quien va a avisar puede comprobar que aún no lo ha hecho.
+      allow get: if resource == null
+        && request.auth.token.email_verified == true
+        && noticeId.matches('.*_' + request.auth.uid);
+      allow create: if isOwner(request.resource.data.finderId)
+        && isNewNotice(request.resource.data)
+        && isCounted(request.resource.data);
+      allow update: if (isOwner(resource.data.finderId) && isFinderChange(request.resource.data))
+        || (isOwner(resource.data.ownerId) && isOwnerChange(request.resource.data));
+      allow delete: if isOwner(resource.data.ownerId) || isOwner(resource.data.finderId);
+
+      function isNewNotice(data) {
+        let post = get(/databases/$(database)/documents/posts/$(data.postId)).data;
+        return data.keys().hasOnly([
+            'postId', 'petName', 'ownerId', 'finderId', 'finderName', 'photoPath', 'location',
+            'place', 'note', 'createdAt', 'finderContact', 'finderSeenAt', 'ownerName',
+            'ownerContact', 'openedAt', 'thankedAt'
+          ])
+          && noticeId == data.postId + '_' + data.finderId
+          && post.status == 'perdida'
+          && data.ownerId == post.ownerId
+          && data.ownerId != data.finderId
+          && data.petName == post.name
+          && isPublicText(data.finderName, 60)
+          && isPhoto(
+            data.photoPath,
+            'notices/' + data.ownerId + '/' + data.finderId + '/' + data.postId
+          )
+          && data.location is latlng
+          && isPublicText(data.place, 100)
+          && isPublicText(data.note, 300)
+          && data.createdAt == request.time
+          && isContact(data.finderContact, data.finderId, data.ownerId)
+          && data.finderSeenAt == null
+          && data.ownerName == ''
+          && data.ownerContact == null
+          && data.openedAt == null
+          && data.thankedAt == null;
+      }
+
+      // PRI-02: `null` o un teléfono con su autorización, guardada al mismo tiempo.
+      function isContact(contact, from, to) {
+        return contact == null || (
+          contact.keys().hasOnly(['phone', 'shareId', 'sharedAt'])
+          && contact.phone.matches('[0-9]{10}')
+          && contact.sharedAt == request.time
+          && isAuthorized(
+            getAfter(/databases/$(database)/documents/users/$(from)/phoneShares/$(contact.shareId)).data,
+            to
+          )
+        );
+      }
+
+      function isAuthorized(share, to) {
+        return share.noticeId == noticeId
+          && share.withUid == to
+          && share.acceptedAt == request.time
+          && share.withdrawnAt == null;
+      }
+
+      function changesOnly(data, keys) {
+        return data.diff(resource.data).affectedKeys().hasOnly(keys);
+      }
+
+      // Agrega o retira su teléfono, o ve la respuesta.
+      function isFinderChange(data) {
+        return (changesOnly(data, ['finderContact'])
+            && isContact(data.finderContact, data.finderId, data.ownerId))
+          || (changesOnly(data, ['finderSeenAt']) && data.finderSeenAt == request.time);
+      }
+
+      // Abre el aviso, comparte o retira su teléfono, o da las gracias. Su nombre va con el teléfono.
+      function isOwnerChange(data) {
+        return (changesOnly(data, ['openedAt'])
+            && resource.data.openedAt == null
+            && data.openedAt == request.time)
+          || (changesOnly(data, ['thankedAt'])
+            && resource.data.thankedAt == null
+            && data.thankedAt == request.time)
+          || (changesOnly(data, ['ownerContact', 'ownerName'])
+            && isContact(data.ownerContact, data.ownerId, data.finderId)
+            && isPublicText(data.ownerName, 60)
+            && (data.ownerContact != null || data.ownerName == ''));
+      }
+
+      // SEG-08: cada aviso se guarda junto con su anotación en el límite diario.
+      function isCounted(data) {
+        let limit = getAfter(
+          /databases/$(database)/documents/users/$(data.finderId)/limits/notices
+        ).data;
+        return limit.postId == data.postId && limit.last == request.time;
+      }
+    }
+
+    // SEG-08: avisos enviados el día del último, 5 como máximo. Eliminar un aviso no devuelve el cupo.
+    match /users/{uid}/limits/notices {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && isLimit(request.resource.data)
+        && request.resource.data.count == 1;
+      allow update: if isOwner(uid)
+        && isLimit(request.resource.data)
+        && request.resource.data.count
+          == (day(resource.data.last) == day(request.time) ? resource.data.count + 1 : 1);
+
+      function isLimit(data) {
+        let notice = /databases/$(database)/documents/notices/$(data.postId + '_' + uid);
+        return data.keys().hasOnly(['postId', 'last', 'count'])
+          && data.last == request.time
+          && data.count is int
+          && data.count <= 5
+          && !exists(notice)
+          && existsAfter(notice);
+      }
+    }
+
+    // PRI-02: prueba de cada vez que alguien comparte su teléfono y de cuándo lo retira.
+    match /users/{uid}/phoneShares/{shareId} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && isShare(request.resource.data);
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['withdrawnAt'])
+        && resource.data.withdrawnAt == null
+        && request.resource.data.withdrawnAt == request.time;
+
+      function isShare(data) {
+        return data.keys().hasOnly([
+            'noticeId', 'withUid', 'version', 'text', 'acceptedAt', 'withdrawnAt'
+          ])
+          && data.noticeId is string
+          && data.withUid is string
+          && data.version is int
+          && data.text is string
+          && data.text.size() > 0
+          && data.text.size() <= 1000
+          && data.acceptedAt == request.time
+          && data.withdrawnAt == null;
       }
     }
 

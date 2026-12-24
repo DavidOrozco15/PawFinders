@@ -9,6 +9,8 @@ import { Icon } from '@/components/icon';
 import { LoadState } from '@/components/load-state';
 import { Photo } from '@/components/photo';
 import { colors, fonts, spacing } from '@/constants/theme';
+import { usePostNotices } from '@/lib/notice-list';
+import { describeNotices } from '@/lib/notice-text';
 import { usePendingPosts, type PendingPost } from '@/lib/outbox';
 import { getLostLabel, matchSex } from '@/lib/pet-text';
 import type { PhotoDraft } from '@/lib/photos';
@@ -103,6 +105,7 @@ function PostCard({ post, order }: { post: Post; order: number }) {
   const params = { id: post.id };
   const open = () => router.push({ pathname: '/publicacion/[id]', params });
   const closed = post.status === 'en-casa';
+  const { data: notices = [] } = usePostNotices(post.id);
   return (
     <Animated.View
       entering={FadeInDown.duration(340).delay(Math.min(order, 6) * 45)}
@@ -126,6 +129,14 @@ function PostCard({ post, order }: { post: Post; order: number }) {
           }
         />
       </Pressable>
+      {notices.length > 0 ? (
+        <Button
+          label={`Ver ${describeNotices(notices)}`}
+          variant={notices.some(({ openedAt }) => !openedAt) ? 'urgente' : 'suave'}
+          icon={<Icon name="avisos" />}
+          onPress={() => router.push({ pathname: '/publicacion/[id]/avisos', params })}
+        />
+      ) : null}
       {closed ? (
         <Button label="Ver reporte" variant="suave" onPress={open} />
       ) : (

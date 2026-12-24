@@ -4,16 +4,25 @@ import Animated, { FadeInUp, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { FieldError } from '@/components/field-error';
 import { HouseLogo } from '@/components/house-logo';
 import { colors, fonts, spacing } from '@/constants/theme';
+import { usePostNotices } from '@/lib/notice-list';
+import { capitalize, getFinderName, joinNames } from '@/lib/notice-text';
+import { thankFinders } from '@/lib/notices';
 import { usePost } from '@/lib/posts';
+import { useAction } from '@/lib/use-action';
 
-/** Cierre del caso. "Darles las gracias" llega con los avisos del módulo 6. */
+/** Cierre del caso, con las gracias a quienes avisaron. */
 export default function ReencuentroScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: post } = usePost(id);
+  const { data: notices = [] } = usePostNotices(id);
+  const { busy, error, run } = useAction();
+  const pending = notices.filter(({ thankedAt }) => !thankedAt);
+  const names = capitalize(joinNames(notices.map(getFinderName)));
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <View style={styles.main}>
@@ -27,8 +36,27 @@ export default function ReencuentroScreen() {
         </Animated.View>
       </View>
       <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
-        <Text style={styles.text}>¡Qué alegría! El reporte quedó cerrado.</Text>
-        <Button label="Volver al inicio" variant="urgente" onPress={() => router.dismissTo('/')} />
+        <Text style={styles.text}>
+          {notices.length === 0
+            ? '¡Qué alegría! El reporte quedó cerrado.'
+            : pending.length > 0
+              ? `${names} ${notices.length === 1 ? 'ayudó' : 'ayudaron'} en esta búsqueda.`
+              : 'Ya les dimos las gracias de tu parte.'}
+        </Text>
+        {error ? <FieldError>{error}</FieldError> : null}
+        {pending.length > 0 ? (
+          <Button
+            label="Dar las gracias"
+            variant="urgente"
+            onPress={() => run(() => thankFinders(pending))}
+            loading={busy}
+          />
+        ) : null}
+        <Button
+          label="Volver al inicio"
+          variant={pending.length > 0 ? 'suave' : 'urgente'}
+          onPress={() => router.dismissTo('/')}
+        />
         <Button
           label="Ver mis publicaciones"
           variant="suave"

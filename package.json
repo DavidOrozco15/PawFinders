@@ -62,6 +62,9 @@
     "demo": "node scripts/demo.mjs poner",
     "demo:nuevo": "node scripts/demo.mjs nuevo",
     "demo:en-casa": "node scripts/demo.mjs en-casa",
+    "demo:aviso": "node scripts/demo.mjs aviso",
+    "demo:responde": "node scripts/demo.mjs responde",
+    "demo:mira": "node scripts/demo.mjs mira",
     "demo:borrar": "node scripts/demo.mjs borrar",
     "confirmar": "node scripts/confirmar.mjs"
   },
