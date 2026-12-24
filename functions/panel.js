@@ -225,14 +225,15 @@ export async function readCase(id) {
 
 const isText = (value) => typeof value === 'string' && value.length <= MAX_TEXT;
 
-/** Guarda el estado, la nota interna y la respuesta, y lo anota en el historial. */
-export async function saveCase(owner, id, { status, note, reply } = {}) {
+/** Cambia el estado, la nota interna o la respuesta, y lo anota en el historial. Lo que no llega queda igual. */
+export async function saveCase(owner, id, changes = {}) {
   const { type, messageId } = parseCaseId(id);
-  const canReply = type === 'mensaje' ? isText(reply) : reply === undefined;
-  if (!statuses.includes(status) || !isText(note) || !canReply) {
+  if (type !== 'mensaje' && changes.reply !== undefined) throw new PanelError(400, 'datos');
+  const before = await readCase(id);
+  const { status = before.status, note = before.note, reply = before.reply } = changes;
+  if (!statuses.includes(status) || !isText(note) || (type === 'mensaje' && !isText(reply))) {
     throw new PanelError(400, 'datos');
   }
-  const before = await readCase(id);
   const db = getFirestore();
   const batch = db.batch();
   const now = FieldValue.serverTimestamp();

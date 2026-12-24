@@ -193,14 +193,14 @@ Antes del lanzamiento faltan el responsable de los datos, su correo, los teléfo
 
 Es una página web aparte, para el dueño de la app y pensada para computador: `/panel`. Con los emuladores está en http://localhost:5000/panel.
 
-| Sección           | Qué permite                                                                                                       |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Resumen           | Cifras y gráficas por fechas y por zona, lo que falta por atender y lo más reciente                               |
-| Mapa              | Todas las mascotas activas, con filtros                                                                           |
-| Mascotas          | Buscar, ver el caso completo, retirar, restaurar, cerrar y borrar publicaciones, y borrar mensajes abusivos       |
-| Usuarios          | Buscar, ver la actividad, dejar notas internas, enviar el cambio de contraseña, suspender, reactivar y borrar     |
-| Quejas y reportes | Atender los reportes de abuso y los mensajes de "Escríbenos". Si alguien reporta algo resuelto, el caso se reabre |
-| Historial         | Todo lo que se ha hecho desde el panel. No se puede borrar desde ahí                                              |
+| Sección           | Qué permite                                                                                                                      |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Resumen           | Cifras y gráficas por fechas y por zona, lo que falta por atender y lo más reciente                                              |
+| Mapa              | Todas las mascotas activas, con filtros                                                                                          |
+| Mascotas          | Buscar, ver el caso completo, retirar, restaurar, cerrar y borrar publicaciones, y borrar mensajes abusivos                      |
+| Usuarios          | Buscar, ver la actividad, dejar notas internas, enviar el cambio de contraseña, suspender, reactivar y borrar                    |
+| Quejas y reportes | Tablero por estado con los reportes de abuso y los mensajes de "Escríbenos". Si alguien reporta algo resuelto, el caso se reabre |
+| Historial         | Todo lo que se ha hecho desde el panel. No se puede borrar desde ahí                                                             |
 
 **Quién entra.** Una cuenta de la app con el permiso `admin`, que solo se da desde el computador con `npm run panel:permiso`. La función `panel` comprueba en cada petición la sesión, el permiso y que la contraseña se haya escrito en las últimas 12 horas. Las reglas de Firestore no abren nada para esa cuenta. El panel nunca muestra teléfonos, señas secretas ni contraseñas, y no deja suspender ni borrar una cuenta que lo maneja.
 

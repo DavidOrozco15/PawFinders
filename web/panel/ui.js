@@ -13,6 +13,7 @@ const icons = {
   quejas: 'M4 5h16v11H11l-4.5 4V16H4z',
   historial: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3.5 2',
   buscar: 'M11 17a6 6 0 100-12 6 6 0 000 12zM15.5 15.5L20 20',
+  escudo: 'M12 3l7 3v5.5c0 4.5-3 7.8-7 9.5-4-1.7-7-5-7-9.5V6z',
   flecha: 'M9 5l7 7-7 7',
 };
 
@@ -52,6 +53,16 @@ const dates = new Intl.DateTimeFormat('es-CO', {
 });
 export const describeDay = (time) => (time ? days.format(time) : 'Sin fecha');
 export const describeDate = (time) => (time ? dates.format(time) : 'Sin fecha');
+const ago = new Intl.RelativeTimeFormat('es-CO', { numeric: 'auto' });
+/** "hace 2 horas", "ayer". */
+export function describeAgo(time) {
+  const minutes = Math.round((Date.now() - time) / 60_000);
+  if (minutes < 1) return 'ahora';
+  if (minutes < 60) return ago.format(-minutes, 'minute');
+  if (minutes < 24 * 60) return ago.format(-Math.round(minutes / 60), 'hour');
+  const spent = Math.round(minutes / (24 * 60));
+  return spent < 30 ? ago.format(-spent, 'day') : describeDay(time);
+}
 export const number = (value) => value.toLocaleString('es-CO');
 export const count = (amount, one, many) => `${number(amount)} ${amount === 1 ? one : many}`;
 

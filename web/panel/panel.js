@@ -67,6 +67,8 @@ const refresh = Object.assign(
       await loadData();
       renderMenu();
     },
+    /** Actualiza las cifras del menú. */
+    menu: renderMenu,
     /** Hace algo y muestra qué falló. */
     run: async (action) => {
       showError(byId('error-panel'));
@@ -109,7 +111,7 @@ function render() {
   const [title, show] = sections[section];
   document.title = `${title} | Panel de PawFinders`;
   content.className = `seccion-${section}`;
-  if (id && section !== 'mapa' && section !== 'quejas') {
+  if (id && section !== 'mapa') {
     content.replaceChildren(element('p', { className: 'suave', text: 'Cargando…' }));
   }
   const result = show(content, id, refresh, isCurrent);

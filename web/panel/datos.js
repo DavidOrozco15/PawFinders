@@ -1,14 +1,31 @@
 // Lo que el panel ya trajo del servidor.
 import { get } from './api.js';
 
-export const data = { email: '', cases: [], posts: [], users: [], totals: {}, loadedAt: 0 };
+/** `drafts` guarda lo que se está escribiendo en cada caso, mientras no se cierre la sesión. */
+export const data = {
+  email: '',
+  cases: [],
+  posts: [],
+  users: [],
+  totals: {},
+  loadedAt: 0,
+  drafts: {},
+};
 
 export async function loadData() {
   Object.assign(data, await get('datos'), { loadedAt: Date.now() });
 }
 
 export function clearData() {
-  Object.assign(data, { email: '', cases: [], posts: [], users: [], totals: {}, loadedAt: 0 });
+  Object.assign(data, {
+    email: '',
+    cases: [],
+    posts: [],
+    users: [],
+    totals: {},
+    loadedAt: 0,
+    drafts: {},
+  });
 }
 
 export const findUser = (id) => data.users.find((user) => user.id === id);

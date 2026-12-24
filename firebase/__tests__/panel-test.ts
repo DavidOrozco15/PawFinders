@@ -346,6 +346,13 @@ describe('CON-08: servidor del panel', () => {
     expect((await call(`caso?id=${id}`, owner.token, change)).data).toMatchObject(change);
     expect((await find()).status).toBe('resuelto');
 
+    // Mover el caso no borra la nota.
+    expect((await call(`caso?id=${id}`, owner.token, { status: 'revision' })).data).toMatchObject({
+      status: 'revision',
+      note: change.note,
+    });
+    await call(`caso?id=${id}`, owner.token, { status: 'resuelto' });
+
     // Otro reporte después de resolverlo lo abre otra vez y conserva la nota.
     await report('eva', 'falso', Timestamp.fromMillis(Date.now() + 1000));
     expect(await find()).toMatchObject({ amount: 3, status: 'nuevo' });
@@ -367,6 +374,9 @@ describe('CON-08: servidor del panel', () => {
     const saved = await read(`complaints/${message}`);
     expect(saved).toMatchObject({ reply: 'Buena idea', text: 'Dos fotos' });
     expect(JSON.stringify(saved)).not.toContain('Para después');
+    // Moverlo conserva la respuesta y su fecha.
+    await call(`caso?id=mensaje_${message}`, owner.token, { status: 'resuelto' });
+    expect(await read(`complaints/${message}`)).toEqual(saved);
     expect((await call('caso?id=mensaje_no-existe', owner.token)).status).toBe(404);
     expect((await call('caso?id=../users/x', owner.token)).status).toBe(404);
   }, 40_000);

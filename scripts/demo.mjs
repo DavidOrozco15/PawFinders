@@ -324,7 +324,8 @@ async function removeDemo(saved) {
   for (const name of ['reports', 'complaints', 'cases']) {
     for (const { document } of await readDocuments(name)) {
       const [, item] = document.name.split('/documents/');
-      if (/^(reports|complaints)\/demo-|^cases\/mensaje_demo-/.test(item)) await remove(item);
+      if (/^(reports|complaints)\/demo-|^cases\/(mensaje_demo-|reporte_\w+_prueba-)/.test(item))
+        await remove(item);
     }
   }
   for (const { document } of await readDocuments('users')) {
