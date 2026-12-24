@@ -64,7 +64,7 @@ export const fake = {
 };
 
 /** Versiones vigentes de `src/lib/consents.ts`. */
-const versions: Record<string, number> = { edad: 1, datos: 2, normas: 1 };
+const versions: Record<string, number> = { datos: 3, normas: 1 };
 
 export const allConsents = Object.entries(versions).map(([type, version]) => `${type}-v${version}`);
 

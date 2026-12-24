@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
+import type { PersonalData, PersonalDataState } from '@/lib/personal-data';
 import type { Pet } from '@/lib/pets';
 import type { NewPost, Post, PostContent, Return } from '@/lib/posts';
 import type { Profile } from '@/lib/profile';
@@ -8,12 +9,18 @@ import type { Watched } from '@/lib/use-watched';
 /** Seña secreta de cada publicación encontrada. */
 let secretSigns: Record<string, string> = {};
 
-type Data = { profile: Watched<Profile>; pets: Watched<Pet[]>; posts: Watched<Post[]> };
+type Data = {
+  profile: Watched<Profile>;
+  pets: Watched<Pet[]>;
+  posts: Watched<Post[]>;
+  personal: PersonalDataState;
+};
 
 const empty: Data = {
-  profile: { data: { name: '', phone: '', photoPath: null }, failed: false },
+  profile: { data: { name: '', phone: '', birthDate: '', photoPath: null }, failed: false },
   pets: { data: [], failed: false },
   posts: { data: [], failed: false },
+  personal: { complete: true, confirmed: true, unreachable: false },
 };
 
 let data = empty;
@@ -59,8 +66,19 @@ export const milo: Pet = {
 
 export const fakeProfileModule = {
   useProfile: () => useSyncExternalStore(subscribe, () => data.profile),
-  saveProfile: jest.fn(async (_: string, values: Pick<Profile, 'name' | 'phone'>) => {
-    fakeData.set({ profile: { data: { ...values, photoPath: null }, failed: false } });
+};
+
+export const fakePersonalDataModule = {
+  watchPersonalData: (_: string, onChange: (state: PersonalDataState) => void) => {
+    const send = () => onChange(data.personal);
+    send();
+    return subscribe(send);
+  },
+  saveProfile: jest.fn(async (_: string, values: PersonalData) => {
+    fakeData.set({
+      profile: { data: { ...values, photoPath: null }, failed: false },
+      personal: { complete: true, confirmed: true, unreachable: false },
+    });
   }),
 };
 

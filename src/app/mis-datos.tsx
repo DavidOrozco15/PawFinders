@@ -21,7 +21,7 @@ import { useSharedPhones } from '@/lib/shared-phones';
 import { describeDate } from '@/lib/time-text';
 import { useAction } from '@/lib/use-action';
 import { useWatched } from '@/lib/use-watched';
-import { formatPhone } from '@/lib/validation';
+import { formatBirthDate, formatPhone } from '@/lib/validation';
 
 type Run = ReturnType<typeof useAction>['run'];
 
@@ -72,6 +72,12 @@ export default function MisDatosScreen() {
             label="Teléfono"
             detail={profile.phone ? formatPhone(profile.phone) : 'No lo has escrito'}
             action={{ label: 'Corregir', accessibilityLabel: 'Corregir mi teléfono' }}
+            onPress={edit}
+          />
+          <Row
+            label="Fecha de nacimiento"
+            detail={formatBirthDate(profile.birthDate)}
+            action={{ label: 'Corregir', accessibilityLabel: 'Corregir mi fecha de nacimiento' }}
             onPress={edit}
           />
           <Row

@@ -2,7 +2,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 import { Linking } from 'react-native';
 
 import { UserError } from '@/lib/saving';
-import { fakeData, fakePetsModule, fakeProfileModule, milo } from '@/test/fake-data';
+import { fakeData, fakePersonalDataModule, fakePetsModule, milo } from '@/test/fake-data';
 import { allConsents, fake } from '@/test/fake-firebase';
 
 jest.mock('expo-font', () => ({
@@ -21,6 +21,10 @@ jest.mock('@/lib/moderation', () => ({
 jest.mock('firebase/auth', () => jest.requireActual('@/test/fake-firebase').fakeAuthModule);
 jest.mock('@/lib/firebase', () => jest.requireActual('@/test/fake-firebase').fakeFirebaseModule);
 jest.mock('@/lib/profile', () => jest.requireActual('@/test/fake-data').fakeProfileModule);
+jest.mock(
+  '@/lib/personal-data',
+  () => jest.requireActual('@/test/fake-data').fakePersonalDataModule,
+);
 jest.mock('@/lib/pets', () => jest.requireActual('@/test/fake-data').fakePetsModule);
 jest.mock('@/lib/posts', () => jest.requireActual('@/test/fake-data').fakePostsModule);
 jest.mock('@/lib/notices', () => jest.requireActual('@/test/fake-notices').fakeNoticesModule);
@@ -72,12 +76,13 @@ describe('perfil', () => {
   it('guarda el nombre y el teléfono, y los muestra al volver', async () => {
     await openForm();
     await write('Nombre', ' Ana Ruiz ');
-    await write('Teléfono (opcional)', '+57 300 555 0142');
+    await write('Fecha de nacimiento', '25081990');
+    await write('Teléfono', '+57 300 555 0142');
     await press('Guardar cambios');
     await waitFor(() => expect(screen).toHavePathname('/perfil'));
-    expect(fakeProfileModule.saveProfile).toHaveBeenCalledWith(
+    expect(fakePersonalDataModule.saveProfile).toHaveBeenCalledWith(
       'ana',
-      { name: 'Ana Ruiz', phone: '3005550142' },
+      { name: 'Ana Ruiz', birthDate: '1990-08-25', phone: '3005550142' },
       { path: null, uri: null },
       null,
     );
@@ -87,11 +92,11 @@ describe('perfil', () => {
 
   it('no guarda sin nombre ni con un teléfono incompleto', async () => {
     await openForm();
-    await write('Teléfono (opcional)', '300 555');
+    await write('Teléfono', '300 555');
     await press('Guardar cambios');
     expect(screen.getByText('Escribe tu nombre')).toBeOnTheScreen();
     expect(screen.getByText(/Escribe los 10 números/)).toBeOnTheScreen();
-    expect(fakeProfileModule.saveProfile).not.toHaveBeenCalled();
+    expect(fakePersonalDataModule.saveProfile).not.toHaveBeenCalled();
   });
 
   it('sin conexión no abre el formulario vacío sobre los datos guardados', async () => {
@@ -101,16 +106,21 @@ describe('perfil', () => {
     expect(screen.queryByLabelText('Nombre')).toBeNull();
     await act(async () =>
       fakeData.set({
-        profile: { data: { name: 'Ana', phone: '', photoPath: null }, failed: false },
+        profile: {
+          data: { name: 'Ana', phone: '', birthDate: '1990-08-25', photoPath: null },
+          failed: false,
+        },
       }),
     );
     expect(screen.getByLabelText('Nombre')).toHaveDisplayValue('Ana');
   });
 
   it('avisa si no se pudo guardar y conserva lo escrito', async () => {
-    fakeProfileModule.saveProfile.mockRejectedValueOnce({ code: 'deadline-exceeded' });
+    fakePersonalDataModule.saveProfile.mockRejectedValueOnce({ code: 'deadline-exceeded' });
     await openForm();
     await write('Nombre', 'Ana');
+    await write('Fecha de nacimiento', '25081990');
+    await write('Teléfono', '3005550142');
     await press('Guardar cambios');
     expect(await screen.findByText(/No pudimos guardar/)).toBeOnTheScreen();
     expect(screen.getByLabelText('Nombre')).toHaveDisplayValue('Ana');

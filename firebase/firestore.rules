@@ -17,6 +17,12 @@ service cloud.firestore {
       return request.auth.uid == uid && request.auth.token.email_verified == true;
     }
 
+    // CTA-02: una cuenta nueva guarda sus datos antes de confirmar el correo. Después solo los cambia
+    // con el correo confirmado.
+    function isNewAccount(uid) {
+      return request.auth.uid == uid && request.auth.token.get('suspended', false) != true;
+    }
+
     // `null` o una foto dentro de la carpeta indicada.
     function isPhoto(path, folder) {
       return path == null || (path is string && path.matches(folder + '/[^/]+'));
@@ -60,10 +66,11 @@ service cloud.firestore {
       return value is int && value >= 1 && value <= 10;
     }
 
-    // PER-01: datos del perfil. El teléfono no va aquí.
+    // PER-01: datos del perfil. El teléfono y la fecha de nacimiento no van aquí.
     match /users/{uid} {
       allow read: if isOwner(uid);
-      allow create, update: if isOwner(uid) && isProfile(request.resource.data);
+      allow create: if isNewAccount(uid) && isProfile(request.resource.data);
+      allow update: if isOwner(uid) && isProfile(request.resource.data);
 
       function isProfile(data) {
         return data.keys().hasOnly(['name', 'photoPath', 'updatedAt'])
@@ -75,13 +82,42 @@ service cloud.firestore {
       }
     }
 
-    // PRI-01: solo su dueño lee el teléfono.
+    // PRI-01: solo su dueño lee el teléfono. Es obligatorio: se cambia, pero no se borra.
     match /users/{uid}/private/contact {
-      allow read, delete: if isOwner(uid);
-      allow create, update: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['phone', 'updatedAt'])
-        && request.resource.data.phone.matches('[0-9]{10}')
-        && request.resource.data.updatedAt == request.time;
+      allow read: if isOwner(uid);
+      allow create: if isNewAccount(uid) && isPhone(request.resource.data);
+      allow update: if isOwner(uid) && isPhone(request.resource.data);
+
+      function isPhone(data) {
+        return data.keys().hasOnly(['phone', 'updatedAt'])
+          && data.phone.matches('[0-9]{10}')
+          && data.updatedAt == request.time;
+      }
+    }
+
+    // CTA-02: fecha de nacimiento, como `AAAA-MM-DD`. Solo se guarda si la persona tiene 18 años y ya
+    // dio su nombre y su teléfono, así que tenerla significa que la cuenta está completa. Su dueño la
+    // lee sin confirmar el correo, para que la app sepa si falta.
+    match /users/{uid}/private/birth {
+      allow read: if request.auth.uid == uid;
+      allow create: if isNewAccount(uid) && isBirth(request.resource.data);
+      allow update: if isOwner(uid) && isBirth(request.resource.data);
+
+      function isBirth(data) {
+        return data.keys().hasOnly(['date', 'updatedAt'])
+          && data.date.matches('(19|20)[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
+          && isAdult(data.date)
+          && data.updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(uid))
+          && existsAfter(/databases/$(database)/documents/users/$(uid)/private/contact);
+      }
+
+      // Compara las fechas como números: 20261224 - 20081224 = 180000.
+      function isAdult(date) {
+        let today = day(request.time);
+        return today.year() * 10000 + today.month() * 100 + today.day()
+          - int(date.replace('-', '')) >= 180000;
+      }
     }
 
     // PER-02: ficha de cada mascota, con su seña secreta.
@@ -639,7 +675,7 @@ service cloud.firestore {
 
       function isConsent(data, id) {
         return data.keys().hasOnly(['type', 'version', 'text', 'acceptedAt'])
-          && data.type in ['edad', 'datos', 'normas']
+          && data.type in ['datos', 'normas']
           && data.version is int
           && data.version > 0
           && id == data.type + '-v' + string(data.version)

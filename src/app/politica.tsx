@@ -10,11 +10,11 @@ export default function PoliticaScreen() {
         {
           icon: 'perfil',
           title: 'Qué guardamos',
-          summary: 'Tu correo y lo que tú decidas agregar o enviar.',
+          summary: 'Tus datos de registro y lo que tú decidas agregar o enviar.',
           items: [
             {
               title: 'Tu cuenta',
-              text: 'Tu correo, tu contraseña cifrada y la fecha en que diste cada permiso. Si los agregas, también tu nombre, tu foto, tu teléfono y las fichas de tus mascotas.',
+              text: 'Tu nombre, tu fecha de nacimiento, tu teléfono, tu correo, tu contraseña cifrada y la fecha en que diste cada permiso. Si las agregas, también tu foto y las fichas de tus mascotas.',
             },
             {
               title: 'Si publicas una mascota perdida',
@@ -53,6 +53,14 @@ export default function PoliticaScreen() {
           summary: 'Para tu cuenta, para reunir mascotas con su familia y para avisarte.',
           items: [
             { title: 'Tu cuenta', text: 'Para que entres y para cuidarla.' },
+            {
+              title: 'Tu fecha de nacimiento',
+              text: 'Solo para saber que tienes 18 años o más, la edad para usar PawFinders.',
+            },
+            {
+              title: 'Tu teléfono',
+              text: 'Para que lo compartas con quien tú elijas cuando aparezca una mascota.',
+            },
             {
               title: 'Las fichas de tus mascotas',
               text: 'Para reportar más rápido a una mascota perdida.',
@@ -94,11 +102,11 @@ export default function PoliticaScreen() {
             },
             {
               title: 'Lo que nadie más ve en la app',
-              text: 'Las fichas de tus mascotas, la seña secreta y la zona de tus avisos.',
+              text: 'Tu fecha de nacimiento, las fichas de tus mascotas, la seña secreta y la zona de tus avisos.',
             },
             {
               title: 'Quien administra la app',
-              text: 'Para atender quejas y cuidar la app, ve en su panel las cuentas con su nombre, foto, correo y fechas de uso, las publicaciones, los avisos, las pistas, los reclamos, los reportes y los mensajes que nos envías. No ve teléfonos, señas secretas ni contraseñas. Puede retirar una publicación o suspender una cuenta, y siempre te decimos por qué.',
+              text: 'Para atender quejas y cuidar la app, ve en su panel las cuentas con su nombre, foto, correo y fechas de uso, las publicaciones, los avisos, las pistas, los reclamos, los reportes y los mensajes que nos envías. No ve teléfonos, fechas de nacimiento, señas secretas ni contraseñas. Puede retirar una publicación o suspender una cuenta, y siempre te decimos por qué.',
             },
             {
               title: 'Las notificaciones',
