@@ -16,6 +16,8 @@ type PhotoProps = {
   icon: IconName;
   initial?: string;
   iconSize?: number;
+  /** `contain` muestra la foto entera, sin recortarla. */
+  fit?: 'cover' | 'contain';
   /** Avisa cuando la foto ya se ve. */
   onReady?: () => void;
 };
@@ -28,6 +30,7 @@ export function Photo({
   icon,
   initial,
   iconSize = 40,
+  fit = 'cover',
   onReady,
 }: PhotoProps) {
   const [saved, setSaved] = useState<{ path: string; url: string } | null>(null);
@@ -55,7 +58,7 @@ export function Photo({
           accessibilityRole="image"
           accessibilityLabel={label}
           source={{ uri: source }}
-          resizeMode="cover"
+          resizeMode={fit}
           // En Android, reduce la foto al tamaño en que se ve: ahorra memoria con muchas a la vez.
           resizeMethod="resize"
           fadeDuration={0}

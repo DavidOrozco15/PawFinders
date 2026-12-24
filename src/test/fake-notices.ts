@@ -47,6 +47,9 @@ export const luisNotice: Notice = {
   ownerContact: null,
   openedAt: null,
   thankedAt: null,
+  question: null,
+  livePhoto: null,
+  ownerSeenAt: null,
 };
 
 export const makeContact = (phone: string) => ({ phone, shareId: 'uno', sharedAt: new Date() });
@@ -112,9 +115,11 @@ export const fakeNoticesModule = {
   deleteNotice: jest.fn(async (notice: Notice) => {
     fakeNotices.set(notices.filter(({ id }) => id !== notice.id));
   }),
-  markNotice: jest.fn(async (notice: Notice, field: 'openedAt' | 'finderSeenAt') => {
-    fakeNotices.change(notice.id, { [field]: new Date() });
-  }),
+  markNotice: jest.fn(
+    async (notice: Notice, field: 'openedAt' | 'finderSeenAt' | 'ownerSeenAt') => {
+      fakeNotices.change(notice.id, { [field]: new Date() });
+    },
+  ),
   thankFinders: jest.fn(async (thanked: Notice[]) => {
     thanked.forEach(({ id }) => fakeNotices.change(id, { thankedAt: new Date() }));
   }),

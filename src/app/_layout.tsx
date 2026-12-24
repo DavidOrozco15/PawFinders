@@ -167,6 +167,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
                       <Stack.Screen name="ajustes" options={{ headerShown: false }} />
                       <Stack.Screen name="bloqueadas" options={{ headerShown: false }} />
                       <Stack.Screen name="reportar" options={{ headerShown: false }} />
+                      <Stack.Screen name="me-pidio-dinero" options={{ headerShown: false }} />
                       <Stack.Screen name="reporte-enviado" options={{ headerShown: false }} />
                       <Stack.Screen name="ayuda" options={{ headerShown: false }} />
                       <Stack.Screen name="conoce" options={{ headerShown: false }} />

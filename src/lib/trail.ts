@@ -2,7 +2,7 @@ import type { Coords } from './location';
 import { describeMatches, getOpenMatches, isMatchUnread } from './match-text';
 import type { Match } from './matches';
 import { getDistance } from './nearby';
-import { capitalize, getFinderName, joinNames } from './notice-text';
+import { capitalize, getFinderName, isNoticeUnread, joinNames } from './notice-text';
 import type { Notice } from './notices';
 import { matchSex } from './pet-text';
 import type { Post } from './posts';
@@ -66,7 +66,8 @@ export function describeActivity(
   ];
   const total = joinNames(items.filter((item) => item !== false));
   const unread =
-    [...notices, ...sightings].filter(({ openedAt }) => !openedAt).length +
+    notices.filter(isNoticeUnread).length +
+    sightings.filter(({ openedAt }) => !openedAt).length +
     matches.filter(isMatchUnread).length;
   return total ? `${total}${unread > 0 ? `, ${unread} sin ver` : ''}` : null;
 }

@@ -214,9 +214,10 @@ export async function readCase(id) {
     target,
     person,
     targetId,
-    reports: reports.map(({ reporterId, reason, createdAt }) => ({
+    reports: reports.map(({ reporterId, reason, detail, createdAt }) => ({
       name: people.get(reporterId)?.name ?? '',
       reason,
+      detail: detail ?? '',
       createdAt: toTime(createdAt),
     })),
     status: getStatus(saved, toTime(reports[0].createdAt)),

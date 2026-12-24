@@ -323,6 +323,7 @@ describe('CON-08: servidor del panel', () => {
         reporterId,
         reportedId: reported.uid,
         reason,
+        ...(reason === 'dinero' && { detail: 'Me pidió dos millones' }),
         createdAt,
       });
     await report('laura', 'dinero');
@@ -335,6 +336,8 @@ describe('CON-08: servidor del panel', () => {
 
     const { data } = await call(`caso?id=${id}`, owner.token);
     expect(data.person).toMatchObject({ name: 'Andrés', email: reported.email, reports: 2 });
+    const details = data.reports.map(({ detail }: { detail: string }) => detail);
+    expect(details.sort()).toEqual(['', 'Me pidió dos millones']);
     for (const secret of ['3005550142', '3005550143', 'Lunar', 'Clave123']) {
       expect(JSON.stringify(data)).not.toContain(secret);
     }

@@ -16,7 +16,7 @@ import { usePostMatches } from '@/lib/match-list';
 import { describeMatches, getOpenMatches, isMatchUnread } from '@/lib/match-text';
 import { enterInOrder } from '@/lib/motion';
 import { usePostNotices } from '@/lib/notice-list';
-import { describeNotices } from '@/lib/notice-text';
+import { describeNotices, isNoticeUnread } from '@/lib/notice-text';
 import { usePendingPosts, type PendingPost } from '@/lib/outbox';
 import { getStatusLabel, isActive } from '@/lib/pet-text';
 import type { PhotoDraft } from '@/lib/photos';
@@ -159,7 +159,7 @@ function PostCard({ post, order }: { post: Post; order: number }) {
       {notices.length > 0 ? (
         <Button
           label={`Ver ${describeNotices(notices)}`}
-          variant={notices.some(({ openedAt }) => !openedAt) ? 'urgente' : 'suave'}
+          variant={notices.some(isNoticeUnread) ? 'urgente' : 'suave'}
           icon={<Icon name="avisos" />}
           onPress={() => router.push({ pathname: '/publicacion/[id]/avisos', params })}
         />

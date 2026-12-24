@@ -53,6 +53,32 @@ export function describeNoticeChange(id, before, after) {
       },
     });
   }
+  const asked = (field) => after[field] && after[field].times !== before[field]?.times;
+  if (asked('question') || asked('livePhoto')) {
+    changes.push({
+      to: after.finderId,
+      message: {
+        title: `El dueño de ${pet} quiere confirmar que la tienes`,
+        message: asked('question') ? 'Te hizo una pregunta.' : 'Te pide una foto de ahora.',
+        path: `/aviso/${id}`,
+        channel: 'mascota',
+      },
+    });
+  }
+  const answered = (field) => after[field]?.answeredAt && !before[field]?.answeredAt;
+  if (answered('question') || answered('livePhoto')) {
+    changes.push({
+      to: after.ownerId,
+      message: {
+        title: answered('question')
+          ? `${after.finderName || 'Quien avisó'} respondió tu pregunta`
+          : `${after.finderName || 'Quien avisó'} envió la foto que pediste`,
+        message: `Mira si de verdad tiene a ${getPet(after.petName)}.`,
+        path: `/publicacion/${after.postId}/avisos`,
+        channel: 'mascota',
+      },
+    });
+  }
   if (!before.thankedAt && after.thankedAt) {
     changes.push({
       to: after.finderId,

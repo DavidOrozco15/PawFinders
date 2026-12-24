@@ -6,7 +6,7 @@ import { isClaimAnswerUnread } from './claim-text';
 import { useMatches } from './match-list';
 import { isMatchUnread } from './match-text';
 import { useNearAlerts } from './near-alert-list';
-import { isAnswerUnread } from './notice-text';
+import { isAnswerUnread, isNoticeUnread } from './notice-text';
 import { getNoticeId, watchNotices, type Notice } from './notices';
 import { useSession } from './session';
 import { useSightings } from './sighting-list';
@@ -57,7 +57,7 @@ export function useUnreadCount(): number {
   return (
     (matches?.filter(isMatchUnread).length ?? 0) +
     (near?.filter(({ openedAt }) => !openedAt).length ?? 0) +
-    (received.data?.filter(({ openedAt }) => !openedAt).length ?? 0) +
+    (received.data?.filter(isNoticeUnread).length ?? 0) +
     (sightings.data?.filter(({ openedAt }) => !openedAt).length ?? 0) +
     (sent.data?.filter(isAnswerUnread).length ?? 0) +
     (claims.received.data?.filter(({ openedAt }) => !openedAt).length ?? 0) +

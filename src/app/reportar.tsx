@@ -9,42 +9,20 @@ import { Press } from '@/components/press';
 import { SwitchRow } from '@/components/switch-row';
 import { Tip } from '@/components/tip';
 import { colors, fonts, spacing } from '@/constants/theme';
-import { reportReasons, sendReport, type ReportReason, type ReportTarget } from '@/lib/reports';
-import { useSession } from '@/lib/session';
-import { useWithdrawFrom } from '@/lib/shared-phones';
-import { useAction } from '@/lib/use-action';
-
-export type ReportParams = {
-  tipo: ReportTarget['kind'];
-  id: string;
-  persona: string;
-  /** Cómo reconocerá a la persona en la lista de bloqueadas. */
-  nombre: string;
-};
+import { reportReasons, type ReportReason } from '@/lib/reports';
+import { useSendReport, type ReportParams } from '@/lib/use-send-report';
 
 /** CON-08: reporta una publicación, un aviso, una pista o un reclamo, y bloquea a esa persona. */
 export default function ReportarScreen() {
   const router = useRouter();
-  const uid = useSession().user?.uid ?? '';
-  const { tipo, id, persona, nombre } = useLocalSearchParams<ReportParams>();
-  const withdrawFrom = useWithdrawFrom();
-  const { busy, error, run } = useAction();
+  const { busy, error, send } = useSendReport(useLocalSearchParams<ReportParams>());
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [block, setBlock] = useState(true);
   const [missing, setMissing] = useState(false);
 
-  const submit = async () => {
+  const submit = () => {
     setMissing(!reason);
-    if (!reason) return;
-    const sent = await run(async () => {
-      // Primero se retira el teléfono: después de bloquear, su aviso ya no se ve.
-      if (block) await withdrawFrom(persona);
-      const label = block ? nombre || 'Una persona que reportaste' : null;
-      await sendReport(uid, { kind: tipo, id, personId: persona }, reason, label);
-    });
-    if (sent) {
-      router.replace({ pathname: '/reporte-enviado', params: { bloqueada: block ? '1' : '' } });
-    }
+    if (reason) send(reason, block);
   };
 
   return (

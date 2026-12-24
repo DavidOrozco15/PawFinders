@@ -27,7 +27,10 @@ import {
   getFinderName,
   getOwnerName,
   getPetName,
+  getProofDate,
   isAnswerUnread,
+  isNoticeUnread,
+  isProofPending,
 } from '@/lib/notice-text';
 import type { Notice } from '@/lib/notices';
 import { describePet } from '@/lib/pet-text';
@@ -56,10 +59,17 @@ type Item = {
 const describeReceived = (notice: Notice): Item => ({
   key: `recibido-${notice.id}`,
   group: 'busqueda',
-  title: `${capitalize(getFinderName(notice))} tiene a ${getPetName(notice.petName)}`,
-  detail: notice.note ? `“${notice.note}”` : notice.place || 'Mira el lugar en el mapa',
-  date: notice.createdAt,
-  unread: !notice.openedAt,
+  ...(getProofDate(notice)
+    ? {
+        title: `${capitalize(getFinderName(notice))} respondió tu prueba`,
+        detail: `Compara la respuesta antes de confiar en que tiene a ${getPetName(notice.petName)}`,
+      }
+    : {
+        title: `${capitalize(getFinderName(notice))} tiene a ${getPetName(notice.petName)}`,
+        detail: notice.note ? `“${notice.note}”` : notice.place || 'Mira el lugar en el mapa',
+      }),
+  date: getProofDate(notice) ?? notice.createdAt,
+  unread: isNoticeUnread(notice),
   photoPath: notice.photoPath,
   icon: 'huella',
   href: { pathname: '/publicacion/[id]/avisos', params: { id: notice.postId } },
@@ -69,12 +79,14 @@ function describeSent(notice: Notice): Item {
   const pet = getPetName(notice.petName);
   const [title, detail] = notice.thankedAt
     ? [`La familia de ${pet} te da las gracias`, 'Por tu aviso']
-    : notice.ownerContact
-      ? [`${capitalize(getOwnerName(notice))} compartió su número`, `Por tu aviso de ${pet}`]
-      : [
-          `Avisaste que tienes a ${pet}`,
-          notice.openedAt ? 'El dueño ya lo abrió' : 'El dueño aún no lo ha abierto',
-        ];
+    : isProofPending(notice)
+      ? [`Confirma que tienes a ${pet}`, 'Su dueño te pidió una prueba']
+      : notice.ownerContact
+        ? [`${capitalize(getOwnerName(notice))} compartió su número`, `Por tu aviso de ${pet}`]
+        : [
+            `Avisaste que tienes a ${pet}`,
+            notice.openedAt ? 'El dueño ya lo abrió' : 'El dueño aún no lo ha abierto',
+          ];
   return {
     key: `enviado-${notice.id}`,
     group: 'otros',

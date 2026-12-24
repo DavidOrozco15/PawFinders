@@ -98,6 +98,15 @@ Estos comandos hacen de la otra persona, para probar con una sola cuenta:
 | `npm run demo:mira`     | Dice si Laura, Andrés y una persona ajena ven tu número, con las reglas de seguridad puestas |
 | `npm run demo:responde` | El dueño inventado abre tu último aviso sobre una mascota de prueba y comparte su número     |
 
+**Escudo contra estafas.** En cada aviso, el dueño puede hacer una pregunta que solo sepa quien tiene a la mascota, o pedir una foto de ese momento. La foto debe mostrar a la mascota junto a un número de tres cifras escrito en un papel, y la app solo abre la cámara. Baja el riesgo, pero no lo elimina: una app modificada o una imagen muy bien hecha pueden engañar. Son 3 preguntas y 3 fotos como máximo por aviso. Quien avisó responde cada una una sola vez, y ningún texto acepta teléfonos.
+
+"Me pidió dinero", en los avisos y en los reclamos, dice qué hacer, permite llamar al 165 (la [línea de la Policía contra la extorsión](https://www.policia.gov.co/denunciar-extorsion)) y envía el caso al panel, en "Quejas y reportes", filtro "Pidieron dinero".
+
+| Comando                 | Qué hace                                                                                                |
+| ----------------------- | ------------------------------------------------------------------------------------------------------- |
+| `npm run demo:contesta` | Laura o Andrés responde tu pregunta y envía la foto que pediste, sin el número, como haría un estafador |
+| `npm run demo:prueba`   | El dueño inventado de tu último aviso te hace una pregunta. La segunda vez te pide una foto             |
+
 Cada persona puede enviar 5 avisos al día. El límite lo aplican las reglas con `users/{uid}/limits/notices`. `npm run demo` y `npm run demo:borrar` lo reinician y borran los avisos con personas inventadas. Con las pistas y los reclamos hacen lo mismo.
 
 Cada autorización para compartir un teléfono queda en `users/{uid}/phoneShares`, con el texto aceptado, la fecha y la hora en que se retiró. Nadie puede borrarla.

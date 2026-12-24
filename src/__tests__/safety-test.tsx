@@ -119,6 +119,7 @@ describe('CON-08: reportar y bloquear', () => {
       { kind: 'publicacion', id: 'toby', personId: 'julian' },
       'dinero',
       'Quien publicó a Toby',
+      '',
     );
 
     await act(async () => router.push('/publicacion/toby'));

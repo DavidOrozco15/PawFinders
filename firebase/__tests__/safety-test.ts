@@ -93,6 +93,8 @@ describe('CON-08: reglas de reportes y bloqueos', () => {
       { reason: 'porque sí' },
       { kind: 'otro' },
       { nota: 'Llámame' },
+      { detail: '' },
+      { detail: 'a'.repeat(301) },
       { createdAt: Timestamp.fromMillis(0) },
     ]) {
       await assertFails(send(report('eva', 'publicacion', 'milo', 'ana', changes)));
@@ -102,6 +104,10 @@ describe('CON-08: reglas de reportes y bloqueos', () => {
   it('repetirlo no lo duplica, y nadie lo lee ni lo borra', async () => {
     await assertSucceeds(send(report('eva', 'publicacion', 'milo', 'ana')));
     await assertSucceeds(send(report('eva', 'publicacion', 'milo', 'ana', { reason: 'dinero' })));
+    const detail = 'Me pidió dos millones';
+    await assertSucceeds(
+      send(report('eva', 'publicacion', 'milo', 'ana', { reason: 'dinero', detail })),
+    );
     for (const uid of ['ana', 'eva', 'luis']) {
       await assertFails(getDoc(doc(as(uid), 'reports/eva_publicacion_milo')));
       await assertFails(getDocs(collection(as(uid), 'reports')));

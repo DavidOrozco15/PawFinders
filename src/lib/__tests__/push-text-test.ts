@@ -45,6 +45,25 @@ describe('NOT-02: textos de las notificaciones', () => {
     expect(describeNoticeChange('a', shared, notice)).toEqual([]);
   });
 
+  it('una prueba y su respuesta avisan a la otra persona, sin decir qué se preguntó', () => {
+    const question = { text: '¿Lleva collar rojo?', times: 1, answer: '', answeredAt: null };
+    const asked = { ...notice, question };
+    const answered = { ...notice, question: { ...question, answer: 'Azul', answeredAt: 1 } };
+    const again = { ...notice, question: { ...question, times: 2 } };
+    const [toFinder, ...others] = describeNoticeChange('toby_ana', notice, asked);
+    const [toOwner, ...more] = describeNoticeChange('toby_ana', asked, answered);
+    expect([...others, ...more]).toEqual([]);
+    expect([toFinder.to, toFinder.message.path]).toEqual(['ana', '/aviso/toby_ana']);
+    expect([toOwner.to, toOwner.message.path]).toEqual(['julian', '/publicacion/toby/avisos']);
+    expect(JSON.stringify([toFinder, toOwner])).not.toMatch(/collar|Azul/);
+    expect(describeNoticeChange('toby_ana', answered, again)).toHaveLength(1);
+    expect(describeNoticeChange('toby_ana', answered, { ...answered, ownerSeenAt: 1 })).toEqual([]);
+    const livePhoto = { code: '482', times: 1, photoPath: null, answeredAt: null };
+    const [photo] = describeNoticeChange('toby_ana', answered, { ...answered, livePhoto });
+    expect(photo.message.message).toBe('Te pide una foto de ahora.');
+    expect(JSON.stringify(photo)).not.toContain('482');
+  });
+
   it('aceptar un reclamo y compartir el número a la vez es una sola notificación', () => {
     const before = { answer: null, keeperContact: null };
     const accepted = { answer: 'aceptado', keeperContact: null };

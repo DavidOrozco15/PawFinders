@@ -352,3 +352,108 @@ it('la foto la sube quien avisa y solo la ven esa persona y el dueño', async ()
   await assertFails(listAll(ref(ana().storage(), 'notices/ana')));
   await assertSucceeds(deleteObject(ref(ana().storage(), path)));
 });
+
+describe('escudo contra estafas', () => {
+  const PHOTO = 'notices/ana/luis/milo/2.jpg';
+  const question = (changes = {}) => ({
+    text: '¿Lleva collar?',
+    askedAt: serverTimestamp(),
+    times: 1,
+    answer: '',
+    answeredAt: null,
+    ...changes,
+  });
+  const livePhoto = (changes = {}) => ({
+    code: '482',
+    askedAt: serverTimestamp(),
+    times: 1,
+    photoPath: null,
+    answeredAt: null,
+    ...changes,
+  });
+  const change = (context: RulesTestContext, data: object) =>
+    updateDoc(doc(context.firestore(), NOTICE), data);
+  const answer = (text = 'Uno rojo', context = luis()) =>
+    change(context, { 'question.answer': text, 'question.answeredAt': serverTimestamp() });
+  const sendPhoto = (photoPath: string | null = PHOTO, context = luis()) =>
+    change(context, {
+      'livePhoto.photoPath': photoPath,
+      'livePhoto.answeredAt': serverTimestamp(),
+    });
+
+  beforeEach(() => assertSucceeds(send()));
+
+  it('solo el dueño pide pruebas, y un aviso no llega con ellas', async () => {
+    for (const context of [luis(), ...outsiders()]) {
+      await assertFails(change(context, { question: question() }));
+      await assertFails(change(context, { livePhoto: livePhoto() }));
+    }
+    await assertSucceeds(change(ana(), { question: question() }));
+    await assertSucceeds(change(ana(), { livePhoto: livePhoto() }));
+    await seedPost('otro');
+    await assertFails(send('otro', { changes: { question: question() } }));
+  });
+
+  it.each([
+    ['una pregunta vacía', { question: question({ text: '' }) }],
+    ['una pregunta muy larga', { question: question({ text: 'a'.repeat(201) }) }],
+    ['un teléfono en la pregunta', { question: question({ text: 'Llama al 300 555 0142' }) }],
+    ['una pregunta ya respondida', { question: question({ answer: 'Rojo' }) }],
+    ['una pregunta con otra hora', { question: question({ askedAt: hoursAgo(1) }) }],
+    ['una cuenta que no empieza en 1', { question: question({ times: 0 }) }],
+    ['un campo de más', { question: question({ telefono: '1' }) }],
+    ['un número de otro largo', { livePhoto: livePhoto({ code: '48' }) }],
+    ['una foto puesta por el dueño', { livePhoto: livePhoto({ photoPath: PHOTO }) }],
+    ['otro cambio a la vez', { question: question(), note: 'Otra' }],
+  ])('rechaza %s', async (_, data) => {
+    await assertFails(change(ana(), data));
+  });
+
+  it('quien avisó responde una sola vez y no cambia la pregunta', async () => {
+    await assertFails(answer());
+    await assertSucceeds(change(ana(), { question: question() }));
+    for (const context of [ana(), ...outsiders()]) await assertFails(answer('Rojo', context));
+    await assertFails(answer(''));
+    await assertFails(answer('Llámame al 300 555 0142'));
+    await assertFails(change(luis(), { 'question.answer': 'Rojo' }));
+    await assertFails(
+      change(luis(), {
+        'question.answer': 'Rojo',
+        'question.answeredAt': serverTimestamp(),
+        'question.text': '¿Otra?',
+      }),
+    );
+    await assertSucceeds(answer());
+    await assertFails(answer('Mejor azul'));
+  });
+
+  it('quien avisó envía su foto, y solo de su carpeta', async () => {
+    await assertFails(sendPhoto());
+    await assertSucceeds(change(ana(), { livePhoto: livePhoto() }));
+    await assertFails(sendPhoto(null));
+    await assertFails(sendPhoto('users/luis/profile/1.jpg'));
+    await assertFails(sendPhoto(PHOTO, ana()));
+    await assertFails(change(luis(), { 'livePhoto.code': '111' }));
+    await assertSucceeds(sendPhoto());
+    await assertFails(sendPhoto());
+  });
+
+  it('el dueño espera la respuesta antes de pedir otra, hasta 3', async () => {
+    await assertSucceeds(change(ana(), { question: question() }));
+    await assertFails(change(ana(), { question: question({ times: 2 }) }));
+    await assertSucceeds(answer());
+    await assertFails(change(ana(), { question: question() }));
+    await assertFails(change(ana(), { question: null }));
+    for (const times of [2, 3]) {
+      await assertSucceeds(change(ana(), { question: question({ times }) }));
+      await assertSucceeds(answer());
+    }
+    await assertFails(change(ana(), { question: question({ times: 4 }) }));
+  });
+
+  it('solo el dueño marca que vio las respuestas', async () => {
+    await assertFails(change(luis(), { ownerSeenAt: serverTimestamp() }));
+    await assertFails(change(ana(), { ownerSeenAt: hoursAgo(1) }));
+    await assertSucceeds(change(ana(), { ownerSeenAt: serverTimestamp() }));
+  });
+});

@@ -13,6 +13,9 @@ export const reportReasons = [
   { value: 'otra', label: 'Otra cosa' },
 ] as const;
 
+/** El mismo máximo está en `firebase/firestore.rules`. */
+export const MAX_REPORT_DETAIL = 300;
+
 export type ReportReason = (typeof reportReasons)[number]['value'];
 
 /** Qué se reporta. `personId` es de quién es. */
@@ -31,6 +34,8 @@ export async function sendReport(
   { kind, id, personId }: ReportTarget,
   reason: ReportReason,
   block: string | null,
+  /** Lo que la persona quiso contar. Solo se ve en el panel. */
+  detail = '',
 ) {
   await requireNetwork();
   const batch = writeBatch(db);
@@ -40,6 +45,7 @@ export async function sendReport(
     reporterId: uid,
     reportedId: personId,
     reason,
+    ...(detail.trim() && { detail: detail.trim() }),
     createdAt: serverTimestamp(),
   });
   if (block) addBlock(batch, uid, personId, block);

@@ -1,6 +1,6 @@
 // Pone en los emuladores reportes, avisos, pistas y reclamos de personas inventadas, para probar con una sola
 // cuenta. Uso: npm run demo, y demo:nuevo, demo:en-casa, demo:aviso, demo:responde, demo:mira,
-// demo:pista, demo:ve-pista, demo:reclamo, demo:acepta, demo:rechaza, demo:secreto, demo:cupo,
+// demo:contesta, demo:prueba, demo:pista, demo:ve-pista, demo:reclamo, demo:acepta, demo:rechaza, demo:secreto, demo:cupo,
 // demo:parecida, demo:distinta, demo:enlace, demo:cerca, demo:cerca-noche, demo:lejos, demo:reportes, demo:panel,
 // demo:limpieza, demo:rastro o demo:borrar
 import { readFileSync } from 'node:fs';
@@ -255,13 +255,15 @@ async function remove(document, photoPath) {
     headers,
     signal: AbortSignal.timeout(DEADLINE),
   });
-  if (!photoPath) return;
-  await fetch(`${STORAGE}/v0/b/${BUCKET}/o/${encodeURIComponent(photoPath)}`, {
+  if (photoPath) await removePhoto(photoPath);
+}
+
+const removePhoto = (photoPath) =>
+  fetch(`${STORAGE}/v0/b/${BUCKET}/o/${encodeURIComponent(photoPath)}`, {
     method: 'DELETE',
     headers,
     signal: AbortSignal.timeout(DEADLINE),
   });
-}
 
 async function findNotices() {
   return (await readDocuments('notices')).map(({ document: { name, fields } }) => ({
@@ -272,8 +274,45 @@ async function findNotices() {
     finderId: fields.finderId.stringValue,
     photoPath: fields.photoPath.stringValue,
     createdAt: Date.parse(fields.createdAt.timestampValue),
+    question: readProof(fields.question),
+    livePhoto: readProof(fields.livePhoto),
   }));
 }
+
+/** Pregunta o foto que pidió el dueño, o `null`. */
+function readProof(field) {
+  const proof = field?.mapValue?.fields;
+  return proof
+    ? {
+        text: proof.text?.stringValue,
+        code: proof.code?.stringValue,
+        photoPath: proof.photoPath?.stringValue,
+        times: Number(proof.times.integerValue),
+        pending: !proof.answeredAt.timestampValue,
+      }
+    : null;
+}
+
+/** Cambia solo esos campos de un aviso. */
+const changeNotice = (id, changes) =>
+  sendJson(
+    `${FIRESTORE}/notices/${id}?${Object.keys(changes)
+      .map((field) => `updateMask.fieldPaths=${field}`)
+      .join('&')}`,
+    'PATCH',
+    { fields: changes },
+  );
+
+const buildProof = (previous, content) => ({
+  mapValue: {
+    fields: {
+      ...content,
+      times: { integerValue: String((previous?.times ?? 0) + 1) },
+      askedAt: time(Date.now()),
+      answeredAt: none,
+    },
+  },
+});
 
 async function findSightings() {
   return (await readDocuments('sightings'))
@@ -313,6 +352,7 @@ async function removeDemo(saved) {
   for (const notice of await findNotices()) {
     if ([notice.ownerId, notice.finderId].some((id) => id.startsWith('demo-'))) {
       await remove(`notices/${notice.id}`, notice.photoPath);
+      if (notice.livePhoto?.photoPath) await removePhoto(notice.livePhoto.photoPath);
     }
   }
   for (const { id, ownerId, spotterId } of await findSightings()) {
@@ -623,6 +663,63 @@ const commands = {
       `Listo: ${owner.name}, el dueño inventado de ${notice.petName}, compartió su número contigo.`,
     );
   },
+  async contesta(saved) {
+    const notice = (await findNotices()).find(
+      ({ finderId, question, livePhoto }) =>
+        finderId.startsWith('demo-') && (question?.pending || livePhoto?.pending),
+    );
+    if (!notice) {
+      throw new Error(
+        'Primero abre en la app el aviso de Laura o de Andrés, y hazle una pregunta o pídele una foto.',
+      );
+    }
+    const { id, ownerId, finderId, postId, question, livePhoto } = notice;
+    const { name } = finders.find((finder) => finder.id === finderId);
+    if (question?.pending) {
+      const { fields } = await request(`${FIRESTORE}/notices/${id}`);
+      const answered = structuredClone(fields.question);
+      answered.mapValue.fields.answer = text('Respuesta de prueba: lleva un collar rojo.');
+      answered.mapValue.fields.answeredAt = time(Date.now());
+      await changeNotice(id, { question: answered });
+      console.log(`Listo: ${name} respondió tu pregunta "${question.text}".`);
+    }
+    if (livePhoto?.pending) {
+      const { species } = saved.find((post) => post.id === postId);
+      const photoPath = `notices/${ownerId}/${finderId}/${postId}/${Date.now()}.jpg`;
+      await savePhoto(photoPath, photosBySpecies[species]);
+      const { fields } = await request(`${FIRESTORE}/notices/${id}`);
+      const answered = structuredClone(fields.livePhoto);
+      answered.mapValue.fields.photoPath = text(photoPath);
+      answered.mapValue.fields.answeredAt = time(Date.now());
+      await changeNotice(id, { livePhoto: answered });
+      console.log(
+        `Listo: ${name} envió una foto SIN el número ${livePhoto.code}, como haría un estafador.`,
+      );
+    }
+  },
+  async prueba() {
+    const [notice] = (await findNotices())
+      .filter(
+        ({ ownerId, finderId }) => ownerId.startsWith('demo-') && !finderId.startsWith('demo-'),
+      )
+      .sort((a, b) => b.createdAt - a.createdAt);
+    if (!notice) {
+      throw new Error('Primero abre en la app una mascota de prueba, toca "Está conmigo" y avisa.');
+    }
+    // Una vez pregunta y a la siguiente pide la foto.
+    if ((notice.question?.times ?? 0) <= (notice.livePhoto?.times ?? 0)) {
+      const question = { text: text('¿Lleva collar? ¿Cómo es?'), answer: text('') };
+      await changeNotice(notice.id, { question: buildProof(notice.question, question) });
+      console.log(`Listo: el dueño inventado de ${notice.petName} te hizo una pregunta.`);
+    } else {
+      const code = String(100 + Math.floor(Math.random() * 900));
+      const photo = { code: text(code), photoPath: none };
+      await changeNotice(notice.id, { livePhoto: buildProof(notice.livePhoto, photo) });
+      console.log(
+        `Listo: el dueño inventado de ${notice.petName} te pidió una foto con el número ${code}.`,
+      );
+    }
+  },
   async mira() {
     const notices = (await findNotices()).filter(({ finderId }) => finderId.startsWith('demo-'));
     if (notices.length === 0) throw new Error('No hay avisos de prueba. Corre: npm run demo:aviso');
@@ -863,11 +960,11 @@ const commands = {
     }
     const [first, second] = reported;
     const reports = [
-      ['demo-laura', first, 'dinero', 1],
+      ['demo-laura', first, 'dinero', 1, 'Me pidió 200.000 pesos por Nequi para el transporte.'],
       ['demo-andres', first, 'falso', 5],
       ...(second ? [['demo-camila', second, 'maltrato', 20]] : []),
     ];
-    for (const [reporterId, post, reason, hours] of reports) {
+    for (const [reporterId, post, reason, hours, detail] of reports) {
       await sendJson(`${FIRESTORE}/reports/${reporterId}_publicacion_${post.id}`, 'PATCH', {
         fields: {
           kind: text('publicacion'),
@@ -875,6 +972,7 @@ const commands = {
           reporterId: text(reporterId),
           reportedId: text(post.ownerId),
           reason: text(reason),
+          ...(detail && { detail: text(detail) }),
           createdAt: time(Date.now() - hours * HOUR),
         },
       });
@@ -899,11 +997,12 @@ const commands = {
     if (reports.length === 0) throw new Error('Todavía no hay reportes de abuso.');
     console.log(`Reportes de abuso: ${reports.length}`);
     for (const { document } of reports) {
-      const { kind, reason, reporterId, reportedId, createdAt } = document.fields;
+      const { kind, reason, detail, reporterId, reportedId, createdAt } = document.fields;
       const id = document.name.split('/').pop();
       const canRead = async (uid) => ((await readAs(uid, `reports/${id}`)) ? 'SÍ' : 'no');
       const date = new Date(createdAt.timestampValue).toLocaleString('es-CO', format);
       console.log(`  ${date}: ${kind.stringValue}, motivo "${reason.stringValue}"`);
+      if (detail) console.log(`    Contó: "${detail.stringValue}"`);
       console.log(
         `    La persona reportada ${await canRead(reportedId.stringValue)} lo puede leer.`,
       );

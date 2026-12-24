@@ -77,6 +77,8 @@
     "demo:en-casa": "node scripts/demo.mjs en-casa",
     "demo:aviso": "node scripts/demo.mjs aviso",
     "demo:responde": "node scripts/demo.mjs responde",
+    "demo:contesta": "node scripts/demo.mjs contesta",
+    "demo:prueba": "node scripts/demo.mjs prueba",
     "demo:mira": "node scripts/demo.mjs mira",
     "demo:pista": "node scripts/demo.mjs pista",
     "demo:ve-pista": "node scripts/demo.mjs ve-pista",
