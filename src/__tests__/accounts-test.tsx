@@ -295,7 +295,7 @@ describe('entrar con Google', () => {
   it('se puede cancelar', async () => {
     await openApp();
     await choose('Cancelar');
-    expect(screen.queryByText('Elige una cuenta de prueba')).toBeNull();
+    await waitFor(() => expect(screen.queryByText('Elige una cuenta de prueba')).toBeNull());
     expect(signInWithCredential).not.toHaveBeenCalled();
   });
 

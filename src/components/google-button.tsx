@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { FieldError } from '@/components/field-error';
 import { GoogleLogo } from '@/components/google-logo';
 import { GoogleSheet } from '@/components/google-sheet';
+import { Press } from '@/components/press';
 import { colors, fonts, spacing } from '@/constants/theme';
 import { getAuthErrorMessage } from '@/lib/auth-errors';
 import { googleAvailable } from '@/lib/google';
@@ -40,13 +41,13 @@ export function GoogleButton({ divider = false }: GoogleButtonProps) {
 
   return (
     <View style={styles.root}>
-      <Pressable
+      <Press
         accessibilityRole="button"
         accessibilityLabel={LABEL}
         accessibilityState={{ disabled: loading, busy: loading }}
         disabled={loading}
         onPress={() => setChoosing(true)}
-        style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
+        style={styles.button}>
         {loading ? (
           <ActivityIndicator color={colors.tinta} />
         ) : (
@@ -55,7 +56,7 @@ export function GoogleButton({ divider = false }: GoogleButtonProps) {
             <Text style={styles.label}>{LABEL}</Text>
           </>
         )}
-      </Pressable>
+      </Press>
       {error ? <FieldError>{error}</FieldError> : null}
       {divider ? (
         <View style={styles.divider}>
@@ -84,7 +85,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
   },
-  pressed: { transform: [{ scale: 0.97 }] },
   label: { fontFamily: fonts.textoFuerte, fontSize: 17, color: colors.tinta },
   divider: { marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   line: { flex: 1, height: 1.5, backgroundColor: colors.borde },
