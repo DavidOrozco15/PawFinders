@@ -98,17 +98,31 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
         </View>
 
         <View style={styles.row}>
-          <PlaceMap
-            initial={post.location}
-            found={found}
-            close
-            label={
-              found
-                ? 'Mapa con el lugar donde apareció'
-                : 'Mapa con el último lugar donde la vieron'
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Ver en el mapa"
+            onPress={() =>
+              router.dismissTo({
+                pathname: '/mapa',
+                params: { id: post.id, vez: String(Date.now()) },
+              })
             }
-            style={styles.map}
-          />
+            style={styles.map}>
+            {/* El mapa se quedaría con el toque. */}
+            <View pointerEvents="none" style={styles.fill}>
+              <PlaceMap
+                initial={post.location}
+                found={found}
+                close
+                label={
+                  found
+                    ? 'Mapa con el lugar donde apareció'
+                    : 'Mapa con el último lugar donde la vieron'
+                }
+                style={styles.fill}
+              />
+            </View>
+          </Pressable>
           <View style={styles.place}>
             <Text style={styles.label}>{found ? 'Dónde apareció' : 'Última vez'}</Text>
             <Text style={styles.placeName}>{post.place || 'Punto marcado en el mapa'}</Text>
@@ -291,7 +305,8 @@ const styles = StyleSheet.create({
   fact: { flex: 1, padding: 14, gap: 2, borderRadius: 22, backgroundColor: colors.blanco },
   label: { fontFamily: fonts.textoSemi, fontSize: 14, color: colors.tintaSuave },
   value: { fontFamily: fonts.textoFuerte, fontSize: 16, color: colors.tinta },
-  map: { flex: 1, minHeight: 160, borderRadius: radius.bloque },
+  map: { flex: 1, minHeight: 160, borderRadius: radius.bloque, overflow: 'hidden' },
+  fill: { flex: 1 },
   place: {
     flex: 1,
     padding: spacing.md,

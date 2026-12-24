@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
@@ -59,7 +59,10 @@ const locationAsked = createStoredValue('ubicacion-explicada', false);
 // Con este nombre, el compilador de React sabe que es un hook.
 const useLocationAsked = locationAsked.use;
 
-/** MAP-02 a MAP-10: mapa completo con los reportes en vivo. */
+/**
+ * MAP-02 a MAP-10: mapa completo con los reportes en vivo. Con `id` abre en ese reporte, y `vez`
+ * cambia en cada visita para poder volver al mismo.
+ */
 export default function MapaScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -89,7 +92,23 @@ export default function MapaScreen() {
     locationAsked.save(uid, true);
   };
 
-  const selected = visible?.find(({ id }) => id === selectedId);
+  const goTo = (post: NearbyPost) => {
+    setTarget(getRegion(post.location, POST_KM));
+    setSelectedId(post.id);
+  };
+
+  const { id: askedId, vez } = useLocalSearchParams<{ id?: string; vez?: string }>();
+  const [opened, setOpened] = useState<string | null>(null);
+  const askedPost = vez && vez !== opened && all?.find(({ id }) => id === askedId);
+  if (askedPost) {
+    setOpened(vez);
+    setCentered(true);
+    goTo(askedPost);
+  }
+
+  // Un reporte abierto desde otra pantalla se ve aunque los filtros lo dejen por fuera.
+  const selected = all?.find(({ id }) => id === selectedId);
+  const shown = visible ?? [];
   const news = useNewPosts(all, visible, uid);
 
   const applyFilters = (next: Filters) => {
@@ -97,11 +116,6 @@ export default function MapaScreen() {
     setSelectedId(null);
     setMapFilters(next);
     if (position && next.km !== filters.km) setTarget(getRegion(position.coords, next.km));
-  };
-
-  const goTo = (post: NearbyPost) => {
-    setTarget(getRegion(post.location, POST_KM));
-    setSelectedId(post.id);
   };
 
   const openCluster = (posts: NearbyPost[]) => {
@@ -130,7 +144,7 @@ export default function MapaScreen() {
     <View style={styles.root}>
       <PostsMap
         interactive
-        posts={visible ?? []}
+        posts={selected && !shown.includes(selected) ? [...shown, selected] : shown}
         initialRegion={initialRegion}
         target={target}
         position={position}
@@ -353,7 +367,7 @@ function PostCard({ post, own, onClose }: { post: NearbyPost; own: boolean; onCl
         <View style={styles.cardText}>
           <View style={styles.cardHeading}>
             <Text accessibilityRole="header" style={styles.cardName}>
-              {getPostTitle(post)}
+              {own && post.status === 'encontrada' ? 'Mascota encontrada' : getPostTitle(post)}
             </Text>
             <IconButton
               icon="equis"

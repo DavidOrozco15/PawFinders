@@ -73,6 +73,12 @@ El centro es tu último reporte o, si no tienes, el centro de Bucaramanga. Para 
 
 La ubicación se lee solo con la app abierta en Inicio, Mapa o la lista, y no se guarda en Firebase.
 
+## Buscar un lugar
+
+Al marcar un lugar se puede escribir y elegir de una lista, usar la ubicación del teléfono o mover el mapa. Las sugerencias vienen de [Photon](https://photon.komoot.io), que usa datos de OpenStreetMap y no pide clave ni tarjeta. Las direcciones con número también se buscan con el buscador del teléfono.
+
+El servidor público de Photon es solo para pruebas y poco uso. Antes del lanzamiento hay que instalar uno propio o cambiar de proveedor en `src/lib/place-search.ts`.
+
 ## Avisos de quien encuentra una mascota
 
 "Está conmigo", en el detalle de un reporte ajeno, le envía al dueño una foto, el lugar, una nota y, si la persona lo autoriza, su teléfono. El dueño llama o comparte su número solo con esa persona, y cualquiera de los dos puede dejar de compartirlo.

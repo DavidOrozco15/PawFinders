@@ -15,7 +15,7 @@ export default function PoliticaScreen() {
         },
         {
           title: 'Para qué lo usamos',
-          text: 'Para que entres a tu cuenta, para cuidarla y para avisarte. Las fichas sirven para reportar más rápido a una mascota perdida, y solo tú las ves. Un reporte lo ve cualquier persona con cuenta, con el punto del mapa que marcaste. Un aviso solo lo ven quien lo envió y el dueño de la mascota. Una pista también, y al dueño no le mostramos quién la envió. La seña secreta solo la ve quien la guardó. Un reclamo solo lo ven quien lo envió y quien cuida a la mascota, que ve tu teléfono únicamente si acepta el reclamo. Leemos tu ubicación solo con la app abierta. Tu teléfono nunca sale en una publicación: lo ve únicamente la persona con quien lo compartes, y puedes dejar de compartirlo desde el aviso o el reclamo.',
+          text: 'Para que entres a tu cuenta, para cuidarla y para avisarte. Las fichas sirven para reportar más rápido a una mascota perdida, y solo tú las ves. Un reporte lo ve cualquier persona con cuenta, con el punto del mapa que marcaste. Un aviso solo lo ven quien lo envió y el dueño de la mascota. Una pista también, y al dueño no le mostramos quién la envió. La seña secreta solo la ve quien la guardó. Un reclamo solo lo ven quien lo envió y quien cuida a la mascota, que ve tu teléfono únicamente si acepta el reclamo. Leemos tu ubicación solo con la app abierta. Cuando buscas un lugar, enviamos lo que escribes, sin tu nombre ni tu ubicación, a un buscador de mapas externo. Tu teléfono nunca sale en una publicación: lo ve únicamente la persona con quien lo compartes, y puedes dejar de compartirlo desde el aviso o el reclamo.',
         },
         {
           title: 'Tus derechos',

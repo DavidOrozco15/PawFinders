@@ -68,7 +68,14 @@ function FoundPublished({ id, onClose }: { id: string; onClose: () => void }) {
       footer={
         <>
           <Button
+            label="Ver en el mapa"
+            onPress={() =>
+              router.dismissTo({ pathname: '/mapa', params: { id, vez: String(Date.now()) } })
+            }
+          />
+          <Button
             label="Ver la publicación"
+            variant="suave"
             onPress={() => router.replace({ pathname: '/publicacion/[id]', params: { id } })}
           />
           <Button label="Volver al inicio" variant="texto" onPress={onClose} />

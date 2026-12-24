@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
+import { setMapFilters } from '@/lib/map-filters';
+import { defaultFilters } from '@/lib/nearby';
 import { discardPending } from '@/lib/outbox';
 import { clearFoundDraft } from '@/lib/post-draft';
 import { fakeClaims, fakeClaimsModule, lauraClaim } from '@/test/fake-claims';
@@ -105,6 +107,7 @@ beforeEach(async () => {
   fakeData.reset();
   fakeClaims.reset();
   network.reset();
+  setMapFilters(defaultFilters);
   await discardPending('ana', 'reporte-nuevo');
   clearFoundDraft('ana');
   await AsyncStorage.clear();
@@ -140,9 +143,53 @@ describe('publicar una encontrada', () => {
       location: here,
     });
     expect(screen.getByText('Gracias por cuidarla')).toBeOnTheScreen();
-    await press('Ver la publicación');
+    // Aunque los filtros la escondan, se ve en verde y sin juntarse con otras.
+    setMapFilters({ species: 'gato', status: 'perdida', km: 1 });
+    await press('Ver en el mapa');
+    await at('/mapa');
+    expect(screen.getAllByText('Mascota encontrada').length).toBeGreaterThan(0);
+    await press('Ver mi reporte');
     await at('/publicacion/reporte-nuevo');
     expect(screen.getByText('Mascota encontrada')).toBeOnTheScreen();
+  });
+
+  it('marca un lugar que la persona escribe y elige de la lista', async () => {
+    const feature = {
+      properties: { osm_type: 'W', osm_id: 1, name: 'Parque San Pío', city: 'Bucaramanga' },
+      geometry: { coordinates: [-73.111, 7.117] },
+    };
+    const search = jest.spyOn(global, 'fetch').mockRejectedValueOnce(new Error('sin red'));
+    search.mockResolvedValue({ ok: true, json: async () => ({ features: [feature] }) } as Response);
+    await open('/publicar/encontrada');
+    await press('Marcar dónde la encontré');
+    await write('Buscar un lugar', 'San');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Intentar otra vez' }));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Parque San Pío. Bucaramanga' }),
+    );
+    const nameField = screen.getByLabelText('Barrio o punto de referencia');
+    expect(nameField).toHaveDisplayValue('Parque San Pío');
+    const map = screen.getByLabelText(/^Mapa para marcar/);
+
+    // Un ajuste pequeño conserva el nombre. Uno grande ya es otro lugar.
+    await act(async () =>
+      map.props.onRegionChangeComplete({ latitude: 7.1175, longitude: -73.111 }),
+    );
+    expect(nameField).toHaveDisplayValue('Parque San Pío');
+    await press('Usar este lugar');
+    expect(screen.getByText('Parque San Pío')).toBeOnTheScreen();
+    await press('Cambiar dónde la encontré');
+    await write('Buscar un lugar', 'San Pío');
+    await fireEvent.press(await screen.findByRole('button', { name: /^Parque San Pío/ }));
+    await act(async () =>
+      screen
+        .getByLabelText(/^Mapa para marcar/)
+        .props.onRegionChangeComplete({ latitude: 7.2, longitude: -73.2 }),
+    );
+    expect(screen.getByLabelText('Barrio o punto de referencia')).toHaveDisplayValue(
+      'Cañaveral, Floridablanca',
+    );
+    search.mockRestore();
   });
 
   it('una parecida lleva a su reporte y conserva lo escrito', async () => {
