@@ -54,7 +54,10 @@ export const fake = {
   },
 };
 
-export const allConsents = ['edad-v1', 'datos-v1', 'normas-v1'];
+/** Versiones vigentes de `src/lib/consents.ts`. */
+const versions: Record<string, number> = { edad: 1, datos: 2, normas: 1 };
+
+export const allConsents = Object.entries(versions).map(([type, version]) => `${type}-v${version}`);
 
 export const fakeAuthModule = {
   onIdTokenChanged: (_: unknown, listener: Listener<FakeUser | null>) => {
@@ -87,7 +90,10 @@ export const fakeConsentsModule = {
     return () => {};
   },
   acceptConsents: jest.fn(async (_: string, types: string[]) => {
-    fake.setConsents([...fake.consents.accepted, ...types.map((type) => `${type}-v1`)]);
+    fake.setConsents([
+      ...fake.consents.accepted,
+      ...types.map((type) => `${type}-v${versions[type]}`),
+    ]);
   }),
 };
 

@@ -12,9 +12,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { FieldError } from '@/components/field-error';
+import { PermissionPoints } from '@/components/permission-card';
 import { TextField } from '@/components/text-field';
-import { Tip } from '@/components/tip';
-import { colors, fonts, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { getPermissionText, type Permission } from '@/lib/permission';
 import type { SharedPhone } from '@/lib/phone-share';
 import { useProfile } from '@/lib/profile';
 import { useAction } from '@/lib/use-action';
@@ -25,7 +26,7 @@ type SharePhoneSheetProps = {
   /** Quién lo recibe, para usarlo dentro de una frase. */
   who: string;
   /** Lo que la persona acepta al confirmar. */
-  text: string;
+  permission: Permission;
   /** Guarda el número. `name` es el nombre de quien lo comparte. */
   onShare: (phone: SharedPhone, name: string) => Promise<void>;
   onClose: () => void;
@@ -40,7 +41,12 @@ export function SharePhoneSheet({ visible, onClose, ...props }: SharePhoneSheetP
   );
 }
 
-function SharePhoneContent({ who, text, onShare, onClose }: Omit<SharePhoneSheetProps, 'visible'>) {
+function SharePhoneContent({
+  who,
+  permission,
+  onShare,
+  onClose,
+}: Omit<SharePhoneSheetProps, 'visible'>) {
   const insets = useSafeAreaInsets();
   const { data: profile } = useProfile();
   const { busy, error, run } = useAction();
@@ -54,7 +60,9 @@ function SharePhoneContent({ who, text, onShare, onClose }: Omit<SharePhoneSheet
   const share = async () => {
     setSubmitted(true);
     if (phoneError) return;
-    const done = await run(() => onShare({ phone, text }, (profile?.name ?? '').trim()));
+    const done = await run(() =>
+      onShare({ phone, text: getPermissionText(permission) }, (profile?.name ?? '').trim()),
+    );
     if (done) onClose();
   };
 
@@ -88,9 +96,9 @@ function SharePhoneContent({ who, text, onShare, onClose }: Omit<SharePhoneSheet
               error={submitted ? phoneError : null}
             />
           )}
-          <Tip icon="escudo" color={colors.blanco}>
-            {text}
-          </Tip>
+          <View style={styles.points}>
+            <PermissionPoints points={permission.points} />
+          </View>
           <View style={styles.buttons}>
             {error ? <FieldError>{error}</FieldError> : null}
             <Button label={`Compartir con ${who}`} onPress={share} loading={busy} />
@@ -114,5 +122,6 @@ const styles = StyleSheet.create({
   content: { padding: spacing.md, paddingTop: spacing.lg, gap: 14 },
   title: { fontFamily: fonts.titulo, fontSize: 27, lineHeight: 31, color: colors.tinta },
   phone: { fontFamily: fonts.titulo, fontSize: 32, color: colors.verdeProfundo },
+  points: { padding: spacing.md, borderRadius: radius.bloque, backgroundColor: colors.blanco },
   buttons: { marginTop: spacing.xs, gap: 10 },
 });

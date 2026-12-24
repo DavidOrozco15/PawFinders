@@ -2,10 +2,41 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { collection, doc, onSnapshot, serverTimestamp, writeBatch } from 'firebase/firestore';
 
 import { db } from './firebase';
+import { DATA_CONTROLLER } from './help';
+import { getPermissionText, type Permission } from './permission';
 import type { Watched } from './use-watched';
 
-export const PRIVACY_NOTICE =
-  'Usamos tu correo para tu cuenta y para avisarte. Puedes ver, corregir o borrar tus datos cuando quieras. Responsable: por definir.';
+/** Lo que se explica antes de autorizar el uso de los datos. La política lo cuenta completo. */
+export const dataPermission: Permission = {
+  label: 'Autorizo a PawFinders a usar mis datos como se explica aquí',
+  points: [
+    {
+      icon: 'perfil',
+      title: 'Qué guardamos',
+      text: 'Tu correo y lo que tú agregues: nombre, foto, teléfono, mascotas y publicaciones.',
+    },
+    {
+      icon: 'huella',
+      title: 'Para qué',
+      text: 'Para que entres a tu cuenta, para ayudar a que las mascotas vuelvan a casa y para avisarte.',
+    },
+    {
+      icon: 'ojo',
+      title: 'Quién los ve',
+      text: 'Lo que publicas lo ven otras personas. Tu teléfono, solo la persona con quien lo compartas.',
+    },
+    {
+      icon: 'escudo',
+      title: 'Tú decides',
+      text: 'En Perfil, Mis datos, puedes verlos, corregirlos, borrarlos o retirar este permiso.',
+    },
+    {
+      icon: 'candado',
+      title: 'Dónde están y quién responde',
+      text: `En servidores de Google, que pueden estar fuera de Colombia. Responsable: ${DATA_CONTROLLER ?? 'por definir'}.`,
+    },
+  ],
+};
 
 /**
  * PRI-02: textos que la persona acepta. Cada aceptación guarda el texto exacto como prueba.
@@ -14,9 +45,9 @@ export const PRIVACY_NOTICE =
 export const consents = {
   edad: { version: 1, label: 'Tengo 18 años o más', text: 'Tengo 18 años o más' },
   datos: {
-    version: 1,
-    label: 'Autorizo el tratamiento de mis datos para usar PawFinders.',
-    text: `Autorizo el tratamiento de mis datos para usar PawFinders. ${PRIVACY_NOTICE}`,
+    version: 2,
+    label: dataPermission.label,
+    text: getPermissionText(dataPermission),
   },
   normas: {
     version: 1,

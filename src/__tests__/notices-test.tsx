@@ -68,7 +68,7 @@ const open = async (path: string) => {
 const at = (path: string) => waitFor(() => expect(screen).toHavePathname(path));
 
 const toby = { ...miloPost, id: 'toby', name: 'Toby', ownerId: 'julian' };
-const CHECKBOX = /Autorizo compartir mi teléfono solo con el dueño de Toby/;
+const CHECKBOX = /Autorizo compartir mi teléfono con el dueño de Toby/;
 const checkbox = () => screen.getByRole('checkbox', { name: CHECKBOX });
 /** Aviso que Ana le envió al dueño de Toby. */
 const sent: Notice = {
@@ -130,7 +130,9 @@ describe('quien encuentra la mascota', () => {
     await at('/aviso/toby_ana');
     expect(fakeNoticesModule.sendNotice.mock.calls[0][2].contact).toEqual({
       phone: '3005550142',
-      text: 'Autorizo compartir mi teléfono solo con el dueño de Toby, para que me llame.',
+      text: expect.stringMatching(
+        /^Autorizo compartir mi teléfono con el dueño de Toby\nSolo lo ve esa persona: /,
+      ),
     });
   });
 

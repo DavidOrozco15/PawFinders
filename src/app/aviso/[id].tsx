@@ -20,7 +20,7 @@ import {
   capitalize,
   getOwnerName,
   getPetName,
-  getShareText,
+  getSharePermission,
   isAnswerUnread,
 } from '@/lib/notice-text';
 import { deleteNotice, markNotice, sharePhone, withdrawPhone, type Notice } from '@/lib/notices';
@@ -200,7 +200,7 @@ function SentNotice({ notice }: { notice: Notice }) {
       <SharePhoneSheet
         visible={sharing}
         who={owner}
-        text={getShareText(owner)}
+        permission={getSharePermission(owner)}
         onShare={(phone, name) => sharePhone(notice, 'finder', phone, name)}
         onClose={() => setSharing(false)}
       />

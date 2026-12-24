@@ -92,7 +92,7 @@ describe('crear una cuenta', () => {
     await write(EMAIL, ' ana@correo.com ');
     await write(PASSWORD, 'Bucara2025');
     await press('Tengo 18 años o más', 'checkbox');
-    await press('Autorizo el tratamiento de mis datos para usar PawFinders.', 'checkbox');
+    await press('Autorizo a PawFinders a usar mis datos como se explica aquí', 'checkbox');
     await press('Crear cuenta');
     await waitFor(() => expect(screen).toHavePathname('/confirma-correo'));
     expect(createUserWithEmailAndPassword).toHaveBeenCalledWith(
@@ -157,6 +157,31 @@ describe('iniciar sesión', () => {
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeDisabled();
     await write(PASSWORD, 'Bucara2026');
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled();
+  });
+});
+
+describe('textos de los permisos', () => {
+  it('vuelve a pedir solo el que cambió, sin repetir las normas', async () => {
+    fake.setUser('ana@correo.com', true);
+    fake.setConsents(['edad-v1', 'datos-v1', 'normas-v1']);
+    await openApp('/normas');
+    expect(screen.getByText('Revisa tu permiso')).toBeOnTheScreen();
+    expect(screen.queryByText('Reportes reales')).toBeNull();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+    await press('Autorizo a PawFinders a usar mis datos como se explica aquí', 'checkbox');
+    await press('Aceptar y seguir');
+    await waitFor(() => expect(screen).toHavePathname('/'));
+    expect(fakeConsentsModule.acceptConsents).toHaveBeenCalledWith('ana', ['datos']);
+  });
+
+  it('la política abre cada sección al tocarla', async () => {
+    await openApp();
+    await press('Crear cuenta');
+    await press('Leer la política completa', 'link');
+    await waitFor(() => expect(screen).toHavePathname('/politica'));
+    expect(screen.queryByText('Lo que dice la ley')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: /^Tus derechos/ }));
+    expect(screen.getByText('Lo que dice la ley')).toBeOnTheScreen();
   });
 });
 

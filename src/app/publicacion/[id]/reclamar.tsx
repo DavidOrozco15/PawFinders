@@ -21,7 +21,7 @@ import { TextField } from '@/components/text-field';
 import { Tip } from '@/components/tip';
 import { colors, fonts, spacing } from '@/constants/theme';
 import { useMyClaim } from '@/lib/claim-list';
-import { CLAIM_SHARE_TEXT } from '@/lib/claim-text';
+import { claimPermission } from '@/lib/claim-text';
 import {
   ClaimLimitError,
   getClaimId,
@@ -113,7 +113,7 @@ function ClaimForm({ uid, post, sending, onSending }: ClaimFormProps) {
           claimantName: (profile?.name ?? '').trim(),
           sign: sign.trim(),
           photo,
-          contact: toSharedPhone(phone, CLAIM_SHARE_TEXT),
+          contact: toSharedPhone(phone, claimPermission),
         },
         (path) => setPhoto({ path, uri: null }),
       );
@@ -213,7 +213,7 @@ function ClaimForm({ uid, post, sending, onSending }: ClaimFormProps) {
       <PhoneConsent
         value={phone}
         onChange={setPhone}
-        text={CLAIM_SHARE_TEXT}
+        permission={claimPermission}
         showError={submitted}
       />
 

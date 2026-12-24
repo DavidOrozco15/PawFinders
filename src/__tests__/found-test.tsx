@@ -328,7 +328,9 @@ describe('quien la reclama', () => {
         photo: { path: null, uri: null },
         contact: {
           phone: '3005550142',
-          text: 'Autorizo compartir mi teléfono solo con quien la cuida, si acepta mi respuesta.',
+          text: expect.stringMatching(
+            /^Autorizo compartir mi teléfono con quien cuida a la mascota\nSolo lo ve si acepta tu reclamo: /,
+          ),
         },
       },
       expect.any(Function),
