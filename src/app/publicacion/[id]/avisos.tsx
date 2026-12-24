@@ -1,0 +1,93 @@
+import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { AccountScreen } from '@/components/account-screen';
+import { Button } from '@/components/button';
+import { Icon } from '@/components/icon';
+import { LoadState } from '@/components/load-state';
+import { NoticeCard } from '@/components/notice-card';
+import { PostMissing } from '@/components/post-missing';
+import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { usePostNotices } from '@/lib/notice-list';
+import { markNotice } from '@/lib/notices';
+import { matchSex } from '@/lib/pet-text';
+import { usePost } from '@/lib/posts';
+import { useSession } from '@/lib/session';
+
+/** CON-04 y CON-05: avisos que recibió un reporte propio. */
+export default function AvisosRecibidosScreen() {
+  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const uid = useSession().user?.uid;
+  const { data: post, failed } = usePost(id);
+  const { data: notices, failed: noticesFailed } = usePostNotices(id);
+  const focused = useIsFocused();
+
+  const unopened = notices?.filter(({ openedAt }) => !openedAt) ?? [];
+  const unopenedIds = unopened.map((notice) => notice.id).join();
+  useEffect(() => {
+    if (focused) unopened.forEach((notice) => markNotice(notice, 'openedAt'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Solo cuando llega otro sin abrir.
+  }, [focused, unopenedIds]);
+
+  if (!post) return <PostMissing loaded={post === null} failed={failed} />;
+  const params = { id };
+  if (post.ownerId !== uid) return <Redirect href={{ pathname: '/publicacion/[id]', params }} />;
+
+  const name = post.name || 'tu mascota';
+  const active = post.status === 'perdida';
+  return (
+    <AccountScreen
+      title={`Avisos de ${name}`}
+      back={{ onPress: () => (router.canGoBack() ? router.back() : router.replace('/avisos')) }}
+      footer={
+        !active || !notices ? null : notices.length > 0 ? (
+          <Button
+            label={`Ya ${matchSex(post.sex, 'la')} encontré`}
+            variant="urgente"
+            onPress={() => router.push({ pathname: '/publicacion/[id]/cerrar', params })}
+          />
+        ) : (
+          <Button
+            label="Revisar el reporte"
+            variant="suave"
+            onPress={() => router.push({ pathname: '/publicacion/[id]/editar', params })}
+          />
+        )
+      }>
+      {!notices ? (
+        <LoadState failed={noticesFailed} />
+      ) : notices.length > 0 ? (
+        <View style={styles.list}>
+          {notices.map((notice, index) => (
+            <NoticeCard key={notice.id} notice={notice} order={index} />
+          ))}
+        </View>
+      ) : (
+        <>
+          <View style={styles.empty}>
+            <Icon name="avisos" size={84} strokeWidth={1.6} />
+            <Text style={styles.emptyTitle}>Todavía no hay avisos</Text>
+          </View>
+          <Text style={styles.text}>
+            Cuando alguien diga que tiene a {name}, lo verás aquí y en la pestaña Avisos.
+          </Text>
+        </>
+      )}
+    </AccountScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { gap: spacing.sm },
+  empty: {
+    minHeight: 230,
+    padding: spacing.md,
+    borderRadius: radius.bloque,
+    backgroundColor: colors.amarillo,
+    justifyContent: 'space-between',
+  },
+  emptyTitle: { fontFamily: fonts.titulo, fontSize: 28, lineHeight: 32, color: colors.tinta },
+  text: { fontFamily: fonts.texto, fontSize: 17, lineHeight: 24, color: colors.tintaSuave },
+});

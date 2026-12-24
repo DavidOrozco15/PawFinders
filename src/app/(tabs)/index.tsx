@@ -12,6 +12,8 @@ import { Tile } from '@/components/tile';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { BUCARAMANGA } from '@/lib/location';
 import { defaultFilters, getRegion, type NearbyPost } from '@/lib/nearby';
+import { usePostNotices } from '@/lib/notice-list';
+import { describeNotices } from '@/lib/notice-text';
 import { getStatusLabel } from '@/lib/pet-text';
 import { usePets } from '@/lib/pets';
 import { useSession } from '@/lib/session';
@@ -125,7 +127,12 @@ function MapTile(nearby: ReturnType<typeof useNearby>) {
 /** Reporte activo de la persona. El panel de búsqueda llega con el módulo 7. */
 function SearchTile({ post }: { post: NearbyPost }) {
   const now = useNow();
-  const href: Href = { pathname: '/publicacion/[id]', params: { id: post.id } };
+  const { data: notices = [] } = usePostNotices(post.id);
+  const params = { id: post.id };
+  const href: Href =
+    notices.length > 0
+      ? { pathname: '/publicacion/[id]/avisos', params }
+      : { pathname: '/publicacion/[id]', params };
   return (
     <Animated.View entering={FadeInDown.duration(340)}>
       <Link href={href} asChild>
@@ -139,7 +146,9 @@ function SearchTile({ post }: { post: NearbyPost }) {
           <View style={styles.searchText}>
             <Text style={styles.searchName}>Buscas a {post.name || 'tu mascota'}</Text>
             <Text style={styles.searchDetail}>
-              {getStatusLabel(post)} {describeElapsed(post.lostAt, now)}
+              {notices.length > 0
+                ? `Tienes ${describeNotices(notices)}`
+                : `${getStatusLabel(post)} ${describeElapsed(post.lostAt, now)}`}
             </Text>
           </View>
           <Icon name="flecha" color={colors.blanco} />

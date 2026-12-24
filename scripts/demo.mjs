@@ -1,5 +1,5 @@
-// Pone en los emuladores reportes de personas inventadas, para probar el mapa con una sola cuenta.
-// Uso: npm run demo, npm run demo:nuevo, npm run demo:en-casa, npm run demo:borrar
+// Pone en los emuladores reportes y avisos de personas inventadas, para probar con una sola cuenta.
+// Uso: npm run demo, y demo:nuevo, demo:en-casa, demo:aviso, demo:responde, demo:mira o demo:borrar
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -46,6 +46,14 @@ const posts = [
 ];
 const newPost = { pet: 'garfio', name: 'Tigre', base: null, north: 250, east: 280, hours: 0.2 };
 
+/** Personas que dicen tener a tu mascota: una deja su teléfono y la otra no. */
+const finders = [
+  { id: 'demo-laura', name: 'Laura', phone: '3005550143', place: 'Portería de la Calle 48' },
+  { id: 'demo-andres', name: 'Andrés', phone: null, place: 'Parque San Pío' },
+];
+const photosBySpecies = { perro: 'perra-dorada', gato: 'gato-naranja', otra: 'conejo' };
+const owner = { name: 'Julián', phone: '3005550178' };
+
 async function request(url, options = {}) {
   const response = await fetch(url, { ...options, headers: { ...headers, ...options.headers } });
   if (!response.ok) throw new Error(`${response.status}: ${await response.text()}`);
@@ -59,16 +67,26 @@ const sendJson = (url, method, body) =>
     body: JSON.stringify(body),
   });
 
-async function findPosts() {
+const text = (stringValue) => ({ stringValue });
+const time = (value) => ({ timestampValue: new Date(value).toISOString() });
+const none = { nullValue: null };
+
+async function readDocuments(collectionId, allDescendants = false) {
   const results = await sendJson(`${FIRESTORE}:runQuery`, 'POST', {
-    structuredQuery: { from: [{ collectionId: 'posts' }] },
+    structuredQuery: { from: [{ collectionId, allDescendants }] },
   });
+  return results.filter((result) => result.document);
+}
+
+async function findPosts() {
+  const results = await readDocuments('posts');
   return results
-    .filter((result) => result.document)
     .map(({ document: { name, fields } }) => ({
       id: name.split('/').pop(),
       demo: fields.ownerId.stringValue.startsWith('demo-'),
+      ownerId: fields.ownerId.stringValue,
       name: fields.name.stringValue,
+      species: fields.species.stringValue,
       status: fields.status.stringValue,
       createdAt: Date.parse(fields.createdAt.timestampValue),
       location: fields.location.geoPointValue,
@@ -96,16 +114,8 @@ function getCenter(saved, args) {
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
-async function savePost(id, item, center) {
-  const [petName, species, breed, color, sex, photo] = pets[item.pet];
-  const [latitude, longitude] = item.base ?? center;
-  const now = Date.now();
-  const text = (stringValue) => ({ stringValue });
-  const time = (value) => ({ timestampValue: new Date(value).toISOString() });
-  const ownerId = `demo-${id}`;
-  const photoPath = `posts/${ownerId}/${id}/1.jpg`;
-
-  await request(
+const savePhoto = (photoPath, photo) =>
+  request(
     `${STORAGE}/upload/storage/v1/b/${BUCKET}/o?uploadType=media&name=${encodeURIComponent(photoPath)}`,
     {
       method: 'POST',
@@ -113,6 +123,15 @@ async function savePost(id, item, center) {
       body: readFileSync(path.join(root, 'demo-fotos', `${photo}.jpg`)),
     },
   );
+
+async function savePost(id, item, center) {
+  const [petName, species, breed, color, sex, photo] = pets[item.pet];
+  const [latitude, longitude] = item.base ?? center;
+  const now = Date.now();
+  const ownerId = `demo-${id}`;
+  const photoPath = `posts/${ownerId}/${id}/1.jpg`;
+
+  await savePhoto(photoPath, photo);
   await sendJson(`${FIRESTORE}/posts/${id}`, 'PATCH', {
     fields: {
       ownerId: text(ownerId),
@@ -139,20 +158,81 @@ async function savePost(id, item, center) {
   });
 }
 
-async function removePosts(demo) {
-  for (const { id, photoPath } of demo) {
-    await fetch(`${FIRESTORE}/posts/${id}`, { method: 'DELETE', headers });
-    await fetch(`${STORAGE}/v0/b/${BUCKET}/o/${encodeURIComponent(photoPath)}`, {
-      method: 'DELETE',
-      headers,
-    });
+async function remove(document, photoPath) {
+  await fetch(`${FIRESTORE}/${document}`, { method: 'DELETE', headers });
+  if (!photoPath) return;
+  await fetch(`${STORAGE}/v0/b/${BUCKET}/o/${encodeURIComponent(photoPath)}`, {
+    method: 'DELETE',
+    headers,
+  });
+}
+
+async function findNotices() {
+  return (await readDocuments('notices')).map(({ document: { name, fields } }) => ({
+    id: name.split('/').pop(),
+    postId: fields.postId.stringValue,
+    petName: fields.petName.stringValue || 'la mascota',
+    ownerId: fields.ownerId.stringValue,
+    finderId: fields.finderId.stringValue,
+    photoPath: fields.photoPath.stringValue,
+    createdAt: Date.parse(fields.createdAt.timestampValue),
+  }));
+}
+
+/** Borra los reportes de prueba, los avisos con personas inventadas y la cuenta de avisos del día. */
+async function removeDemo(saved) {
+  for (const post of saved.filter(({ demo }) => demo)) {
+    await remove(`posts/${post.id}`, post.photoPath);
   }
+  for (const notice of await findNotices()) {
+    if ([notice.ownerId, notice.finderId].some((id) => id.startsWith('demo-'))) {
+      await remove(`notices/${notice.id}`, notice.photoPath);
+    }
+  }
+  for (const { document } of await readDocuments('limits', true)) {
+    const [, limit] = document.name.split('/documents/');
+    if (limit.endsWith('/notices')) await remove(limit);
+  }
+}
+
+const contact = (phone) =>
+  phone
+    ? {
+        mapValue: {
+          fields: { phone: text(phone), shareId: text('demo'), sharedAt: time(Date.now()) },
+        },
+      }
+    : none;
+
+/** Lee un aviso como lo haría esa persona, con las reglas de seguridad puestas. */
+async function readAs(uid, noticeId) {
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const now = Math.floor(Date.now() / 1000);
+  // Los emuladores aceptan una sesión sin firma. Firebase real la rechaza.
+  const session = {
+    sub: uid,
+    user_id: uid,
+    email_verified: true,
+    aud: PROJECT,
+    iss: `https://securetoken.google.com/${PROJECT}`,
+    iat: now,
+    exp: now + 3600,
+    firebase: { sign_in_provider: 'custom', identities: {} },
+  };
+  const response = await fetch(`${FIRESTORE}/notices/${noticeId}`, {
+    headers: { Authorization: `Bearer ${encode({ alg: 'none', typ: 'JWT' })}.${encode(session)}.` },
+  });
+  if (response.status === 403) return 'no puede abrir el aviso';
+  if (!response.ok) throw new Error(`${response.status}: ${await response.text()}`);
+  const { fields } = await response.json();
+  const phone = fields.ownerContact.mapValue?.fields.phone.stringValue;
+  return phone ? `ve tu número: ${phone}` : 've el aviso, pero no tu número';
 }
 
 const commands = {
   async poner(saved, args) {
     const { center, source } = getCenter(saved, args);
-    await removePosts(saved.filter((post) => post.demo));
+    await removeDemo(saved);
     for (const [index, item] of posts.entries()) {
       await savePost(`prueba-${String(index + 1).padStart(2, '0')}`, item, center);
     }
@@ -179,9 +259,82 @@ const commands = {
     console.log(`Listo: ${post.name || 'una mascota sin nombre'} ya está en casa.`);
   },
   async borrar(saved) {
-    const demo = saved.filter((post) => post.demo);
-    await removePosts(demo);
-    console.log(`Listo: se borraron ${demo.length} reportes de prueba. Los tuyos siguen ahí.`);
+    await removeDemo(saved);
+    const amount = saved.filter(({ demo }) => demo).length;
+    console.log(
+      `Listo: se borraron ${amount} reportes de prueba y sus avisos. Los tuyos siguen ahí.`,
+    );
+  },
+  async aviso(saved) {
+    const post = saved.find(({ demo, status }) => !demo && status === 'perdida');
+    if (!post) throw new Error('Primero publica en la app una mascota perdida.');
+    const sent = (await findNotices()).filter(({ postId }) => postId === post.id);
+    const getSent = ({ id }) => sent.find(({ finderId }) => finderId === id)?.createdAt ?? 0;
+    // Laura, luego Andrés y después se reemplaza el más viejo.
+    const [finder] = [...finders].sort((a, b) => getSent(a) - getSent(b));
+    const photoPath = `notices/${post.ownerId}/${finder.id}/${post.id}/${Date.now()}.jpg`;
+    await savePhoto(photoPath, photosBySpecies[post.species]);
+    await sendJson(`${FIRESTORE}/notices/${post.id}_${finder.id}`, 'PATCH', {
+      fields: {
+        postId: text(post.id),
+        petName: text(post.name),
+        ownerId: text(post.ownerId),
+        finderId: text(finder.id),
+        finderName: text(finder.name),
+        photoPath: text(photoPath),
+        location: {
+          geoPointValue: {
+            latitude: post.location.latitude + 0.003,
+            longitude: post.location.longitude + 0.002,
+          },
+        },
+        place: text(finder.place),
+        note: text('Aviso de prueba. Está bien, la tengo conmigo.'),
+        createdAt: time(Date.now()),
+        finderContact: contact(finder.phone),
+        finderSeenAt: none,
+        ownerName: text(''),
+        ownerContact: none,
+        openedAt: none,
+        thankedAt: none,
+      },
+    });
+    console.log(
+      `Listo: ${finder.name} avisó que tiene a ${post.name || 'tu mascota'} y ${finder.phone ? '' : 'no '}dejó su teléfono.`,
+    );
+  },
+  async responde() {
+    const [notice] = (await findNotices())
+      .filter(
+        ({ ownerId, finderId }) => ownerId.startsWith('demo-') && !finderId.startsWith('demo-'),
+      )
+      .sort((a, b) => b.createdAt - a.createdAt);
+    if (!notice) {
+      throw new Error('Primero abre en la app una mascota de prueba, toca "Está conmigo" y avisa.');
+    }
+    const mask = ['openedAt', 'ownerName', 'ownerContact']
+      .map((field) => `updateMask.fieldPaths=${field}`)
+      .join('&');
+    await sendJson(`${FIRESTORE}/notices/${notice.id}?${mask}`, 'PATCH', {
+      fields: {
+        openedAt: time(Date.now()),
+        ownerName: text(owner.name),
+        ownerContact: contact(owner.phone),
+      },
+    });
+    console.log(
+      `Listo: ${owner.name}, el dueño inventado de ${notice.petName}, compartió su número contigo.`,
+    );
+  },
+  async mira() {
+    const notices = (await findNotices()).filter(({ finderId }) => finderId.startsWith('demo-'));
+    if (notices.length === 0) throw new Error('No hay avisos de prueba. Corre: npm run demo:aviso');
+    for (const { id, finderId } of notices) {
+      const { name } = finders.find((finder) => finder.id === finderId);
+      console.log(`Aviso de ${name}:`);
+      console.log(`  ${name} ${await readAs(finderId, id)}.`);
+      console.log(`  Otra persona con cuenta ${await readAs('demo-curiosa', id)}.`);
+    }
   },
 };
 

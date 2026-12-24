@@ -10,6 +10,8 @@ import { PostMissing } from '@/components/post-missing';
 import { ClosedPost } from '@/components/closed-post';
 import { StatusBadge } from '@/components/status-badge';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { useMyNotice, usePostNotices } from '@/lib/notice-list';
+import { describeNotices } from '@/lib/notice-text';
 import { describeBehavior, getStatusLabel, matchSex } from '@/lib/pet-text';
 import { usePost, type Post } from '@/lib/posts';
 import { useSession } from '@/lib/session';
@@ -32,6 +34,9 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const own = useSession().user?.uid === post.ownerId;
+  const { data: notices = [] } = usePostNotices(post.id);
+  const { data: myNotice } = useMyNotice(post.id);
+  const params = { id: post.id };
   const found = post.status === 'encontrada';
   const facts = [
     { label: 'Especie', value: speciesNames[post.species] },
@@ -107,22 +112,24 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
       <View style={styles.footer}>
         {own ? (
           <>
+            <Button
+              label={notices.length > 0 ? `Ver ${describeNotices(notices)}` : 'Ver avisos'}
+              variant={notices.length > 0 ? 'urgente' : 'suave'}
+              icon={<Icon name="avisos" />}
+              onPress={() => router.push({ pathname: '/publicacion/[id]/avisos', params })}
+            />
             <View style={styles.actions}>
               <View style={styles.action}>
                 <Button
                   label="Editar"
                   variant="suave"
-                  onPress={() =>
-                    router.push({ pathname: '/publicacion/[id]/editar', params: { id: post.id } })
-                  }
+                  onPress={() => router.push({ pathname: '/publicacion/[id]/editar', params })}
                 />
               </View>
               <View style={styles.action}>
                 <Button
                   label={`Ya ${matchSex(post.sex, 'la')} encontré`}
-                  onPress={() =>
-                    router.push({ pathname: '/publicacion/[id]/cerrar', params: { id: post.id } })
-                  }
+                  onPress={() => router.push({ pathname: '/publicacion/[id]/cerrar', params })}
                 />
               </View>
             </View>
@@ -137,18 +144,29 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
           </Text>
         ) : (
           <>
-            {/* "La vi" llega con el módulo 7 y "Está conmigo", con el 6. */}
+            {/* "La vi" llega con el módulo 7. */}
             <View style={styles.actions}>
               <View style={styles.action}>
                 <Button label="La vi" onPress={() => {}} disabled />
               </View>
               <View style={styles.action}>
-                <Button label="Está conmigo" onPress={() => {}} disabled />
+                {myNotice ? (
+                  <Button
+                    label="Ver mi aviso"
+                    onPress={() =>
+                      router.push({ pathname: '/aviso/[id]', params: { id: myNotice.id } })
+                    }
+                  />
+                ) : (
+                  <Button
+                    label="Está conmigo"
+                    onPress={() => router.push({ pathname: '/publicacion/[id]/encontre', params })}
+                  />
+                )}
               </View>
             </View>
             <Text style={styles.note}>
-              Muy pronto podrás avisarle a su familia desde aquí. El teléfono del dueño no se
-              muestra.
+              El teléfono del dueño no se muestra. Le avisamos por ti. “La vi” llega muy pronto.
             </Text>
           </>
         )}

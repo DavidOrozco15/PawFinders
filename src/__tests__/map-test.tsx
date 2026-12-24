@@ -24,6 +24,7 @@ jest.mock('@/lib/firebase', () => jest.requireActual('@/test/fake-firebase').fak
 jest.mock('@/lib/profile', () => jest.requireActual('@/test/fake-data').fakeProfileModule);
 jest.mock('@/lib/pets', () => jest.requireActual('@/test/fake-data').fakePetsModule);
 jest.mock('@/lib/posts', () => jest.requireActual('@/test/fake-data').fakePostsModule);
+jest.mock('@/lib/notices', () => jest.requireActual('@/test/fake-notices').fakeNoticesModule);
 jest.mock('@/lib/photos', () => ({
   getPhotoUrl: jest.fn(async () => 'http://fotos/guardada.jpg'),
 }));

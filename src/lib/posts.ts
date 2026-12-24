@@ -2,6 +2,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocs,
   GeoPoint,
   limit as limitTo,
   onSnapshot,
@@ -275,12 +276,26 @@ export const closePost = (id: string, returnedBy: Return | null) =>
     failMissing,
   );
 
-/** PUB-06: borra el reporte y su foto. */
-export async function deletePost({ id, photoPath }: Pick<Post, 'id' | 'photoPath'>) {
+/** PUB-06: borra el reporte, su foto y los avisos que recibió, con sus lugares y teléfonos. */
+export async function deletePost({
+  id,
+  ownerId,
+  photoPath,
+}: Pick<Post, 'id' | 'ownerId' | 'photoPath'>) {
+  await requireNetwork();
+  const { docs: notices } = await withDeadline(
+    getDocs(
+      query(collection(db, 'notices'), where('ownerId', '==', ownerId), where('postId', '==', id)),
+    ),
+  );
   await changePost(
     id,
-    (transaction) => transaction.delete(getPostRef(id)),
+    (transaction) => {
+      notices.forEach((notice) => transaction.delete(notice.ref));
+      transaction.delete(getPostRef(id));
+    },
     () => {},
   );
   deletePhoto(photoPath);
+  notices.forEach((notice) => deletePhoto(notice.data().photoPath));
 }
