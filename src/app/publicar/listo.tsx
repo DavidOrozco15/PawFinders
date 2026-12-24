@@ -4,12 +4,14 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { AccountScreen } from '@/components/account-screen';
 import { Button } from '@/components/button';
+import { Icon } from '@/components/icon';
 import { HouseLogo } from '@/components/house-logo';
 import { Photo } from '@/components/photo';
+import { Tile } from '@/components/tile';
 import { colors, fonts, spacing } from '@/constants/theme';
 import { usePost } from '@/lib/posts';
 
-/** Confirmación. El cartel llega con el módulo 9. */
+/** Confirmación, con lo que más ayuda en las primeras horas. */
 export default function ListoScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -26,11 +28,6 @@ export default function ListoScreen() {
             onPress={() =>
               router.replace({ pathname: '/publicacion/[id]/busqueda', params: { id } })
             }
-          />
-          <Button
-            label="Ver primeros pasos"
-            variant="suave"
-            onPress={() => router.replace({ pathname: '/publicacion/[id]/pasos', params: { id } })}
           />
           <Button label="Volver al inicio" variant="texto" onPress={goHome} />
         </>
@@ -55,6 +52,20 @@ export default function ListoScreen() {
           Otras personas con cuenta en PawFinders ya lo pueden ver. Tu teléfono no aparece.
         </Text>
       </View>
+      <View style={styles.tiles}>
+        <Tile
+          href={{ pathname: '/publicacion/[id]/cartel', params: { id } }}
+          icon="cartel"
+          label="Compartir el cartel"
+          color={colors.amarillo}
+        />
+        <Tile
+          href={{ pathname: '/publicacion/[id]/pasos', params: { id } }}
+          icon="lista"
+          label="Ver primeros pasos"
+          color={colors.turquesa}
+        />
+      </View>
     </AccountScreen>
   );
 }
@@ -72,6 +83,12 @@ function FoundPublished({ id, onClose }: { id: string; onClose: () => void }) {
             onPress={() =>
               router.dismissTo({ pathname: '/mapa', params: { id, vez: String(Date.now()) } })
             }
+          />
+          <Button
+            label="Compartir el cartel"
+            variant="urgente"
+            icon={<Icon name="cartel" />}
+            onPress={() => router.push({ pathname: '/publicacion/[id]/cartel', params: { id } })}
           />
           <Button
             label="Ver la publicación"
@@ -120,6 +137,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   text: { gap: spacing.sm },
+  tiles: { flexDirection: 'row', gap: spacing.sm },
   title: { fontFamily: fonts.titulo, fontSize: 32, lineHeight: 36, color: colors.tinta },
   detail: { fontFamily: fonts.texto, fontSize: 17, lineHeight: 24, color: colors.tintaSuave },
 });

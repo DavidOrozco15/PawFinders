@@ -1,14 +1,17 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Strong } from '@/components/account-screen';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
+import { IconButton } from '@/components/icon-button';
 import { Photo } from '@/components/photo';
 import { PlaceMap } from '@/components/place-map';
 import { PostMissing } from '@/components/post-missing';
 import { ClosedPost } from '@/components/closed-post';
+import { ShareSheet } from '@/components/share-sheet';
 import { StatusBadge } from '@/components/status-badge';
 import { Tip } from '@/components/tip';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
@@ -48,6 +51,7 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
   const activity = describeActivity(notices, sightings);
   const { data: myNotice } = useMyNotice(post.id);
   const { data: myClaim } = useMyClaim(post.id);
+  const [sharing, setSharing] = useState(false);
   const params = { id: post.id };
   const found = post.status === 'encontrada';
   const facts = [
@@ -69,14 +73,12 @@ function PostDetail({ post, onBack }: { post: Post; onBack: () => void }) {
           iconSize={96}
           style={styles.photo}
         />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Volver"
-          onPress={onBack}
-          style={[styles.back, { top: insets.top + spacing.sm }]}>
-          <Icon name="volver" />
-        </Pressable>
+        <View style={[styles.photoButtons, { top: insets.top + spacing.sm }]}>
+          <IconButton icon="volver" label="Volver" onPress={onBack} />
+          <IconButton icon="compartir" label="Compartir" onPress={() => setSharing(true)} />
+        </View>
       </View>
+      <ShareSheet post={post} visible={sharing} onClose={() => setSharing(false)} />
 
       <View style={styles.body}>
         <View style={styles.heading}>
@@ -282,15 +284,12 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.hueso },
   content: { flexGrow: 1 },
   photo: { height: 320, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 },
-  back: {
+  photoButtons: {
     position: 'absolute',
     left: spacing.md,
-    width: 48,
-    height: 48,
-    borderRadius: radius.boton,
-    backgroundColor: colors.blanco,
-    alignItems: 'center',
-    justifyContent: 'center',
+    right: spacing.md,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
   },
   body: { padding: spacing.md, gap: spacing.sm },
   heading: {

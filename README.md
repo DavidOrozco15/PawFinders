@@ -2,7 +2,7 @@
 
 App para reportar y encontrar mascotas perdidas en Bucaramanga y su área metropolitana. Está hecha con React Native, Expo y Firebase, primero para Android.
 
-Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto, el reporte de una mascota perdida, “Mis publicaciones”, el panel de inicio, el mapa en vivo con filtros y su lista, los avisos de quien encuentra una mascota, las pistas de quien la vio, el panel de búsqueda, las mascotas encontradas sin reporte, los reclamos de su familia y la navegación de las 4 pestañas. Las demás pantallas dicen qué irá en ellas.
+Ya funcionan las cuentas (registro, inicio de sesión, contraseña y permisos de datos), el perfil, las fichas de las mascotas con foto, el reporte de una mascota perdida, “Mis publicaciones”, el panel de inicio, el mapa en vivo con filtros y su lista, los avisos de quien encuentra una mascota, las pistas de quien la vio, el panel de búsqueda, las mascotas encontradas sin reporte, los reclamos de su familia, compartir una publicación con su página web y su cartel, y la navegación de las 4 pestañas. Las demás pantallas dicen qué irá en ellas.
 
 ## Qué necesitas
 
@@ -122,15 +122,29 @@ Quien la publica guarda una seña secreta en `users/{uid}/secretSigns`, que nadi
 
 Cada persona puede enviar 5 reclamos al día y uno por publicación. Uno rechazado no se puede retirar, para que nadie pruebe una seña tras otra. El límite lo aplican las reglas con `users/{uid}/limits/claims`.
 
+## Compartir, página pública y cartel
+
+Cada publicación activa tiene una página web que abre sin cuenta, en `/p/{id}`. Muestra la foto, el nombre, la raza, el color, la fecha y la zona. No lleva teléfonos, el punto del mapa, la descripción, la seña secreta ni quién la publicó. Al cerrar el caso, la página solo dice que ya está en casa.
+
+La arma una función del servidor, en `functions`, y sale por Firebase Hosting. Las reglas de Firestore y Storage siguen cerradas para quien no tiene cuenta. A la zona se le quita el número de la casa: "Calle 105 # 23-45, Provenza" queda en "Calle 105, Provenza".
+
+Con los emuladores prendidos, la página sale del computador por el puerto 5000: el enlace y el código QR solo abren en la misma red wifi. El botón "Abrir en la app" abre Expo Go. Para probar la app publicada hará falta la dirección de Google Play en `functions/.env`.
+
+| Comando               | Qué hace                                                                                                 |
+| --------------------- | -------------------------------------------------------------------------------------------------------- |
+| `npm run demo:enlace` | Da el enlace de tu última publicación para abrirlo en el computador y revisa que no lleve datos privados |
+
+"Enviar por WhatsApp", en el cartel, abre la lista de apps del teléfono, porque Android no deja mandarle una imagen a una sola app desde Expo Go. "Guardar PDF para imprimir" abre la pantalla de impresión, donde se elige "Guardar como PDF" o una impresora.
+
 ## Pruebas
 
-| Comando                | Qué revisa                                                 |
-| ---------------------- | ---------------------------------------------------------- |
-| `npm test`             | Componentes, navegación y funciones                        |
-| `npm run test:rules`   | Reglas de seguridad de Firestore y Storage (necesita Java) |
-| `npm run typecheck`    | Tipos de TypeScript                                        |
-| `npm run lint`         | Errores comunes en el código                               |
-| `npm run format:check` | Formato; `npm run format` lo corrige                       |
+| Comando                | Qué revisa                                           |
+| ---------------------- | ---------------------------------------------------- |
+| `npm test`             | Componentes, navegación y funciones                  |
+| `npm run test:rules`   | Reglas de seguridad y página pública (necesita Java) |
+| `npm run typecheck`    | Tipos de TypeScript                                  |
+| `npm run lint`         | Errores comunes en el código                         |
+| `npm run format:check` | Formato; `npm run format` lo corrige                 |
 
 GitHub las corre todas en cada pull request.
 
@@ -149,6 +163,10 @@ GitHub las corre todas en cada pull request.
 - `src/lib/sightings.ts`: pistas. `src/lib/sighting-list.tsx` es su conexión en vivo y `src/lib/trail.ts` las ordena en el recorrido.
 - `src/lib/claims.ts`: reclamos de mascotas encontradas. `src/lib/claim-list.tsx` es su conexión en vivo.
 - `src/lib/phone-share.ts`: autorización para compartir un teléfono, en avisos y reclamos.
+- `functions`: página pública. `public-post.js` arma los textos que salen de la app, y también lo usan el cartel y los mensajes.
+- `web`: archivos fijos del sitio, como las letras.
+- `src/lib/share.ts`: compartir por WhatsApp, otras apps o enlace.
+- `src/lib/print-poster.ts` y `src/lib/poster-html.ts`: cartel para imprimir. `src/components/poster.tsx` es el que se envía como imagen.
 - `src/lib/first-steps.ts`: primeros pasos de cada reporte.
 - `src/lib/nearby.ts`: distancias, filtros, búsqueda y grupos de marcadores.
 - `src/lib/user-position.ts`: ubicación de la persona, solo en las pantallas que la usan.

@@ -5,7 +5,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { AccountScreen } from '@/components/account-screen';
 import { Button } from '@/components/button';
-import { Icon, type IconName } from '@/components/icon';
+import { Icon } from '@/components/icon';
 import { Photo } from '@/components/photo';
 import { PostMissing } from '@/components/post-missing';
 import { StatusBadge } from '@/components/status-badge';
@@ -118,7 +118,19 @@ function SearchPanel({ post }: { post: Post }) {
 
         <View style={styles.row}>
           <Block half order={3}>
-            <SoonTile icon="cartel" label="Cartel con QR" color={colors.amarilloClaro} />
+            <Link href={{ pathname: '/publicacion/[id]/cartel', params }} asChild>
+              <Pressable
+                accessibilityRole="link"
+                style={StyleSheet.flatten([styles.tile, styles.poster])}>
+                <View style={[styles.icon, styles.iconLight]}>
+                  <Icon name="cartel" />
+                </View>
+                <View>
+                  <Text style={styles.tileTitle}>Cartel con QR</Text>
+                  <Text style={styles.tileText}>Para WhatsApp o imprimir</Text>
+                </View>
+              </Pressable>
+            </Link>
           </Block>
           <Block half order={4}>
             <Link href={{ pathname: '/publicacion/[id]/pasos', params }} asChild>
@@ -197,20 +209,6 @@ function NoticesTile({ postId, notices, sex }: NoticesTileProps) {
   );
 }
 
-function SoonTile({ icon, label, color }: { icon: IconName; label: string; color: string }) {
-  return (
-    <View style={[styles.tile, { backgroundColor: color }]}>
-      <View style={[styles.icon, styles.iconLight]}>
-        <Icon name={icon} />
-      </View>
-      <View>
-        <Text style={styles.tileTitle}>{label}</Text>
-        <Text style={styles.tileText}>Muy pronto</Text>
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   grid: { gap: spacing.sm },
   row: { flexDirection: 'row', gap: spacing.sm },
@@ -275,6 +273,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  poster: { backgroundColor: colors.amarilloClaro },
   iconLight: { backgroundColor: colors.blanco },
   tileTitle: { fontFamily: fonts.titulo, fontSize: 21, lineHeight: 24, color: colors.tinta },
   tileText: {

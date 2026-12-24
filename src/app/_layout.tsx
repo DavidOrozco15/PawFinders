@@ -97,6 +97,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
                 <Stack.Screen name="publicacion/[id]/vi" options={{ headerShown: false }} />
                 <Stack.Screen name="publicacion/[id]/busqueda" options={{ headerShown: false }} />
                 <Stack.Screen name="publicacion/[id]/recorrido" options={{ headerShown: false }} />
+                <Stack.Screen name="publicacion/[id]/cartel" options={{ headerShown: false }} />
                 <Stack.Screen name="publicacion/[id]/pasos" options={{ headerShown: false }} />
                 <Stack.Screen name="aviso/[id]" options={{ headerShown: false }} />
                 <Stack.Screen name="pista/[id]" options={{ headerShown: false }} />
