@@ -1,12 +1,12 @@
 import Slider from '@react-native-community/slider';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chips } from '@/components/chips';
 import { IconButton } from '@/components/icon-button';
 import { Note } from '@/components/note';
+import { Sheet } from '@/components/sheet';
 import { colors, fonts, spacing } from '@/constants/theme';
 import {
   defaultFilters,
@@ -31,9 +31,9 @@ type FilterSheetProps = {
 /** MAP-04: filtros del mapa y de la lista. */
 export function FilterSheet({ visible, onClose, ...props }: FilterSheetProps) {
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Sheet visible={visible} onClose={onClose} closeLabel="Cerrar sin cambiar los filtros" gap={18}>
       <FilterSheetContent onClose={onClose} {...props} />
-    </Modal>
+    </Sheet>
   );
 }
 
@@ -57,89 +57,68 @@ function FilterSheetContent({
   onClose,
   onApply,
 }: Omit<FilterSheetProps, 'visible'>) {
-  const insets = useSafeAreaInsets();
   const [draft, setDraft] = useState(filters);
   const amount = filterPosts(posts, draft).length;
   const change = (changes: Partial<Filters>) => setDraft((current) => ({ ...current, ...changes }));
 
   return (
-    <View style={styles.root}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Cerrar sin cambiar los filtros"
-        onPress={onClose}
-        style={styles.backdrop}
-      />
-      <View style={styles.sheet}>
-        <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.md }]}>
-          <View style={styles.header}>
-            <Text accessibilityRole="header" style={styles.title}>
-              Filtrar el mapa
-            </Text>
-            <IconButton icon="equis" label="Cerrar filtros" onPress={onClose} />
-          </View>
-          <Chips
-            label="Especie"
-            required
-            options={speciesFilters}
-            value={draft.species ?? 'todas'}
-            onChange={(value) => change({ species: value === 'todas' ? null : value })}
-          />
-          <Chips
-            label="Estado"
-            required
-            options={statusFilters}
-            value={draft.status ?? 'todas'}
-            onChange={(value) => change({ status: value === 'todas' ? null : value })}
-          />
-          <View>
-            <View style={styles.distance}>
-              <Text style={styles.label}>Distancia desde ti</Text>
-              <Text style={styles.km}>{located ? `${draft.km} km` : 'Toda la ciudad'}</Text>
-            </View>
-            <Slider
-              accessibilityLabel="Distancia desde ti, en kilómetros"
-              minimumValue={MIN_KM}
-              maximumValue={MAX_KM}
-              step={1}
-              value={draft.km}
-              disabled={!located}
-              onValueChange={(km) => change({ km })}
-              minimumTrackTintColor={colors.verdeProfundo}
-              maximumTrackTintColor={colors.bordeCampo}
-              thumbTintColor={colors.verdeProfundo}
-              style={styles.slider}
-            />
-            {located ? null : (
-              <Note icon="ubicacion">Para filtrar por distancia necesitamos tu ubicación.</Note>
-            )}
-          </View>
-          <Button
-            label={
-              amount === 0
-                ? 'Sin mascotas con estos filtros'
-                : `Ver ${amount} mascota${amount === 1 ? '' : 's'}`
-            }
-            onPress={() => onApply(draft)}
-          />
-          <Button label="Quitar filtros" variant="texto" onPress={() => setDraft(defaultFilters)} />
-        </ScrollView>
+    <>
+      <View style={styles.header}>
+        <Text accessibilityRole="header" style={styles.title}>
+          Filtrar el mapa
+        </Text>
+        <IconButton icon="equis" label="Cerrar filtros" onPress={onClose} />
       </View>
-    </View>
+      <Chips
+        label="Especie"
+        required
+        options={speciesFilters}
+        value={draft.species ?? 'todas'}
+        onChange={(value) => change({ species: value === 'todas' ? null : value })}
+      />
+      <Chips
+        label="Estado"
+        required
+        options={statusFilters}
+        value={draft.status ?? 'todas'}
+        onChange={(value) => change({ status: value === 'todas' ? null : value })}
+      />
+      <View>
+        <View style={styles.distance}>
+          <Text style={styles.label}>Distancia desde ti</Text>
+          <Text style={styles.km}>{located ? `${draft.km} km` : 'Toda la ciudad'}</Text>
+        </View>
+        <Slider
+          accessibilityLabel="Distancia desde ti, en kilómetros"
+          minimumValue={MIN_KM}
+          maximumValue={MAX_KM}
+          step={1}
+          value={draft.km}
+          disabled={!located}
+          onValueChange={(km) => change({ km })}
+          minimumTrackTintColor={colors.verdeProfundo}
+          maximumTrackTintColor={colors.bordeCampo}
+          thumbTintColor={colors.verdeProfundo}
+          style={styles.slider}
+        />
+        {located ? null : (
+          <Note icon="ubicacion">Para filtrar por distancia necesitamos tu ubicación.</Note>
+        )}
+      </View>
+      <Button
+        label={
+          amount === 0
+            ? 'Sin mascotas con estos filtros'
+            : `Ver ${amount} mascota${amount === 1 ? '' : 's'}`
+        }
+        onPress={() => onApply(draft)}
+      />
+      <Button label="Quitar filtros" variant="texto" onPress={() => setDraft(defaultFilters)} />
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(18,48,46,0.5)' },
-  sheet: {
-    maxHeight: '90%',
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    backgroundColor: colors.hueso,
-  },
-  content: { padding: spacing.md, paddingTop: spacing.lg, gap: 18 },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   title: { flex: 1, fontFamily: fonts.titulo, fontSize: 26, color: colors.tinta },
   distance: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },

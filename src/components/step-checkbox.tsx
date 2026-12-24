@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { CheckMark } from '@/components/checkbox';
+import { Press } from '@/components/press';
 import { colors, fonts } from '@/constants/theme';
 
 type StepCheckboxProps = {
@@ -15,7 +16,7 @@ type StepCheckboxProps = {
 /** Paso de una lista: toda la tarjeta lo marca. */
 export function StepCheckbox({ title, text, checked, fixed = false, onPress }: StepCheckboxProps) {
   return (
-    <Pressable
+    <Press
       accessibilityRole="checkbox"
       accessibilityLabel={title}
       accessibilityHint={text}
@@ -29,7 +30,7 @@ export function StepCheckbox({ title, text, checked, fixed = false, onPress }: S
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.detail}>{text}</Text>
       </View>
-    </Pressable>
+    </Press>
   );
 }
 

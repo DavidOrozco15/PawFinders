@@ -1,12 +1,14 @@
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { AccountScreen, Hero } from '@/components/account-screen';
 import { Icon } from '@/components/icon';
 import { LoadState } from '@/components/load-state';
 import { Photo } from '@/components/photo';
+import { Press } from '@/components/press';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { enterInOrder } from '@/lib/motion';
 import { getLostLabel, getPhotoLabel } from '@/lib/pet-text';
 import { usePets, type Pet } from '@/lib/pets';
 import { findLostPost, useMyPosts } from '@/lib/posts';
@@ -39,7 +41,7 @@ export default function MisMascotasScreen() {
               onPress={() => router.push({ pathname: '/mascota/[id]', params: { id: pet.id } })}
             />
           ))}
-          <Pressable
+          <Press
             accessibilityRole="button"
             onPress={() => router.push('/mascota/nueva')}
             style={styles.add}>
@@ -49,7 +51,7 @@ export default function MisMascotasScreen() {
             <Text style={styles.addText}>
               {pets.length === 0 ? 'Registrar mascota' : 'Registrar otra mascota'}
             </Text>
-          </Pressable>
+          </Press>
         </View>
       ) : (
         <LoadState failed={failed} />
@@ -62,8 +64,8 @@ type PetCardProps = { pet: Pet; lost?: boolean; order: number; onPress: () => vo
 
 function PetCard({ pet, lost, order, onPress }: PetCardProps) {
   return (
-    <Animated.View entering={FadeInDown.duration(340).delay(Math.min(order, 6) * 45)}>
-      <Pressable
+    <Animated.View entering={enterInOrder(order)}>
+      <Press
         accessibilityRole="button"
         accessibilityLabel={`Ver la ficha de ${pet.name}`}
         onPress={onPress}
@@ -83,7 +85,7 @@ function PetCard({ pet, lost, order, onPress }: PetCardProps) {
             </Text>
           )}
         </View>
-      </Pressable>
+      </Press>
     </Animated.View>
   );
 }

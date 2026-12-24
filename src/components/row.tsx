@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
+import { Press } from '@/components/press';
 import { colors, fonts, spacing } from '@/constants/theme';
 
 /** Tarjeta blanca con filas. */
@@ -44,20 +45,20 @@ export function Row({ icon, label, detail, action, onPress }: RowProps) {
   if (!onPress) return <View style={styles.row}>{content}</View>;
   if (!action) {
     return (
-      <Pressable
+      <Press
         accessibilityRole="button"
         accessibilityLabel={detail ? `${label}. ${detail}` : label}
         onPress={onPress}
         style={styles.row}>
         {content}
         <Icon name="flecha" size={20} />
-      </Pressable>
+      </Press>
     );
   }
   return (
     <View style={styles.row}>
       {content}
-      <Pressable
+      <Press
         accessibilityRole="button"
         accessibilityLabel={action.accessibilityLabel}
         accessibilityState={{ disabled: action.disabled }}
@@ -65,7 +66,7 @@ export function Row({ icon, label, detail, action, onPress }: RowProps) {
         onPress={onPress}
         style={styles.action}>
         <Text style={[styles.actionText, action.danger && styles.danger]}>{action.label}</Text>
-      </Pressable>
+      </Press>
     </View>
   );
 }

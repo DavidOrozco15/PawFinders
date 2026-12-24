@@ -1,6 +1,6 @@
 import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
@@ -10,6 +10,7 @@ import { IconButton } from '@/components/icon-button';
 import { LoadState } from '@/components/load-state';
 import { Intro, TextGroup } from '@/components/note';
 import { PostMissing } from '@/components/post-missing';
+import { Press } from '@/components/press';
 import { ReportButton } from '@/components/report-button';
 import { TrailDot } from '@/components/trail-dot';
 import { TrailMap } from '@/components/trail-map';
@@ -155,7 +156,7 @@ function Row({ point, sex, now, last, isNew, selected, onPress }: RowProps) {
         {last ? null : <View style={styles.stem} />}
       </View>
       <View style={styles.rowBody}>
-        <Pressable
+        <Press
           accessibilityRole="button"
           accessibilityLabel={`${place}, ${when}${isNew ? '. Nueva' : ''}`}
           accessibilityState={{ selected, expanded: selected }}
@@ -169,7 +170,7 @@ function Row({ point, sex, now, last, isNew, selected, onPress }: RowProps) {
           </View>
           <Text style={styles.detail}>{describePoint(point, sex)}</Text>
           {note ? <Text style={styles.detail}>“{note}”</Text> : null}
-        </Pressable>
+        </Press>
         {selected && point.kind === 'aviso' ? (
           <Button
             label="Ver el aviso"

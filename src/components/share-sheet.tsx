@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { FieldError } from '@/components/field-error';
 import { Icon, type IconName } from '@/components/icon';
+import { Press } from '@/components/press';
+import { Sheet } from '@/components/sheet';
 import { Tip } from '@/components/tip';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import type { Post } from '@/lib/posts';
@@ -17,72 +18,59 @@ type ShareSheetProps = { post: Post; visible: boolean; onClose: () => void };
 /** CON-07: maneras de compartir una publicación. */
 export function ShareSheet({ visible, onClose, ...props }: ShareSheetProps) {
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Sheet visible={visible} onClose={onClose} closeLabel="Cerrar sin compartir">
       <ShareContent onClose={onClose} {...props} />
-    </Modal>
+    </Sheet>
   );
 }
 
 function ShareContent({ post, onClose }: Omit<ShareSheetProps, 'visible'>) {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { busy, error, run } = useAction();
   const [copied, setCopied] = useState(false);
   return (
-    <View style={styles.root}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Cerrar sin compartir"
-        onPress={onClose}
-        style={styles.backdrop}
-      />
-      <View style={styles.sheet}>
-        <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.md }]}>
-          <Text accessibilityRole="header" style={styles.title}>
-            {post.name ? `Compartir a ${post.name}` : 'Compartir publicación'}
-          </Text>
-          <View style={styles.row}>
-            <Option
-              icon="mensaje"
-              label="WhatsApp"
-              disabled={busy}
-              onPress={() => run(() => shareOnWhatsApp(post))}
-            />
-            <Option
-              icon="compartir"
-              label="Más apps"
-              disabled={busy}
-              onPress={() => run(() => shareWithOtherApps(post))}
-            />
-          </View>
-          <View style={styles.row}>
-            <Option
-              icon="cartel"
-              label="Cartel con código QR"
-              yellow
-              onPress={() => {
-                onClose();
-                router.push({ pathname: '/publicacion/[id]/cartel', params: { id: post.id } });
-              }}
-            />
-            <Option
-              icon={copied ? 'listo' : 'lista'}
-              label={copied ? 'Enlace copiado' : 'Copiar enlace'}
-              yellow
-              disabled={busy}
-              onPress={async () => setCopied(await run(() => copyLink(post)))}
-            />
-          </View>
-          {error ? <FieldError>{error}</FieldError> : null}
-          <Tip icon="escudo" color={colors.blanco}>
-            Quien abra el enlace verá la foto y la zona, aunque no tenga cuenta. Nunca verá
-            teléfonos.
-          </Tip>
-          <Button label="Cerrar" variant="texto" onPress={onClose} />
-        </ScrollView>
+    <>
+      <Text accessibilityRole="header" style={styles.title}>
+        {post.name ? `Compartir a ${post.name}` : 'Compartir publicación'}
+      </Text>
+      <View style={styles.row}>
+        <Option
+          icon="mensaje"
+          label="WhatsApp"
+          disabled={busy}
+          onPress={() => run(() => shareOnWhatsApp(post))}
+        />
+        <Option
+          icon="compartir"
+          label="Más apps"
+          disabled={busy}
+          onPress={() => run(() => shareWithOtherApps(post))}
+        />
       </View>
-    </View>
+      <View style={styles.row}>
+        <Option
+          icon="cartel"
+          label="Cartel con código QR"
+          yellow
+          onPress={() => {
+            onClose();
+            router.push({ pathname: '/publicacion/[id]/cartel', params: { id: post.id } });
+          }}
+        />
+        <Option
+          icon={copied ? 'listo' : 'lista'}
+          label={copied ? 'Enlace copiado' : 'Copiar enlace'}
+          yellow
+          disabled={busy}
+          onPress={async () => setCopied(await run(() => copyLink(post)))}
+        />
+      </View>
+      {error ? <FieldError>{error}</FieldError> : null}
+      <Tip icon="escudo" color={colors.blanco}>
+        Quien abra el enlace verá la foto y la zona, aunque no tenga cuenta. Nunca verá teléfonos.
+      </Tip>
+      <Button label="Cerrar" variant="texto" onPress={onClose} />
+    </>
   );
 }
 
@@ -96,7 +84,7 @@ type OptionProps = {
 
 function Option({ icon, label, onPress, yellow = false, disabled = false }: OptionProps) {
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
@@ -107,20 +95,11 @@ function Option({ icon, label, onPress, yellow = false, disabled = false }: Opti
         <Icon name={icon} />
       </View>
       <Text style={styles.optionText}>{label}</Text>
-    </Pressable>
+    </Press>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(18,48,46,0.5)' },
-  sheet: {
-    maxHeight: '90%',
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    backgroundColor: colors.hueso,
-  },
-  content: { padding: spacing.md, paddingTop: spacing.lg, gap: 14 },
   title: { fontFamily: fonts.titulo, fontSize: 27, lineHeight: 31, color: colors.tinta },
   row: { flexDirection: 'row', gap: spacing.sm },
   option: {

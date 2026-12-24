@@ -1,10 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { AccountScreen, Strong } from '@/components/account-screen';
 import { Button } from '@/components/button';
 import { FieldError } from '@/components/field-error';
+import { Press } from '@/components/press';
 import { SwitchRow } from '@/components/switch-row';
 import { Tip } from '@/components/tip';
 import { colors, fonts, spacing } from '@/constants/theme';
@@ -67,7 +68,7 @@ export default function ReportarScreen() {
         {reportReasons.map(({ value, label }) => {
           const selected = value === reason;
           return (
-            <Pressable
+            <Press
               key={value}
               accessibilityRole="radio"
               accessibilityLabel={label}
@@ -80,7 +81,7 @@ export default function ReportarScreen() {
               style={[styles.option, selected && styles.optionSelected]}>
               <View style={[styles.radio, selected && styles.radioSelected]} />
               <Text style={styles.optionText}>{label}</Text>
-            </Pressable>
+            </Press>
           );
         })}
       </View>

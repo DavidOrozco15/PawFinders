@@ -1,11 +1,12 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { AccountScreen } from '@/components/account-screen';
 import { Icon, type IconName } from '@/components/icon';
 import { LoadState } from '@/components/load-state';
 import { Photo } from '@/components/photo';
+import { Press } from '@/components/press';
 import { Tip } from '@/components/tip';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { getLostLabel, getPhotoLabel } from '@/lib/pet-text';
@@ -87,7 +88,7 @@ export default function ElegirMascotaScreen() {
                     ? 'Por enviar'
                     : null;
                 return (
-                  <Pressable
+                  <Press
                     key={pet.id}
                     accessibilityRole="button"
                     accessibilityLabel={status ? `${pet.name}. Ver su reporte` : pet.name}
@@ -102,7 +103,7 @@ export default function ElegirMascotaScreen() {
                     />
                     <Text style={styles.name}>{pet.name}</Text>
                     {status ? <Text style={styles.lost}>{status}</Text> : null}
-                  </Pressable>
+                  </Press>
                 );
               })}
             </View>
@@ -132,7 +133,7 @@ type RowProps = { icon: IconName; color: string; label: string; onPress: () => v
 
 function Row({ icon, color, label, onPress }: RowProps) {
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       onPress={onPress}
       style={[styles.row, { backgroundColor: color }]}>
@@ -141,7 +142,7 @@ function Row({ icon, color, label, onPress }: RowProps) {
       </View>
       <Text style={styles.rowText}>{label}</Text>
       <Icon name="flecha" size={20} />
-    </Pressable>
+    </Press>
   );
 }
 

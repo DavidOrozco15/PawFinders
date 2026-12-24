@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/icon';
+import { Press } from '@/components/press';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { enterFromBottom } from '@/lib/motion';
 
 type AccountScreenProps = {
   title?: string;
@@ -32,13 +34,13 @@ export function AccountScreen({ title, back, step, action, children, footer }: A
         ]}>
         <View style={styles.header}>
           {back ? (
-            <Pressable
+            <Press
               accessibilityRole="button"
               accessibilityLabel={back.label ?? (back.cerrar ? 'Cerrar' : 'Volver')}
               onPress={back.onPress}
               style={styles.headerButton}>
               <Icon name={back.cerrar ? 'equis' : 'volver'} />
-            </Pressable>
+            </Press>
           ) : null}
           {title ? (
             <Text accessibilityRole="header" style={styles.title}>
@@ -51,13 +53,13 @@ export function AccountScreen({ title, back, step, action, children, footer }: A
             </Text>
           ) : null}
           {action ? (
-            <Pressable
+            <Press
               accessibilityRole="button"
               accessibilityLabel={action.label}
               onPress={action.onPress}
               style={styles.headerButton}>
               <Icon name={action.icon} />
-            </Pressable>
+            </Press>
           ) : null}
         </View>
         {step ? (
@@ -78,9 +80,7 @@ export function AccountScreen({ title, back, step, action, children, footer }: A
 export function Hero({ icon, title, color = colors.turquesa, children }: HeroProps) {
   return (
     <>
-      <Animated.View
-        entering={FadeInDown.duration(340)}
-        style={[styles.hero, { backgroundColor: color }]}>
+      <Animated.View entering={enterFromBottom} style={[styles.hero, { backgroundColor: color }]}>
         <Icon name={icon} size={96} strokeWidth={1.6} />
       </Animated.View>
       <View style={styles.heroTexts}>

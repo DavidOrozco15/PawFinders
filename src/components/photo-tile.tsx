@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Photo } from '@/components/photo';
+import { Press } from '@/components/press';
 import { colors, fonts } from '@/constants/theme';
 import type { PhotoDraft } from '@/lib/photos';
 
@@ -18,7 +19,7 @@ export function PhotoTile({ photo, label, reason, onPress }: PhotoTileProps) {
   const hasPhoto = Boolean(photo.uri ?? photo.path);
   return (
     <View style={styles.row}>
-      <Pressable
+      <Press
         accessibilityRole="button"
         accessibilityLabel={hasPhoto ? 'Cambiar foto' : 'Agregar foto'}
         onPress={onPress}>
@@ -36,7 +37,7 @@ export function PhotoTile({ photo, label, reason, onPress }: PhotoTileProps) {
             <Text style={styles.text}>Tomar foto</Text>
           </View>
         )}
-      </Pressable>
+      </Press>
       <Text style={styles.reason}>{hasPhoto ? 'Toca la foto para cambiarla.' : reason}</Text>
     </View>
   );

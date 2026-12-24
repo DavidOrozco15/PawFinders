@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 
+import { Press } from '@/components/press';
 import { colors, fonts } from '@/constants/theme';
 
 const variants = {
@@ -35,17 +36,13 @@ export function Button({
     ? { background: colors.borde, text: colors.tintaSuave }
     : variants[variant];
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
       disabled={disabled || loading}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        { backgroundColor: palette.background },
-        pressed && styles.pressed,
-      ]}>
+      style={[styles.button, { backgroundColor: palette.background }]}>
       {loading ? (
         <ActivityIndicator color={palette.text} />
       ) : (
@@ -54,7 +51,7 @@ export function Button({
           <Text style={[styles.label, { color: palette.text }]}>{label}</Text>
         </>
       )}
-    </Pressable>
+    </Press>
   );
 }
 
@@ -69,6 +66,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
   },
-  pressed: { transform: [{ scale: 0.97 }] },
   label: { fontFamily: fonts.textoFuerte, fontSize: 17, textAlign: 'center' },
 });

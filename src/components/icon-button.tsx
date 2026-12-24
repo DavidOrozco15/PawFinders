@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
+import { Press } from '@/components/press';
 import { colors, radius } from '@/constants/theme';
 
 type IconButtonProps = {
@@ -15,7 +16,7 @@ type IconButtonProps = {
 
 export function IconButton({ icon, label, onPress, active, disabled, style }: IconButtonProps) {
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
@@ -23,7 +24,7 @@ export function IconButton({ icon, label, onPress, active, disabled, style }: Ic
       onPress={onPress}
       style={[styles.button, active && styles.active, style]}>
       <Icon name={icon} color={active ? colors.blanco : colors.tinta} />
-    </Pressable>
+    </Press>
   );
 }
 

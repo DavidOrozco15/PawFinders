@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 
 import { Strong } from '@/components/account-screen';
 import { Button } from '@/components/button';
@@ -20,6 +20,7 @@ import {
   withdrawKeeperPhone,
   type Claim,
 } from '@/lib/claims';
+import { enterInOrder } from '@/lib/motion';
 import { capitalize, getSharePermission } from '@/lib/notice-text';
 import { describeElapsed } from '@/lib/time-text';
 import { useAction } from '@/lib/use-action';
@@ -44,9 +45,7 @@ export function ClaimCard({ claim, secretSign, active, order }: ClaimCardProps) 
   const contact = useClaimantContact(claim.id, accepted);
 
   return (
-    <Animated.View
-      entering={FadeInDown.duration(340).delay(Math.min(order, 6) * 45)}
-      style={styles.card}>
+    <Animated.View entering={enterInOrder(order)} style={styles.card}>
       <View>
         <Text style={styles.name}>{capitalize(who)}</Text>
         <Text style={styles.detail}>

@@ -9,6 +9,7 @@ import { StepCheckbox } from '@/components/step-checkbox';
 import { PostMissing } from '@/components/post-missing';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { firstSteps, useFirstSteps } from '@/lib/first-steps';
+import { EASE_IN_OUT, vibrateLight } from '@/lib/motion';
 import { usePost } from '@/lib/posts';
 import { useSession } from '@/lib/session';
 
@@ -21,7 +22,7 @@ export default function PasosScreen() {
   const { done, toggle } = useFirstSteps(id);
   const part = done.length / firstSteps.length;
   const bar = useAnimatedStyle(() => ({
-    width: withTiming(`${part * 100}%`, { duration: 240 }),
+    width: withTiming(`${part * 100}%`, { duration: 240, easing: EASE_IN_OUT }),
   }));
 
   if (!post) return <PostMissing loaded={post === null} failed={failed} />;
@@ -59,7 +60,10 @@ export default function PasosScreen() {
             checked={done.includes(step.id)}
             // Este reporte ya está publicado.
             fixed={step.id === 'publicar'}
-            onPress={() => toggle(step.id)}
+            onPress={() => {
+              if (!done.includes(step.id)) vibrateLight();
+              toggle(step.id);
+            }}
           />
         ))}
       </View>
