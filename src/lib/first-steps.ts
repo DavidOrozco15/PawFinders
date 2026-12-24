@@ -1,62 +1,46 @@
+import { getGuide, type CatLife, type StepId } from './guide';
+import type { Post } from './posts';
 import { useSession } from './session';
 import { createStoredValue } from './stored-value';
 
-/** BUS-06. Falta que un veterinario revise estos consejos antes de lanzar la app. */
-export const firstSteps = [
-  {
-    id: 'casa',
-    title: 'Busca en casa y en sus escondites',
-    text: 'Llama a tu mascota con calma, con su comida favorita',
-  },
-  {
-    id: 'publicar',
-    title: 'Publica el reporte en PawFinders',
-    text: 'Listo: ya aparece en el mapa de todos',
-  },
-  {
-    id: 'cuadra',
-    title: 'Avisa en tu cuadra y en portería',
-    text: 'Muestra la foto y pide revisar garajes',
-  },
-  {
-    id: 'olor',
-    title: 'Deja su cama o tu ropa en la puerta',
-    text: 'El olor conocido le ayuda a volver',
-  },
-  {
-    id: 'cartel',
-    title: 'Pega un cartel cerca',
-    text: 'Tiendas, veterinarias y parques',
-  },
-  {
-    id: 'refugios',
-    title: 'Visita refugios y veterinarias',
-    text: 'Ve en persona, con una foto',
-  },
-] as const;
-
-export type StepId = (typeof firstSteps)[number]['id'];
-
 const nothingDone: Record<string, StepId[]> = {};
+const nothingKnown: Record<string, CatLife> = {};
 /** Pasos marcados en cada reporte. Solo viven en este teléfono. */
 const store = createStoredValue('primeros-pasos', nothingDone);
-// Con este nombre, el compilador de React sabe que es un hook.
+/** Si el gato de cada reporte vive adentro o sale. Tampoco sale de este teléfono. */
+const catStore = createStoredValue('vida-del-gato', nothingKnown);
+// Con estos nombres, el compilador de React sabe que son hooks.
 const useStore = store.use;
+const useCatStore = catStore.use;
 
 /** Si hay un reporte, publicarlo ya está hecho y no se puede desmarcar. */
 const DONE: StepId = 'publicar';
 
-export function useFirstSteps(postId: string) {
+/** Guía de un reporte, según su mascota, con los pasos que su dueño ya marcó. */
+export function useFirstSteps(post: Post) {
   const uid = useSession().user?.uid;
   const { loaded, value } = useStore();
-  const done: StepId[] = [DONE, ...(value[postId] ?? [])];
+  const { loaded: catLoaded, value: lives } = useCatStore();
+  const catLife = lives[post.id] ?? null;
+  const guide = getGuide(post, catLife);
+  const marked = value[post.id] ?? [];
+  // Al cambiar de guía se conservan las marcas de la otra, pero no cuentan en esta.
+  const done = guide.steps.map(({ id }) => id).filter((id) => id === DONE || marked.includes(id));
+
   const toggle = (id: StepId) => {
     if (!uid || !loaded || id === DONE) return;
     // Lee lo más nuevo: dos toques seguidos no deben pisarse.
     const saved = store.get().value;
-    const marked = saved[postId] ?? [];
-    const next = marked.includes(id) ? marked.filter((item) => item !== id) : [...marked, id];
-    store.save(uid, { ...saved, [postId]: next });
+    const before = saved[post.id] ?? [];
+    const next = before.includes(id) ? before.filter((item) => item !== id) : [...before, id];
+    store.save(uid, { ...saved, [post.id]: next });
   };
-  return { done, toggle };
+
+  const setCatLife = (life: CatLife | null) => {
+    if (!uid || !catLoaded) return;
+    const { [post.id]: _, ...others } = catStore.get().value;
+    catStore.save(uid, life ? { ...others, [post.id]: life } : others);
+  };
+
+  return { guide, done, toggle, catLife, setCatLife };
 }

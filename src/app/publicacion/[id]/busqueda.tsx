@@ -13,7 +13,7 @@ import { StatusBadge } from '@/components/status-badge';
 import { StillSearching } from '@/components/still-searching';
 import { TrailMap } from '@/components/trail-map';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
-import { firstSteps, useFirstSteps } from '@/lib/first-steps';
+import { useFirstSteps } from '@/lib/first-steps';
 import { usePostMatches } from '@/lib/match-list';
 import { describeMatches, getOpenMatches, isMatchUnread } from '@/lib/match-text';
 import { enterInOrder } from '@/lib/motion';
@@ -48,7 +48,7 @@ function SearchPanel({ post }: { post: Post }) {
   const { data: matches } = usePostMatches(post.id);
   const similar = getOpenMatches(matches);
   const newSimilar = similar.filter(isMatchUnread).length;
-  const { done } = useFirstSteps(post.id);
+  const { guide, done } = useFirstSteps(post);
   const params = { id: post.id };
   const trail = buildTrail(post, sightings ?? [], notices ?? []);
   const clues = sightings?.length ?? 0;
@@ -175,7 +175,7 @@ function SearchPanel({ post }: { post: Post }) {
                 <View>
                   <Text style={styles.tileTitle}>Primeros pasos</Text>
                   <Text style={styles.tileText}>
-                    {done.length} de {firstSteps.length} listos
+                    {done.length} de {guide.steps.length} listos
                   </Text>
                 </View>
               </Press>

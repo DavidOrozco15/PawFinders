@@ -122,7 +122,9 @@ Cada autorización para compartir un teléfono queda en `users/{uid}/phoneShares
 | `npm run demo:pista`    | Alguien vio a tu mascota. Cada vez agrega una pista más nueva, hasta 4. La primera lleva foto |
 | `npm run demo:ve-pista` | Muestra tu última pista como la ve el dueño inventado, y si una persona ajena la puede abrir  |
 
-Cada persona puede enviar 10 pistas al día. El límite lo aplican las reglas con `users/{uid}/limits/sightings`. Los primeros pasos marcados se guardan solo en el teléfono, y sus consejos necesitan la revisión de un veterinario antes del lanzamiento.
+Cada persona puede enviar 10 pistas al día. El límite lo aplican las reglas con `users/{uid}/limits/sightings`.
+
+**Primeros pasos.** La guía cambia con la especie y con "Si alguien la ve": hay una para perros, otra para gatos y otra para las demás mascotas, y cada una tiene su versión para las asustadizas o que no se deben perseguir. Al dueño de un gato le pregunta además si vive adentro o sale, porque de eso depende hasta dónde buscar. Esa respuesta y los pasos marcados se guardan solo en el teléfono. Los textos y sus fuentes están en `src/lib/guide.ts` y necesitan la revisión de un veterinario antes del lanzamiento.
 
 ## Mascotas encontradas y reclamos
 
@@ -303,7 +305,7 @@ GitHub las corre todas en cada pull request.
 - `web`: archivos fijos del sitio, como las letras la página para borrar la cuenta y el panel administrativo.
 - `src/lib/share.ts`: compartir por WhatsApp, otras apps o enlace.
 - `src/lib/print-poster.ts` y `src/lib/poster-html.ts`: cartel para imprimir. `src/components/poster.tsx` es el que se envía como imagen.
-- `src/lib/first-steps.ts`: primeros pasos de cada reporte.
+- `src/lib/guide.ts`: primeros pasos según la mascota. `src/lib/first-steps.ts` guarda los que ya se marcaron.
 - `src/lib/nearby.ts`: filtros, búsqueda y grupos de marcadores.
 - `src/lib/user-position.ts`: ubicación de la persona, solo con la app abierta.
 - `src/lib/post-draft.ts`: reporte sin publicar, guardado en el teléfono.
