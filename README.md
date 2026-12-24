@@ -157,6 +157,8 @@ Expo Go no recibe notificaciones en Android, así que hace falta instalar una ap
 
 La app se crea una sola vez: los cambios de código le llegan por `npm start`. Solo hay que crearla de nuevo si cambian `app.json`, las claves o una librería con código nativo.
 
+Al abrirla por primera vez, acepta el permiso de red local. Si dice `failed to connect` aunque la dirección abra en el navegador del teléfono, falta ese permiso: en Ajustes, Aplicaciones, PawFinders, Permisos, permite "Dispositivos cercanos" o "Red local", toca "Forzar detención" y abre la app otra vez. Android 17 lo exige para llegar al computador.
+
 Con los avisos activados y una zona elegida en la app, estos comandos hacen de otra persona:
 
 | Comando                    | Qué hace                                                         |
