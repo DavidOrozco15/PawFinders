@@ -1,0 +1,10 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Todo empieza cerrado. Cada módulo abre solo lo que necesita y agrega su prueba.
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

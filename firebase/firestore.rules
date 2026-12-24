@@ -1,0 +1,10 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Todo empieza cerrado. Cada módulo abre solo lo que necesita y agrega su prueba.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
