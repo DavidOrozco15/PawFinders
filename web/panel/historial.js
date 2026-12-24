@@ -1,11 +1,12 @@
 // Todo lo que se hizo desde el panel.
 import { get } from './api.js';
-import { findPost, findUser, getPetName } from './datos.js';
+import { findAnnouncement, findPost, findUser, getPetName } from './datos.js';
 import { actions, caseStatuses, removalNames, suspensionReasons } from './textos.js';
 import { describeDate, element, link, muted, select, table } from './ui.js';
 
 const filters = { action: '', page: 0 };
 const aboutUsers = ['suspender', 'reactivar', 'borrar-cuenta', 'nota'];
+const aboutAnnouncements = ['anunciar', 'corregir-anuncio', 'borrar-anuncio'];
 
 function describe({ action, reason, days, to, replied }) {
   if (action === 'caso') return `Quedó: ${caseStatuses[to]}${replied ? '. Respondiste' : ''}`;
@@ -21,7 +22,9 @@ function renderTarget({ action, target }) {
   if (action === 'caso') return link(`#/quejas/${target}`, 'Ver caso');
   const [found, href, name] = aboutUsers.includes(action)
     ? [findUser(target), 'usuarios', (user) => user.name || user.email]
-    : [findPost(target), 'mascotas', getPetName];
+    : aboutAnnouncements.includes(action)
+      ? [findAnnouncement(target), 'anuncios', ({ title }) => title]
+      : [findPost(target), 'mascotas', getPetName];
   return found ? link(`#/${href}/${target}`, name(found)) : 'Ya no existe';
 }
 

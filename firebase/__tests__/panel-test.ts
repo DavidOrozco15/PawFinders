@@ -11,6 +11,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  type DocumentData,
   getDoc,
   GeoPoint,
   getDocs,
@@ -94,6 +95,31 @@ describe('PER-05: reglas de Escríbenos', () => {
     await assertFails(send('uno', 1, complaint(), as('eva')));
     await assertFails(send('uno', 1, complaint(), as('ana', { email_verified: false })));
     await assertFails(setDoc(doc(as('ana'), 'complaints/uno'), complaint()));
+  });
+
+  it('quien escribió solo puede marcar que leyó la respuesta', async () => {
+    await assertSucceeds(send('uno', 1));
+    const ref = (db: ReturnType<typeof as>) => doc(db, 'complaints/uno');
+    await assertSucceeds(updateDoc(ref(as('ana')), { seenAt: serverTimestamp() }));
+    // También si está suspendida: así lee la respuesta a su reclamo.
+    const suspended = as('ana', { suspended: true });
+    await assertSucceeds(updateDoc(ref(suspended), { seenAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref(as('ana')), { seenAt: Timestamp.fromMillis(0) }));
+    await assertFails(updateDoc(ref(as('ana')), { seenAt: serverTimestamp(), text: 'Otro texto' }));
+    await assertFails(updateDoc(ref(as('eva')), { seenAt: serverTimestamp() }));
+  });
+
+  it('los anuncios los lee cualquier cuenta activa, y desde la app nadie los escribe', async () => {
+    await seed('announcements/uno', { title: 'Caminata', until: Timestamp.now() });
+    await assertSucceeds(getDocs(collection(as('ana'), 'announcements')));
+    for (const db of [as('ana', { suspended: true }), as('ana', { email_verified: false })]) {
+      await assertFails(getDoc(doc(db, 'announcements/uno')));
+    }
+    for (const db of [as('ana'), as('ana', { admin: true })]) {
+      await assertFails(setDoc(doc(db, 'announcements/dos'), { title: 'Hola' }));
+      await assertFails(updateDoc(doc(db, 'announcements/uno'), { title: 'Hola' }));
+      await assertFails(deleteDoc(doc(db, 'announcements/uno')));
+    }
   });
 
   it('SEG-08: deja enviar 5 al día', async () => {
@@ -252,7 +278,7 @@ describe('CON-08: servidor del panel', () => {
   const save = (path: string, data: object) =>
     env.withSecurityRulesDisabled((context) => setDoc(doc(context.firestore(), path), data));
   const read = async (path: string) => {
-    let data;
+    let data: DocumentData | undefined;
     await env.withSecurityRulesDisabled(async (context) => {
       data = (await getDoc(doc(context.firestore(), path))).data();
     });
@@ -383,6 +409,81 @@ describe('CON-08: servidor del panel', () => {
     expect((await call('caso?id=mensaje_no-existe', owner.token)).status).toBe(404);
     expect((await call('caso?id=../users/x', owner.token)).status).toBe(404);
   }, 40_000);
+
+  it('publica, corrige y borra anuncios', async () => {
+    const owner = await createAccount('dueno-anuncios', { admin: true });
+    const other = await createAccount('otra-anuncios');
+    const id = `anuncio-${mark}`;
+    const photo = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString('base64');
+    const startsAt = Date.now() + 24 * 60 * 60 * 1000;
+    const event = {
+      kind: 'evento',
+      title: ' Jornada de vacunación ',
+      text: 'Lleva el carné.',
+      place: 'Parque San Pío',
+      startsAt,
+      until: startsAt + 1000,
+      link: 'https://ejemplo.com',
+    };
+    const act = async (body: object, token = owner.token) =>
+      (await call(`anuncio?id=${id}`, token, body)).status;
+    const publish = { action: 'publicar', ...event, photo, notify: true };
+
+    expect(await act(publish, other.token)).toBe(403);
+    for (const changes of [
+      { kind: 'publicidad' },
+      { title: '  ' },
+      { title: 'a'.repeat(81) },
+      { text: 'a'.repeat(2001) },
+      { startsAt: null },
+      { until: startsAt - 1 },
+      { startsAt: 0, until: Date.now() - 1000 },
+      { link: 'http://ejemplo.com' },
+      { link: 'javascript:alert(1)' },
+      { photo: Buffer.from('<svg>').toString('base64') },
+      { notify: 'sí' },
+      { action: 'constructor' },
+    ]) {
+      expect(await act({ ...publish, ...changes })).toBe(400);
+    }
+    expect(await read(`announcements/${id}`)).toBeUndefined();
+
+    expect(await act(publish)).toBe(200);
+    const saved = await read(`announcements/${id}`);
+    expect(saved).toMatchObject({ title: 'Jornada de vacunación', place: event.place });
+    // Un envío repetido no lo cambia ni lo notifica otra vez.
+    expect(await act({ ...publish, title: 'Otro' })).toBe(200);
+    expect(await read(`announcements/${id}`)).toMatchObject({
+      title: saved?.title,
+      photoPath: saved?.photoPath,
+    });
+    const readPhoto = () =>
+      fetch(`${WEB}/panel/api/foto?tipo=anuncio&id=${id}`, {
+        headers: { Authorization: `Bearer ${owner.token}` },
+      }).then(({ status }) => status);
+    expect(await readPhoto()).toBe(200);
+    const find = async () =>
+      (await call('datos', owner.token)).data.announcements.find(
+        (item: { id: string }) => item.id === id,
+      );
+    expect(await find()).toMatchObject({ startsAt, hasPhoto: true, notify: true });
+
+    // Sin `photo` se queda la misma. Una noticia no guarda fecha ni lugar.
+    const news = { ...event, action: 'corregir', kind: 'noticia', title: 'Vacunas' };
+    expect(await act(news)).toBe(200);
+    expect(await find()).toMatchObject({
+      title: 'Vacunas',
+      startsAt: null,
+      place: '',
+      hasPhoto: true,
+    });
+    expect(await act({ ...news, photo: null })).toBe(200);
+    expect(await find()).toMatchObject({ hasPhoto: false });
+
+    expect(await act({ action: 'borrar' })).toBe(200);
+    expect(await find()).toBeUndefined();
+    expect(await act({ action: 'borrar' })).toBe(404);
+  }, 60_000);
 
   const savePost = (id: string, ownerId: string, changes = {}) =>
     save(`posts/${id}`, {

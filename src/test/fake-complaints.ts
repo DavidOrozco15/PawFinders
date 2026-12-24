@@ -19,6 +19,13 @@ export const fakeComplaints = {
 let created = 0;
 
 export const fakeComplaintsModule = {
+  markReply: jest.fn(async (id: string) =>
+    fakeComplaints.set(
+      complaints.map((complaint) =>
+        complaint.id === id ? { ...complaint, unread: false } : complaint,
+      ),
+    ),
+  ),
   createComplaintId: () => `mensaje-${++created}`,
   watchComplaints: (_: string, onChange: (state: Watched<Complaint[]>) => void) => {
     const send = () => onChange({ data: complaints, failed: false });
@@ -29,6 +36,9 @@ export const fakeComplaintsModule = {
     };
   },
   sendComplaint: jest.fn(async (_: string, complaint: NewComplaint) =>
-    fakeComplaints.set([{ ...complaint, createdAt: new Date(), reply: '' }, ...complaints]),
+    fakeComplaints.set([
+      { ...complaint, createdAt: new Date(), reply: '', unread: false, repliedAt: null },
+      ...complaints,
+    ]),
   ),
 };

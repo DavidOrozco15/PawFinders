@@ -442,6 +442,12 @@ label.pila {
   background: #0e6b64;
   color: #fff;
 }
+.estado.consejo {
+  background: #cff1ef;
+}
+.estado.evento {
+  background: #f2bb16;
+}
 .estado.retirada,
 .estado.suspendida {
   background: #f9deda;
@@ -1102,6 +1108,54 @@ a.boton.contorno {
 }
 .pin.abierto {
   outline: 4px solid #12302e;
+}
+
+.vista-fija {
+  position: sticky;
+  top: 0;
+  align-self: start;
+}
+.vista {
+  max-width: 380px;
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  border-radius: 28px;
+  background: #f1ede2;
+  overflow-wrap: anywhere;
+}
+.vista h3 {
+  margin: 0;
+  font-family: Fredoka, Roboto, Arial, sans-serif;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.vista-foto {
+  width: 100%;
+  max-height: 260px;
+  border-radius: 22px;
+  object-fit: cover;
+}
+.vista-datos {
+  width: 100%;
+  padding: 14px 16px;
+  display: grid;
+  border-radius: 20px;
+  background: #fff;
+}
+.mensaje-vista {
+  white-space: pre-wrap;
+}
+.vista-boton {
+  width: 100%;
+  padding: 12px;
+  border-radius: 24px;
+  background: #0e6b64;
+  color: #fff;
+  font-weight: 800;
+  text-align: center;
 }
 
 @media (max-width: 1180px) {

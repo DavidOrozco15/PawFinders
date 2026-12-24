@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { AccountScreen, Strong } from '@/components/account-screen';
@@ -14,6 +14,7 @@ import {
   complaintKinds,
   createComplaintId,
   getComplaintTextError,
+  markReply,
   MAX_COMPLAINT_TEXT,
   sendComplaint,
   watchComplaints,
@@ -40,6 +41,12 @@ export default function EscribenosScreen() {
   const [checked, setChecked] = useState(false);
   const [sent, setSent] = useState(false);
   const textError = getComplaintTextError(text);
+
+  const unread = complaints.data?.filter((complaint) => complaint.unread).map(({ id }) => id);
+  const unreadIds = unread?.join() ?? '';
+  useEffect(() => {
+    if (unreadIds) unreadIds.split(',').forEach((item) => markReply(item));
+  }, [unreadIds]);
 
   const submit = async () => {
     setChecked(true);

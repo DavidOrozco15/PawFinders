@@ -5,6 +5,7 @@ import {
   query,
   runTransaction,
   serverTimestamp,
+  updateDoc,
   where,
   type DocumentData,
 } from 'firebase/firestore';
@@ -33,6 +34,9 @@ export type Complaint = {
   createdAt: Date;
   /** Vacía mientras no haya respuesta. */
   reply: string;
+  /** Hay una respuesta que la persona no ha visto. */
+  unread: boolean;
+  repliedAt: Date | null;
 };
 
 export type NewComplaint = Pick<Complaint, 'id' | 'kind' | 'text'>;
@@ -53,7 +57,13 @@ const readComplaint = (id: string, data: DocumentData): Complaint => ({
   text: data.text,
   createdAt: data.createdAt.toDate(),
   reply: data.reply ?? '',
+  unread: Boolean(data.reply && !(data.seenAt >= data.repliedAt)),
+  repliedAt: data.repliedAt?.toDate() ?? null,
 });
+
+/** Marca la respuesta como leída. Si falla, se intenta la próxima vez que se abra. */
+export const markReply = (id: string) =>
+  updateDoc(doc(db, 'complaints', id), { seenAt: serverTimestamp() }).catch(() => {});
 
 /** Mensajes que envió la persona, en vivo, del más reciente al más antiguo. */
 export const watchComplaints = (uid: string, onChange: (state: Watched<Complaint[]>) => void) =>

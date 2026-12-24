@@ -38,6 +38,8 @@ export type AlertChoices = {
   species: Species[];
   sightings: boolean;
   reunions: boolean;
+  /** Eventos, noticias y consejos del dueño de la app. */
+  announcements: boolean;
   quiet: boolean;
 };
 
@@ -55,6 +57,7 @@ export const defaultAlertSettings: AlertSettings = {
   species: ['perro', 'gato', 'otra'],
   sightings: true,
   reunions: true,
+  announcements: true,
   quiet: true,
 };
 
@@ -64,6 +67,8 @@ const getConsentRef = (uid: string, id: string) => doc(db, 'users', uid, 'zoneCo
 function readSettings(data: DocumentData | undefined): AlertSettings {
   if (!data) return defaultAlertSettings;
   const { source, location, place, km, species, sightings, reunions, quiet, zoneConsentId } = data;
+  // Quien guardó sus ajustes antes de que existieran los anuncios no tiene este dato.
+  const { announcements = true } = data;
   return {
     zone: source && {
       source,
@@ -75,6 +80,7 @@ function readSettings(data: DocumentData | undefined): AlertSettings {
     species,
     sightings,
     reunions,
+    announcements,
     quiet,
   };
 }

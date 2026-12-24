@@ -1,11 +1,11 @@
 // NOT-02: lo que dice cada notificación. Se ve en la pantalla bloqueada, así que nunca lleva
 // teléfonos, notas, señas ni el lugar exacto.
 import { getAskTitle } from './freshness.js';
-import { describePet, getArea } from './public-post.js';
+import { describePet, getArea, months } from './public-post.js';
 import { describeDistance } from './zone.js';
 
 /**
- * @typedef {'mascota' | 'pistas' | 'cerca' | 'reencuentros' | 'noche'} Channel
+ * @typedef {'mascota' | 'pistas' | 'cerca' | 'reencuentros' | 'anuncios' | 'noche'} Channel
  * @typedef {{ title: string, message: string, path: string, channel: Channel }} Message
  */
 
@@ -187,6 +187,38 @@ export function describeNearby(id, post, distance) {
     channel: 'cerca',
   };
 }
+
+/** Largo máximo del texto de un anuncio en la notificación. Completo se lee en la app. */
+const MAX_PREVIEW = 120;
+/** Hora de Colombia, sin importar dónde corra el servidor. */
+const COLOMBIA = -5 * 60 * 60 * 1000;
+
+/**
+ * Anuncio del dueño de la app para todos. De un evento dice el día y el lugar.
+ * @returns {Message}
+ */
+export function describeAnnouncement(id, { kind, title, text, place, startsAt }) {
+  const day = startsAt && new Date(startsAt.toMillis() + COLOMBIA);
+  const [first] = text.split('\n');
+  const message =
+    kind === 'evento' && day
+      ? `${day.getUTCDate()} de ${months[day.getUTCMonth()]}${place ? `, ${place}` : ''}`
+      : first.length > MAX_PREVIEW
+        ? `${first.slice(0, MAX_PREVIEW - 1).trimEnd()}…`
+        : first;
+  return { title, message, path: `/anuncio/${id}`, channel: 'anuncios' };
+}
+
+/**
+ * La respuesta no va en el texto: puede ser privada.
+ * @returns {Message}
+ */
+export const describeReply = () => ({
+  title: 'Respondimos tu mensaje',
+  message: 'Léelo en Escríbenos.',
+  path: '/escribenos',
+  channel: 'mascota',
+});
 
 /** @returns {Message} */
 export const describeReunion = (id, { petName }) => ({

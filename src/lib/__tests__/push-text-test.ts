@@ -1,4 +1,5 @@
 import {
+  describeAnnouncement,
   describeClaimChange,
   describeNearby,
   describeNotice,
@@ -27,6 +28,24 @@ describe('NOT-02: textos de las notificaciones', () => {
     expect(message.title).toBe('Ana tiene a Toby');
     expect(message.path).toBe('/publicacion/toby/avisos');
     expect(JSON.stringify(message)).not.toMatch(/Calle|portería/);
+  });
+
+  it('de un evento dice el día en Colombia y el lugar; de lo demás, el comienzo', () => {
+    // 8 p. m. del 9 de enero en Colombia ya es 10 de enero en el servidor.
+    const startsAt = { toMillis: () => Date.parse('2027-01-10T01:00:00Z') };
+    const event = { kind: 'evento', title: 'Caminata', text: 'Trae agua.', place: 'Parque' };
+    expect(describeAnnouncement('uno', { ...event, startsAt })).toEqual({
+      title: 'Caminata',
+      message: '9 de enero, Parque',
+      path: '/anuncio/uno',
+      channel: 'anuncios',
+    });
+    const news = { ...event, kind: 'noticia', place: '', startsAt: null };
+    expect(describeAnnouncement('uno', { ...news, text: 'Primera\nSegunda' }).message).toBe(
+      'Primera',
+    );
+    const { message } = describeAnnouncement('uno', { ...news, text: 'a'.repeat(300) });
+    expect(message).toHaveLength(120);
   });
 
   it('le cuenta a quien avisó que el dueño compartió su número, sin el número', () => {

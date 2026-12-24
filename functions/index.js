@@ -7,6 +7,7 @@ import { onRequest } from 'firebase-functions/https';
 import { onSchedule } from 'firebase-functions/scheduler';
 
 import { deleteAccount, readRequester } from './account.js';
+import { changeAnnouncement } from './announcements.js';
 import { cleanClosedCases, clearClosedPost } from './cleanup.js';
 import { changePost, changeUser, liftExpired, removeMessage } from './moderation.js';
 import { readCase, readOwner, saveCase } from './panel.js';
@@ -23,6 +24,7 @@ import { renderClosed, renderError, renderMissing, renderPost } from './page.js'
 initializeApp();
 
 export * from './alerts.js';
+export { avisarAnuncio, avisarRespuesta } from './announcements.js';
 export * from './matches.js';
 export { preguntarSiSigue } from './reminders.js';
 
@@ -179,6 +181,10 @@ export const panel = onRequest(
           return;
         case 'POST /mensaje':
           await removeMessage(owner, id, request.body);
+          response.json({ done: true });
+          return;
+        case 'POST /anuncio':
+          await changeAnnouncement(owner, id, request.body);
           response.json({ done: true });
           return;
         case 'GET /historial':

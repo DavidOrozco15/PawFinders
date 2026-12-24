@@ -55,6 +55,10 @@ jest.mock('@/lib/complaints', () => ({
 }));
 jest.mock('@/lib/near-alerts', () => jest.requireActual('@/test/fake-alerts').fakeNearModule);
 jest.mock('@/lib/matches', () => jest.requireActual('@/test/fake-matches').fakeMatchesModule);
+jest.mock(
+  '@/lib/announcements',
+  () => jest.requireActual('@/test/fake-announcements').fakeAnnouncementsModule,
+);
 jest.mock('@/lib/claims', () => jest.requireActual('@/test/fake-claims').fakeClaimsModule);
 jest.mock('@/lib/sightings', () => jest.requireActual('@/test/fake-sightings').fakeSightingsModule);
 jest.mock('@/lib/photos', () => ({
@@ -389,10 +393,34 @@ describe('PER-05: Escríbenos', () => {
           text: 'Quiero poner dos fotos',
           createdAt: new Date(),
           reply: 'Buena idea, lo haremos.',
+          unread: true,
+          repliedAt: new Date(),
         },
       ]),
     );
     expect(screen.getByText('Buena idea, lo haremos.')).toBeOnTheScreen();
+    await waitFor(() => expect(fakeComplaintsModule.markReply).toHaveBeenCalledWith('uno'));
+  });
+
+  it('la respuesta sale en Avisos hasta que se lee', async () => {
+    fakeComplaints.set([
+      {
+        id: 'uno',
+        kind: 'queja',
+        text: 'No me llegan avisos',
+        createdAt: new Date(),
+        reply: 'Ya quedó.',
+        unread: true,
+        repliedAt: new Date(),
+      },
+    ]);
+    await open('/avisos');
+    expect(screen.getByRole('tab', { name: 'Avisos, 1 sin leer' })).toBeOnTheScreen();
+    await press('Respondimos tu mensaje. Sin leer');
+    await at('/escribenos');
+    expect(await screen.findByText('Ya quedó.')).toBeOnTheScreen();
+    await act(async () => router.back());
+    expect(await screen.findByRole('tab', { name: 'Avisos' })).toBeOnTheScreen();
   });
 
   it('si falla el envío no pierde lo escrito y lo repite con el mismo código', async () => {

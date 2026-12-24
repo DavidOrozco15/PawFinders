@@ -51,6 +51,7 @@ export const suspensionReasons = {
 };
 export const removalNames = { ...removalReasons, suspension: 'Su cuenta está suspendida' };
 export const claimAnswers = { aceptado: 'Aceptado', rechazado: 'La seña no coincidió' };
+export const announcementKinds = { evento: 'Evento', noticia: 'Noticia', consejo: 'Consejo' };
 export const actions = {
   caso: 'Atendiste un caso',
   retirar: 'Retiraste una publicación',
@@ -64,5 +65,8 @@ export const actions = {
   reactivar: 'Reactivaste una cuenta',
   'borrar-cuenta': 'Borraste una cuenta',
   nota: 'Escribiste una nota',
+  anunciar: 'Publicaste un anuncio',
+  'corregir-anuncio': 'Corregiste un anuncio',
+  'borrar-anuncio': 'Borraste un anuncio',
 };
 export const NO_CITY = 'Otra zona';

@@ -25,6 +25,7 @@ async function createChannels() {
     ['pistas', 'Pistas de mis publicaciones', AndroidImportance.HIGH],
     ['cerca', 'Mascotas perdidas cerca', AndroidImportance.HIGH],
     ['reencuentros', 'Reencuentros en mi zona', AndroidImportance.DEFAULT],
+    ['anuncios', 'Eventos, noticias y consejos', AndroidImportance.DEFAULT],
     ['noche', 'De noche, sin sonido', AndroidImportance.LOW],
   ] as const;
   await Promise.all(

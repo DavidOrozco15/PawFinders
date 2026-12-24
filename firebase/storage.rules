@@ -37,6 +37,11 @@ service firebase.storage {
       allow create: if isOwner(uid) && isNewPhoto();
     }
 
+    // La foto de un anuncio la sube el panel del dueño.
+    match /announcements/{announcementId}/{photo} {
+      allow get: if isActive();
+    }
+
     // CON-03: la foto de un aviso solo la ven quien lo envió y el dueño de la mascota.
     match /notices/{ownerId}/{finderId}/{postId}/{photo} {
       allow get, delete: if isOwner(ownerId) || isOwner(finderId);
