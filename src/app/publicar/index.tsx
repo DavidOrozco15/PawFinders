@@ -5,7 +5,7 @@ import { AccountScreen } from '@/components/account-screen';
 import { Icon, type IconName } from '@/components/icon';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 
-/** PUB-01: qué se reporta. "Está conmigo" llega con el módulo 8. */
+/** PUB-01: qué se reporta. */
 export default function PublicarScreen() {
   const router = useRouter();
   return (
@@ -33,6 +33,7 @@ export default function PublicarScreen() {
             color={colors.turquesaClaro}
           />
           <Option
+            href="/publicar/encontrada"
             icon="corazon"
             title="Está conmigo"
             text="Buscamos a su familia."
@@ -58,8 +59,7 @@ export default function PublicarScreen() {
 }
 
 type OptionProps = {
-  /** Sin destino, la opción aparece como "Muy pronto". */
-  href?: Href;
+  href: Href;
   icon: IconName;
   title: string;
   text: string;
@@ -72,16 +72,11 @@ function Option({ href, icon, title, text, color, style }: OptionProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={href ? title : `${title}. Muy pronto`}
-      accessibilityState={{ disabled: !href }}
-      disabled={!href}
-      onPress={() => href && router.push(href)}
+      accessibilityLabel={title}
+      onPress={() => router.push(href)}
       style={[styles.option, { backgroundColor: color }, style]}>
-      <View style={styles.optionTop}>
-        <View style={styles.icon}>
-          <Icon name={icon} />
-        </View>
-        {href ? null : <Text style={styles.soon}>Muy pronto</Text>}
+      <View style={styles.icon}>
+        <Icon name={icon} />
       </View>
       <View style={styles.optionText}>
         <Text style={styles.title}>{title}</Text>
@@ -104,7 +99,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   main: { flexBasis: 'auto', minHeight: 210 },
-  optionTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   optionText: { gap: 4 },
   icon: {
     width: 44,
@@ -114,7 +108,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  soon: { flex: 1, fontFamily: fonts.textoFuerte, fontSize: 14, color: colors.tinta },
   title: { fontFamily: fonts.titulo, fontSize: 22, lineHeight: 26, color: colors.tinta },
   text: { fontFamily: fonts.textoSemi, fontSize: 15, lineHeight: 20, color: colors.tinta },
   help: {

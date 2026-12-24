@@ -34,7 +34,7 @@ import {
   type NearbyPost,
   type Region,
 } from '@/lib/nearby';
-import { describePet, getStatusLabel, matchSex } from '@/lib/pet-text';
+import { describePet, getPostTitle, getStatusLabel, matchSex } from '@/lib/pet-text';
 import { useSession } from '@/lib/session';
 import { createStoredValue } from '@/lib/stored-value';
 import { describeElapsed } from '@/lib/time-text';
@@ -353,7 +353,7 @@ function PostCard({ post, own, onClose }: { post: NearbyPost; own: boolean; onCl
         <View style={styles.cardText}>
           <View style={styles.cardHeading}>
             <Text accessibilityRole="header" style={styles.cardName}>
-              {post.name || 'Sin nombre'}
+              {getPostTitle(post)}
             </Text>
             <IconButton
               icon="equis"

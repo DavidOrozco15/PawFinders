@@ -32,6 +32,7 @@ export default function CerrarScreen() {
     return <Redirect href={{ pathname: '/publicacion/[id]', params: { id } }} />;
   }
 
+  const found = post.status === 'encontrada' || post.returnedBy === 'familia';
   const options = [
     { value: 'aviso', label: 'Con un aviso' },
     { value: 'sola', label: `Volvió ${matchSex(post.sex, 'sola')}` },
@@ -42,7 +43,7 @@ export default function CerrarScreen() {
     setError(null);
     setClosing(true);
     try {
-      await closePost(id, returnedBy);
+      await closePost(id, found ? 'familia' : returnedBy);
       router.replace({ pathname: '/publicacion/[id]/reencuentro', params: { id } });
     } catch (cause) {
       setError(getSaveErrorMessage(cause));
@@ -63,21 +64,27 @@ export default function CerrarScreen() {
         entering={FadeInDown.duration(320)}
         style={[styles.sheet, { paddingBottom: insets.bottom + spacing.md }]}>
         <Text accessibilityRole="header" style={styles.title}>
-          ¿{post.name || 'Tu mascota'} ya está en casa?
+          {found ? '¿Ya está con su familia?' : `¿${post.name || 'Tu mascota'} ya está en casa?`}
         </Text>
         <Text style={styles.text}>
           Cerramos el reporte y dejamos de mostrar el lugar y los detalles. No se puede volver a
           abrir.
         </Text>
-        <Chips
-          label="¿Cómo volvió? (opcional)"
-          options={options}
-          value={returnedBy}
-          onChange={setReturnedBy}
-        />
+        {found ? null : (
+          <Chips
+            label="¿Cómo volvió? (opcional)"
+            options={options}
+            value={returnedBy}
+            onChange={setReturnedBy}
+          />
+        )}
         <View style={styles.buttons}>
           {error ? <FieldError>{error}</FieldError> : null}
-          <Button label="Sí, ya está en casa" onPress={close} loading={closing} />
+          <Button
+            label={found ? `Sí, ya ${matchSex(post.sex, 'la')} entregué` : 'Sí, ya está en casa'}
+            onPress={close}
+            loading={closing}
+          />
           <Button
             label="Todavía no"
             variant="texto"

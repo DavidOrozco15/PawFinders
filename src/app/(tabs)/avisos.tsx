@@ -6,6 +6,9 @@ import { Icon, type IconName } from '@/components/icon';
 import { LoadState } from '@/components/load-state';
 import { Photo } from '@/components/photo';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { useClaims } from '@/lib/claim-list';
+import { getClaimNewsDate, getKeeperName, isClaimAnswerUnread } from '@/lib/claim-text';
+import type { Claim } from '@/lib/claims';
 import { useNotices } from '@/lib/notice-list';
 import {
   capitalize,
@@ -87,18 +90,55 @@ const describeSentSighting = (sighting: Sighting): Item => ({
   href: { pathname: '/pista/[id]', params: { id: sighting.id } },
 });
 
+const describeReceivedClaim = (claim: Claim): Item => ({
+  key: `reclamo-recibido-${claim.id}`,
+  title: `${capitalize(claim.claimantName || 'alguien')} dice que es su mascota`,
+  detail: `“${claim.sign}”`,
+  date: claim.createdAt,
+  unread: !claim.openedAt,
+  photoPath: claim.photoPath,
+  icon: 'escudo',
+  href: { pathname: '/publicacion/[id]/reclamos', params: { id: claim.postId } },
+});
+
+function describeSentClaim(claim: Claim): Item {
+  const [title, detail] = claim.keeperContact
+    ? [`${capitalize(getKeeperName(claim))} compartió su número`, 'Tu seña coincide']
+    : claim.answer === 'aceptado'
+      ? ['Tu seña coincide', 'Quien la cuida aceptó tu reclamo']
+      : claim.answer === 'rechazado'
+        ? ['Tu seña no coincidió', 'Quien la cuida no aceptó tu reclamo']
+        : [
+            'Reclamaste una mascota encontrada',
+            claim.openedAt ? 'Quien la cuida ya lo abrió' : 'Quien la cuida aún no lo ha abierto',
+          ];
+  return {
+    key: `reclamo-enviado-${claim.id}`,
+    title,
+    detail,
+    date: getClaimNewsDate(claim) ?? claim.createdAt,
+    unread: isClaimAnswerUnread(claim),
+    photoPath: claim.photoPath,
+    icon: 'escudo',
+    href: { pathname: '/reclamo/[id]', params: { id: claim.id } },
+  };
+}
+
 /** NOT-02 dentro de la app. Los reportes cercanos y los filtros llegan con el módulo 10. */
 export default function AvisosScreen() {
   const insets = useSafeAreaInsets();
   const { received, sent } = useNotices();
   const sightings = useSightings();
-  const lists = [received, sent, sightings.received, sightings.sent];
+  const claims = useClaims();
+  const lists = [received, sent, sightings.received, sightings.sent, claims.received, claims.sent];
   const loaded = lists.every(({ data }) => data);
   const items = [
     ...(received.data ?? []).map(describeReceived),
     ...(sent.data ?? []).map(describeSent),
     ...(sightings.received.data ?? []).map(describeReceivedSighting),
     ...(sightings.sent.data ?? []).map(describeSentSighting),
+    ...(claims.received.data ?? []).map(describeReceivedClaim),
+    ...(claims.sent.data ?? []).map(describeSentClaim),
   ].sort((a, b) => b.date.getTime() - a.date.getTime());
 
   return (
@@ -118,8 +158,8 @@ export default function AvisosScreen() {
             <Text style={styles.emptyTitle}>No tienes avisos</Text>
           </View>
           <Text style={styles.text}>
-            Aquí verás si alguien vio o encontró a tu mascota, y las respuestas a los avisos que
-            envíes.
+            Aquí verás si alguien vio o encontró a tu mascota, si reclaman una que cuidas y las
+            respuestas a lo que envíes.
           </Text>
         </>
       ) : null}

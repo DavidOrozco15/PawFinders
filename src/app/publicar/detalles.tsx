@@ -1,5 +1,4 @@
 import { Redirect, useRouter } from 'expo-router';
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AccountScreen } from '@/components/account-screen';
@@ -11,21 +10,15 @@ import { Photo } from '@/components/photo';
 import { TextField } from '@/components/text-field';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { behaviorOptions, describePet } from '@/lib/pet-text';
-import { isOffline } from '@/lib/network';
-import { queueDraft } from '@/lib/outbox';
-import { clearDraft, getNextStep, toNewPost, updateDraft, usePostDraft } from '@/lib/post-draft';
-import { PostLimitError, publishPost } from '@/lib/posts';
-import { getSaveErrorMessage, isConnectionError } from '@/lib/saving';
-import { useSession } from '@/lib/session';
+import { getNextStep, updateDraft, usePostDraft } from '@/lib/post-draft';
+import { usePublish } from '@/lib/use-publish';
 import { getPublicTextError } from '@/lib/validation';
 
 /** PUB-02 y PUB-03, paso 3: nota, carácter y publicar. Sin internet, queda por enviar (PUB-05). */
 export default function DetallesScreen() {
   const router = useRouter();
-  const uid = useSession().user?.uid ?? '';
   const { loaded, draft } = usePostDraft();
-  const [publishing, setPublishing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { publishing, error, publish } = usePublish();
   if (!draft) return loaded ? <Redirect href="/publicar/mascota" /> : null;
   const { species, location } = draft;
   if (!species || !location) return <Redirect href={getNextStep(draft)} />;
@@ -34,43 +27,8 @@ export default function DetallesScreen() {
   // Una ficha se salta el paso 1, así que sus textos se revisan aquí.
   const petError = [draft.name, draft.breed, draft.color].some(getPublicTextError);
 
-  const goTo = (pathname: '/publicar/listo' | '/publicar/pendiente') => {
-    // Primero se sale del formulario: sin borrador, llevaría a elegir otra mascota.
-    // Al volver se llega al inicio, no al formulario.
-    if (router.canDismiss()) router.dismissAll();
-    router.push({ pathname, params: { id: draft.id } });
-    clearDraft(uid);
-  };
-
-  const saveForLater = async () => {
-    await queueDraft(uid, draft);
-    goTo('/publicar/pendiente');
-  };
-
-  const publish = async () => {
-    setError(null);
-    const post = toNewPost(draft);
-    if (descriptionError || petError || !post) return;
-    setPublishing(true);
-    if (await isOffline()) {
-      await saveForLater();
-      return;
-    }
-    try {
-      await publishPost(uid, post, draft.uploadedPhoto, (uploadedPhoto) =>
-        updateDraft({ uploadedPhoto }),
-      );
-    } catch (cause) {
-      if (isConnectionError(cause)) {
-        await saveForLater();
-        return;
-      }
-      setPublishing(false);
-      if (cause instanceof PostLimitError) router.push('/publicar/limite');
-      else setError(getSaveErrorMessage(cause));
-      return;
-    }
-    goTo('/publicar/listo');
+  const submit = () => {
+    if (!descriptionError && !petError) publish(draft);
   };
 
   return (
@@ -90,7 +48,7 @@ export default function DetallesScreen() {
             label="Publicar ahora"
             variant="urgente"
             icon={<Icon name="alerta" />}
-            onPress={publish}
+            onPress={submit}
             loading={publishing}
           />
         </>

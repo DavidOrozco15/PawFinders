@@ -17,8 +17,8 @@ export const getFinderShareText = (petName: string) =>
   `Autorizo compartir mi teléfono solo con el dueño de ${getPetName(petName)}, para que me llame.`;
 
 /** Lo que se acepta al confirmar "Compartir mi número". `who` es quien lo recibe. */
-export const getShareText = (who: string) =>
-  `Solo ${who} verá tu teléfono y tu nombre, para llamarte. Los demás no los verán. Puedes dejar de compartirlos desde este aviso, aunque ya pudo haber anotado tu número.`;
+export const getShareText = (who: string, from: 'aviso' | 'reclamo' = 'aviso') =>
+  `Solo ${who} verá tu teléfono y tu nombre, para llamarte. Los demás no los verán. Puedes dejar de compartirlos desde este ${from}, aunque ya pudo haber anotado tu número.`;
 
 /** Última novedad para quien avisó: el dueño compartió su número o dio las gracias. */
 export function getAnswerDate({ ownerContact, thankedAt }: Notice): Date | null {

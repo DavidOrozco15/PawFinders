@@ -14,19 +14,19 @@ import { Button } from '@/components/button';
 import { FieldError } from '@/components/field-error';
 import { TextField } from '@/components/text-field';
 import { colors, fonts, spacing } from '@/constants/theme';
-import { getShareText } from '@/lib/notice-text';
-import { sharePhone, type Notice } from '@/lib/notices';
+import type { SharedPhone } from '@/lib/phone-share';
 import { useProfile } from '@/lib/profile';
 import { useAction } from '@/lib/use-action';
 import { cleanPhone, formatPhone, getPhoneError } from '@/lib/validation';
 
 type SharePhoneSheetProps = {
   visible: boolean;
-  notice: Notice;
-  /** Quién comparte su número. */
-  side: 'finder' | 'owner';
   /** Quién lo recibe, para usarlo dentro de una frase. */
   who: string;
+  /** Lo que la persona acepta al confirmar. */
+  text: string;
+  /** Guarda el número. `name` es el nombre de quien lo comparte. */
+  onShare: (phone: SharedPhone, name: string) => Promise<void>;
   onClose: () => void;
 };
 
@@ -39,7 +39,7 @@ export function SharePhoneSheet({ visible, onClose, ...props }: SharePhoneSheetP
   );
 }
 
-function SharePhoneContent({ notice, side, who, onClose }: Omit<SharePhoneSheetProps, 'visible'>) {
+function SharePhoneContent({ who, text, onShare, onClose }: Omit<SharePhoneSheetProps, 'visible'>) {
   const insets = useSafeAreaInsets();
   const { data: profile } = useProfile();
   const { busy, error, run } = useAction();
@@ -49,14 +49,11 @@ function SharePhoneContent({ notice, side, who, onClose }: Omit<SharePhoneSheetP
   const saved = profile?.phone ?? '';
   const phone = saved || cleanPhone(typed);
   const phoneError = phone ? getPhoneError(phone) : 'Escribe tu teléfono';
-  const text = getShareText(who);
 
   const share = async () => {
     setSubmitted(true);
     if (phoneError) return;
-    const done = await run(() =>
-      sharePhone(notice, side, { phone, text }, (profile?.name ?? '').trim()),
-    );
+    const done = await run(() => onShare({ phone, text }, (profile?.name ?? '').trim()));
     if (done) onClose();
   };
 

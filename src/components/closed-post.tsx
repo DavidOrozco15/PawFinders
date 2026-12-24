@@ -18,6 +18,8 @@ import { describeDate } from '@/lib/time-text';
 export function ClosedPost({ post, onBack }: { post: Post; onBack: () => void }) {
   const router = useRouter();
   const own = useSession().user?.uid === post.ownerId;
+  /** La cuidaba alguien que la encontró. */
+  const found = post.returnedBy === 'familia';
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,12 +73,14 @@ export function ClosedPost({ post, onBack }: { post: Post; onBack: () => void })
       <View style={styles.text}>
         <Text style={styles.badge}>En casa</Text>
         <Text accessibilityRole="header" style={styles.title}>
-          {post.name || 'Esta mascota'} ya está en casa
+          {found ? 'Ya está con su familia' : `${post.name || 'Esta mascota'} ya está en casa`}
         </Text>
         <Text style={styles.detail}>
           {own
             ? `Cerraste este reporte${post.closedAt ? ` el ${describeDate(post.closedAt)}` : ''}. Ya no muestra el lugar ni los detalles.`
-            : 'Su familia cerró este reporte. Gracias por estar pendiente.'}
+            : found
+              ? 'Quien la cuidaba cerró esta publicación. Gracias por estar pendiente.'
+              : 'Su familia cerró este reporte. Gracias por estar pendiente.'}
         </Text>
       </View>
     </AccountScreen>

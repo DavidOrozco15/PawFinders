@@ -17,6 +17,10 @@ export const sexOptions = [
   { value: 'hembra', label: 'Hembra' },
 ] as const;
 
+/** "Perra", "Gato" u "Otra". */
+export const getSpeciesName = ({ species, sex }: Pick<PetData, 'species' | 'sex'>) =>
+  species === 'otra' ? 'Otra' : speciesNames[species][sex ?? 'macho'];
+
 /** "Gata criolla, naranja". */
 export function describePet({
   species,
@@ -40,6 +44,10 @@ export const getStatusLabel = ({ status, sex }: Pick<Post, 'status' | 'sex'>) =>
   status === 'en-casa'
     ? 'En casa'
     : matchSex(sex, status === 'encontrada' ? 'Encontrada' : 'Perdida');
+
+/** Nombre de una publicación. Una encontrada no lo tiene: pregunta por su familia. */
+export const getPostTitle = ({ name, status, sex }: Pick<Post, 'name' | 'status' | 'sex'>) =>
+  name || (status === 'encontrada' ? `¿Es ${matchSex(sex, 'tuya')}?` : 'Sin nombre');
 
 /** Termina una palabra según el sexo: "lo" o "la", "solo" o "sola". */
 export const matchSex = (sex: PetData['sex'], word: string) =>

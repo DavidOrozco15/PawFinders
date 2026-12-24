@@ -1,6 +1,7 @@
-// Pone en los emuladores reportes, avisos y pistas de personas inventadas, para probar con una sola
+// Pone en los emuladores reportes, avisos, pistas y reclamos de personas inventadas, para probar con una sola
 // cuenta. Uso: npm run demo, y demo:nuevo, demo:en-casa, demo:aviso, demo:responde, demo:mira,
-// demo:pista, demo:ve-pista o demo:borrar
+// demo:pista, demo:ve-pista, demo:reclamo, demo:acepta, demo:rechaza, demo:secreto, demo:cupo o
+// demo:borrar
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -61,6 +62,13 @@ const clues = [
 ];
 const photosBySpecies = { perro: 'perra-dorada', gato: 'gato-naranja', otra: 'conejo' };
 const owner = { name: 'Julián', phone: '3005550178' };
+/** Seña que guardó cada persona inventada que cuida a una mascota encontrada. */
+const DEMO_SIGN = 'Tiene una cicatriz pequeña en la oreja izquierda';
+/** Personas que reclaman la mascota que encontraste. Sin `sign`, responde con tu seña secreta. */
+const claimants = [
+  { ...finders[1], sign: 'Es muy cariñosa y le gusta la calle' },
+  { ...finders[0], sign: null },
+];
 
 async function request(url, options = {}) {
   const response = await fetch(url, { ...options, headers: { ...headers, ...options.headers } });
@@ -167,6 +175,10 @@ async function savePost(id, item, center) {
       createdAt: time(now - Math.floor(item.hours) * HOUR),
     },
   });
+  if (item.status !== 'encontrada') return;
+  await sendJson(`${FIRESTORE}/users/${ownerId}/secretSigns/${id}`, 'PATCH', {
+    fields: { text: text(DEMO_SIGN), updatedAt: time(now) },
+  });
 }
 
 async function remove(document, photoPath) {
@@ -203,10 +215,27 @@ async function findSightings() {
     .sort((a, b) => b.createdAt - a.createdAt);
 }
 
+async function findClaims() {
+  return (await readDocuments('claims'))
+    .map(({ document: { name, fields } }) => ({
+      id: name.split('/').pop(),
+      postId: fields.postId.stringValue,
+      keeperId: fields.keeperId.stringValue,
+      claimantId: fields.claimantId.stringValue,
+      claimantName: fields.claimantName.stringValue,
+      sign: fields.sign.stringValue,
+      photoPath: fields.photoPath.stringValue,
+      answer: fields.answer.stringValue ?? null,
+      createdAt: Date.parse(fields.createdAt.timestampValue),
+    }))
+    .sort((a, b) => b.createdAt - a.createdAt);
+}
+
 /** Borra los reportes de prueba, lo enviado por personas inventadas o a ellas y los límites del día. */
 async function removeDemo(saved) {
   for (const post of saved.filter(({ demo }) => demo)) {
     await remove(`posts/${post.id}`, post.photoPath);
+    if (post.status === 'encontrada') await remove(`users/${post.ownerId}/secretSigns/${post.id}`);
   }
   for (const notice of await findNotices()) {
     if ([notice.ownerId, notice.finderId].some((id) => id.startsWith('demo-'))) {
@@ -218,9 +247,15 @@ async function removeDemo(saved) {
       await remove(`sightings/${id}`);
     }
   }
+  for (const { id, keeperId, claimantId, photoPath } of await findClaims()) {
+    if ([keeperId, claimantId].some((uid) => uid.startsWith('demo-'))) {
+      await remove(`claims/${id}/private/contact`);
+      await remove(`claims/${id}`, photoPath);
+    }
+  }
   for (const { document } of await readDocuments('limits', true)) {
     const [, limit] = document.name.split('/documents/');
-    if (/\/(notices|sightings)$/.test(limit)) await remove(limit);
+    if (/\/(notices|sightings|claims)$/.test(limit)) await remove(limit);
   }
 }
 
@@ -263,6 +298,32 @@ async function describeNoticeAs(uid, noticeId) {
   return phone ? `ve tu número: ${phone}` : 've el aviso, pero no tu número';
 }
 
+/** Contesta tu último reclamo sobre una mascota de prueba. */
+async function answerLastClaim(answer) {
+  const claim = (await findClaims()).find(
+    ({ keeperId, claimantId }) => keeperId.startsWith('demo-') && !claimantId.startsWith('demo-'),
+  );
+  if (!claim) {
+    throw new Error(
+      'Primero abre en la app una mascota de prueba encontrada, toca "Es mi mascota" y envía la seña.',
+    );
+  }
+  const accepted = answer === 'aceptado';
+  const mask = ['openedAt', 'answer', 'answeredAt', 'keeperName', 'keeperContact']
+    .map((field) => `updateMask.fieldPaths=${field}`)
+    .join('&');
+  await sendJson(`${FIRESTORE}/claims/${claim.id}?${mask}`, 'PATCH', {
+    fields: {
+      openedAt: time(Date.now()),
+      answer: text(answer),
+      answeredAt: time(Date.now()),
+      keeperName: text(accepted ? owner.name : ''),
+      keeperContact: accepted ? contact(owner.phone) : none,
+    },
+  });
+  return claim;
+}
+
 const commands = {
   async poner(saved, args) {
     const { center, source } = getCenter(saved, args);
@@ -296,7 +357,7 @@ const commands = {
     await removeDemo(saved);
     const amount = saved.filter(({ demo }) => demo).length;
     console.log(
-      `Listo: se borraron ${amount} reportes de prueba con sus avisos y pistas. Los tuyos siguen ahí.`,
+      `Listo: se borraron ${amount} reportes de prueba con sus avisos, pistas y reclamos. Los tuyos siguen ahí.`,
     );
   },
   async aviso(saved) {
@@ -431,6 +492,85 @@ const commands = {
       console.log(`    Nota: ${seen.note.stringValue || 'ninguna'}`);
     } else console.log('  El dueño NO la puede abrir.');
     console.log(`  Otra persona con cuenta ${stranger ? 'SÍ' : 'no'} la puede abrir.`);
+  },
+  async reclamo(saved) {
+    const post = saved.find(({ demo, status }) => !demo && status === 'encontrada');
+    if (!post) throw new Error('Primero publica en la app una mascota encontrada.');
+    const claims = (await findClaims()).filter(({ postId }) => postId === post.id);
+    const claimant = claimants.find(
+      ({ id }) => !claims.some(({ claimantId }) => claimantId === id),
+    );
+    if (!claimant) {
+      throw new Error(
+        'Andrés y Laura ya la reclamaron. Para empezar de nuevo: npm run demo:borrar',
+      );
+    }
+    const secret = await request(`${FIRESTORE}/users/${post.ownerId}/secretSigns/${post.id}`);
+    const claimId = `${post.id}_${claimant.id}`;
+    const photoPath = `claims/${post.ownerId}/${claimant.id}/${post.id}/${Date.now()}.jpg`;
+    await savePhoto(photoPath, photosBySpecies[post.species]);
+    if (claimant.phone) {
+      const { fields } = contact(claimant.phone).mapValue;
+      await sendJson(`${FIRESTORE}/claims/${claimId}/private/contact`, 'PATCH', { fields });
+    }
+    await sendJson(`${FIRESTORE}/claims/${claimId}`, 'PATCH', {
+      fields: {
+        postId: text(post.id),
+        keeperId: text(post.ownerId),
+        claimantId: text(claimant.id),
+        claimantName: text(claimant.name),
+        sign: text(claimant.sign ?? secret.fields.text.stringValue),
+        photoPath: text(photoPath),
+        createdAt: time(Date.now()),
+        openedAt: none,
+        answer: none,
+        answeredAt: none,
+        claimantSeenAt: none,
+        keeperName: text(''),
+        keeperContact: none,
+      },
+    });
+    console.log(
+      `Listo: ${claimant.name} dice que es su mascota, con ${claimant.sign ? 'una seña equivocada y sin dejar' : 'la seña correcta, y dejó'} su teléfono.`,
+    );
+  },
+  async acepta() {
+    await answerLastClaim('aceptado');
+    console.log(`Listo: ${owner.name}, que la cuida, aceptó tu reclamo y compartió su número.`);
+  },
+  async rechaza() {
+    await answerLastClaim('rechazado');
+    console.log(`Listo: ${owner.name}, que la cuida, respondió que tu seña no coincide.`);
+  },
+  async secreto(saved) {
+    const post = saved.find(({ demo, status }) => !demo && status === 'encontrada');
+    if (!post) throw new Error('Primero publica en la app una mascota encontrada.');
+    const canRead = async (uid, document) => ((await readAs(uid, document)) ? 'SÍ' : 'no');
+    const secret = `users/${post.ownerId}/secretSigns/${post.id}`;
+    console.log('Tu seña secreta:');
+    console.log(`  Tú ${await canRead(post.ownerId, secret)} la puedes leer.`);
+    console.log(
+      `  Otra persona con cuenta ${await canRead('demo-curiosa', secret)} la puede leer.`,
+    );
+    for (const claim of await findClaims()) {
+      if (claim.postId !== post.id || !claim.claimantId.startsWith('demo-')) continue;
+      console.log(
+        `  ${claim.claimantName}, que la reclama, ${await canRead(claim.claimantId, secret)} la puede leer.`,
+      );
+      const { phone } = claimants.find(({ id }) => id === claim.claimantId);
+      if (!phone) continue;
+      const seen = await canRead(post.ownerId, `claims/${claim.id}/private/contact`);
+      const answer = claim.answer ? `lo respondiste: ${claim.answer}` : 'aún no lo respondes';
+      console.log(`Teléfono de ${claim.claimantName} (${answer}):`);
+      console.log(`  Tú ${seen} lo puedes leer.`);
+    }
+  },
+  async cupo() {
+    for (const { document } of await readDocuments('limits', true)) {
+      const [, limit] = document.name.split('/documents/');
+      if (/\/(posts|claims)$/.test(limit)) await remove(limit);
+    }
+    console.log('Listo: ya puedes publicar y reclamar otra vez hoy.');
   },
 };
 

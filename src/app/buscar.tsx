@@ -21,7 +21,7 @@ import {
   type NearbyPost,
   type Order,
 } from '@/lib/nearby';
-import { describePet, getStatusLabel } from '@/lib/pet-text';
+import { describePet, getPostTitle, getStatusLabel } from '@/lib/pet-text';
 import { useSession } from '@/lib/session';
 import { describeElapsed } from '@/lib/time-text';
 import { useNearby } from '@/lib/use-nearby';
@@ -161,18 +161,18 @@ function OrderButton({ label, selected, disabled = false, onPress }: OrderButton
 
 function PostRow({ post, own, now }: { post: NearbyPost; own: boolean; now: Date }) {
   const router = useRouter();
-  const name = post.name || 'Sin nombre';
+  const name = getPostTitle(post);
   const distance = post.distance === null ? '' : `A ${describeDistance(post.distance)}, `;
   const elapsed = describeElapsed(post.lostAt, now);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Ver el reporte de ${post.name || 'una mascota sin nombre'}`}
+      accessibilityLabel={`Ver el reporte de ${post.name || (post.status === 'encontrada' ? 'una mascota encontrada' : 'una mascota sin nombre')}`}
       onPress={() => router.push({ pathname: '/publicacion/[id]', params: { id: post.id } })}
       style={styles.row}>
       <Photo
         path={post.photoPath}
-        label={`Foto de ${name}`}
+        label={post.name ? `Foto de ${post.name}` : 'Foto de la mascota'}
         icon="huella"
         iconSize={40}
         style={styles.photo}

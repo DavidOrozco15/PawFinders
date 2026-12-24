@@ -83,6 +83,48 @@ export function searchPosts(posts: NearbyPost[], text: string) {
   });
 }
 
+/** PUB-08: hasta dónde y desde cuándo se buscan parecidas. */
+export const SIMILAR_KM = 5;
+export const SIMILAR_DAYS = 30;
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Raíz de cada color, para que "Negra con blanco" coincida con "negro". */
+const getColorWords = (color: string) =>
+  simplify(color)
+    .split(/[^a-zñ]+/)
+    .filter((word) => word.length > 3)
+    .map((word) => word.replace(/[ao]s?$/, ''));
+
+export const isSimilarColor = (a: string, b: string) => {
+  const words = getColorWords(b);
+  return getColorWords(a).some((word) => words.includes(word));
+};
+
+/**
+ * PUB-08: mascotas perdidas que pueden ser la que alguien encontró, sin contar las de esa persona.
+ * El color es un texto libre, así que solo cambia el orden: descartar por él escondería a la correcta.
+ */
+export function findSimilar(
+  posts: Post[],
+  found: { species: Species; color: string; location: Coords; date: Date },
+  uid: string,
+): NearbyPost[] {
+  const date = found.date.getTime();
+  const matchesColor = (post: Post) => isSimilarColor(post.color, found.color);
+  return withDistance(posts, found.location)
+    .filter(
+      (post) =>
+        post.status === 'perdida' &&
+        post.ownerId !== uid &&
+        post.species === found.species &&
+        isWithin(post, SIMILAR_KM) &&
+        // La hora de la pérdida es aproximada: vale hasta un día después.
+        post.lostAt.getTime() >= date - SIMILAR_DAYS * DAY &&
+        post.lostAt.getTime() <= date + DAY,
+    )
+    .sort((a, b) => Number(matchesColor(b)) - Number(matchesColor(a)) || byDistance(a, b));
+}
+
 export const isFiltered = ({ species, status, km }: Filters) =>
   species !== defaultFilters.species ||
   status !== defaultFilters.status ||

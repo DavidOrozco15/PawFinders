@@ -5,6 +5,9 @@ import type { NewPost, Post, PostContent, Return } from '@/lib/posts';
 import type { Profile } from '@/lib/profile';
 import type { Watched } from '@/lib/use-watched';
 
+/** Seña secreta de cada publicación encontrada. */
+let secretSigns: Record<string, string> = {};
+
 type Data = { profile: Watched<Profile>; pets: Watched<Pet[]>; posts: Watched<Post[]> };
 
 const empty: Data = {
@@ -28,7 +31,14 @@ export const fakeData = {
     data = { ...data, ...changes };
     listeners.forEach((listener) => listener());
   },
-  reset: () => fakeData.set(empty),
+  setSecretSign(id: string, text: string) {
+    secretSigns = { ...secretSigns, [id]: text };
+    fakeData.set({});
+  },
+  reset() {
+    secretSigns = {};
+    fakeData.set(empty);
+  },
 };
 
 export const milo: Pet = {
@@ -87,6 +97,7 @@ export const miloPost: Post = {
   behavior: 'asustadiza',
   createdAt: new Date(Date.now() - 60 * 60 * 1000),
   closedAt: null,
+  returnedBy: null,
 };
 
 const changePost = (id: string, changes: Partial<Post>) =>
@@ -119,16 +130,22 @@ export const fakePostsModule = {
     send();
     return subscribe(send);
   },
+  useSecretSign: (id: string) => {
+    const sign = useSyncExternalStore(subscribe, () => secretSigns[id] ?? null);
+    return { data: sign, failed: false };
+  },
   createPostId: () => 'reporte-nuevo',
-  publishPost: jest.fn(async (ownerId: string, { photo, ...values }: NewPost) => {
+  publishPost: jest.fn(async (ownerId: string, { photo, secretSign, ...values }: NewPost) => {
     const post: Post = {
       ...values,
       ownerId,
-      status: 'perdida',
+      status: secretSign ? 'encontrada' : 'perdida',
       photoPath: `posts/${photo.uri}`,
       createdAt: new Date(),
       closedAt: null,
+      returnedBy: null,
     };
+    if (secretSign) secretSigns = { ...secretSigns, [post.id]: secretSign };
     fakeData.set({ posts: { data: [...(data.posts.data ?? []), post], failed: false } });
   }),
   findLostPost: (posts: Post[] | undefined, petId: string) =>
@@ -136,8 +153,8 @@ export const fakePostsModule = {
   updatePost: jest.fn(async (post: Post, content: PostContent) => {
     changePost(post.id, content);
   }),
-  closePost: jest.fn(async (id: string, _: Return | null) => {
-    changePost(id, { status: 'en-casa', closedAt: new Date() });
+  closePost: jest.fn(async (id: string, returnedBy: Return | null) => {
+    changePost(id, { status: 'en-casa', closedAt: new Date(), returnedBy });
   }),
   deletePost: jest.fn(async ({ id }: Pick<Post, 'id'>) => {
     const others = (data.posts.data ?? []).filter((post) => post.id !== id);

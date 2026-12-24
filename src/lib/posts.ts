@@ -29,10 +29,16 @@ import { useWatched, type Watched } from './use-watched';
 
 export type Behavior = 'mansa' | 'asustadiza' | 'no-perseguir';
 
-/** Cómo volvió a casa: por un aviso, por su cuenta o porque su dueño la encontró. */
-export type Return = 'aviso' | 'sola' | 'busqueda';
+/**
+ * Cómo volvió a casa: por un aviso, por su cuenta, porque su dueño la encontró o, si alguien la
+ * cuidaba, porque apareció su `familia`.
+ */
+export type Return = 'aviso' | 'sola' | 'busqueda' | 'familia';
 
-/** PUB-02. Los textos vacíos y los `null` son datos que la persona no dio. */
+/**
+ * PUB-02 y PUB-08. Los textos vacíos y los `null` son datos que la persona no dio. En una mascota
+ * encontrada, `location`, `place` y `lostAt` dicen dónde y cuándo apareció.
+ */
 export type PostContent = {
   name: string;
   species: Species;
@@ -52,33 +58,43 @@ export type Post = PostContent & {
   ownerId: string;
   /** Ficha de la que salió, o `null` si la mascota no tiene. */
   petId: string | null;
-  /** `encontrada`: alguien la cuida y busca a su familia. Se publica desde el módulo 8. */
+  /** `encontrada`: alguien la cuida y busca a su familia. */
   status: 'perdida' | 'encontrada' | 'en-casa';
   photoPath: string;
   createdAt: Date;
   /** Cuándo se cerró el caso. */
   closedAt: Date | null;
+  returnedBy: Return | null;
 };
 
-export type NewPost = PostContent & { id: string; petId: string | null; photo: PhotoDraft };
+export type NewPost = PostContent & {
+  id: string;
+  petId: string | null;
+  photo: PhotoDraft;
+  /** PUB-08: solo en una mascota encontrada. En una perdida es `null`. */
+  secretSign: string | null;
+};
 
 /** SEG-08: ya se hicieron las 2 publicaciones del día. */
 export class PostLimitError extends Error {}
 
 const getPostRef = (id: string) => doc(db, 'posts', id);
+/** La seña secreta va aparte: la publicación la lee cualquier cuenta. */
+const getSignRef = (uid: string, id: string) => doc(db, 'users', uid, 'secretSigns', id);
 const getLimitRef = (uid: string) => doc(db, 'users', uid, 'limits', 'posts');
 
 export const createPostId = () => doc(collection(db, 'posts')).id;
 
 function readPost(id: string, data: DocumentData): Post {
-  const { location, lostAt, createdAt, closedAt, ...rest } = data;
+  const { location, lostAt, createdAt, closedAt, returnedBy, ...rest } = data;
   return {
-    ...(rest as Omit<Post, 'id' | 'location' | 'lostAt' | 'createdAt' | 'closedAt'>),
+    ...(rest as Omit<Post, 'id' | 'location' | 'lostAt' | 'createdAt' | 'closedAt' | 'returnedBy'>),
     id,
     location: { latitude: location.latitude, longitude: location.longitude },
     lostAt: lostAt.toDate(),
     createdAt: createdAt.toDate(),
     closedAt: closedAt?.toDate() ?? null,
+    returnedBy: returnedBy ?? null,
   };
 }
 
@@ -157,11 +173,32 @@ export function usePost(id: string): Watched<Post | null> {
   return useWatched(watchPost);
 }
 
+/** PUB-08: seña que guardó quien cuida a la mascota. Nadie más la puede leer. */
+export function useSecretSign(id: string): Watched<string> {
+  const watchSign = useCallback(
+    (uid: string, onChange: (state: Watched<string>) => void) =>
+      onSnapshot(
+        getSignRef(uid, id),
+        { includeMetadataChanges: true },
+        (snapshot) => {
+          if (!snapshot.exists() && snapshot.metadata.fromCache) onChange({ failed: true });
+          else onChange({ data: snapshot.data()?.text ?? '', failed: false });
+        },
+        () => onChange({ failed: true }),
+      ),
+    [id],
+  );
+  return useWatched(watchSign);
+}
+
 /** La publicación lleva su propia copia: la foto de la ficha solo la puede ver su dueño. */
 async function storePostPhoto(uid: string, { id, photo }: NewPost) {
   const uri = photo.uri ?? (await getPhotoUrl(photo.path ?? ''));
   return (await storePhoto(`posts/${uid}/${id}`, { path: null, uri })) ?? '';
 }
+
+const saveSign = (transaction: Transaction, uid: string, id: string, text: string) =>
+  transaction.set(getSignRef(uid, id), { text, updatedAt: serverTimestamp() });
 
 /**
  * Publica el reporte. Se puede repetir con el mismo `id`: si un intento anterior alcanzó a
@@ -184,7 +221,7 @@ export async function publishPost(
   const photoPath = uploaded ?? (await storePostPhoto(uid, post));
   onUploaded(photoPath);
 
-  const { id, photo: _photo, location, lostAt, ...data } = post;
+  const { id, photo: _photo, secretSign, location, lostAt, ...data } = post;
   const save = runTransaction(db, async (transaction) => {
     const [current, count] = [
       await transaction.get(getPostRef(id)),
@@ -199,12 +236,13 @@ export async function publishPost(
     transaction.set(getPostRef(id), {
       ...data,
       ownerId: uid,
-      status: 'perdida',
+      status: secretSign === null ? 'perdida' : 'encontrada',
       photoPath,
       location: new GeoPoint(location.latitude, location.longitude),
       lostAt: Timestamp.fromDate(lostAt),
       createdAt: serverTimestamp(),
     });
+    if (secretSign !== null) saveSign(transaction, uid, id, secretSign);
   });
   try {
     await withDeadline(save);
@@ -239,8 +277,16 @@ const failMissing = () => {
   throw new UserError('Este reporte ya no existe.');
 };
 
-/** PUB-06: corrige un reporte activo y borra la foto que ya no se usa. */
-export async function updatePost(post: Post, content: PostContent, photo: PhotoDraft) {
+/**
+ * PUB-06: corrige un reporte activo y borra la foto que ya no se usa. `secretSign` es `null` si la
+ * mascota está perdida.
+ */
+export async function updatePost(
+  post: Post,
+  content: PostContent,
+  photo: PhotoDraft,
+  secretSign: string | null,
+) {
   await requireNetwork();
   const { location, lostAt, ...data } = content;
   const photoPath = (await storePhoto(`posts/${post.ownerId}/${post.id}`, photo)) ?? post.photoPath;
@@ -255,6 +301,7 @@ export async function updatePost(post: Post, content: PostContent, photo: PhotoD
         lostAt: Timestamp.fromDate(lostAt),
         updatedAt: serverTimestamp(),
       });
+      if (secretSign !== null) saveSign(transaction, post.ownerId, post.id, secretSign);
     },
     failMissing,
   );
@@ -276,30 +323,39 @@ export const closePost = (id: string, returnedBy: Return | null) =>
     failMissing,
   );
 
-/** PUB-06: borra el reporte, su foto y los avisos y pistas que recibió, con sus lugares y teléfonos. */
+/**
+ * PUB-06: borra el reporte, su foto, su seña secreta y los avisos, pistas y reclamos que recibió, con
+ * sus lugares y teléfonos.
+ */
 export async function deletePost({
   id,
   ownerId,
   photoPath,
 }: Pick<Post, 'id' | 'ownerId' | 'photoPath'>) {
   await requireNetwork();
-  const findReceived = async (name: 'notices' | 'sightings') =>
+  const findReceived = async (name: string, owner: string) =>
     (
       await getDocs(
-        query(collection(db, name), where('ownerId', '==', ownerId), where('postId', '==', id)),
+        query(collection(db, name), where(owner, '==', ownerId), where('postId', '==', id)),
       )
     ).docs;
-  const [notices, sightings] = await withDeadline(
-    Promise.all([findReceived('notices'), findReceived('sightings')]),
+  const [notices, sightings, claims] = await withDeadline(
+    Promise.all([
+      findReceived('notices', 'ownerId'),
+      findReceived('sightings', 'ownerId'),
+      findReceived('claims', 'keeperId'),
+    ]),
   );
   await changePost(
     id,
     (transaction) => {
-      [...notices, ...sightings].forEach((item) => transaction.delete(item.ref));
+      claims.forEach((item) => transaction.delete(doc(item.ref, 'private', 'contact')));
+      [...notices, ...sightings, ...claims].forEach((item) => transaction.delete(item.ref));
+      transaction.delete(getSignRef(ownerId, id));
       transaction.delete(getPostRef(id));
     },
     () => {},
   );
   deletePhoto(photoPath);
-  notices.forEach((notice) => deletePhoto(notice.data().photoPath));
+  [...notices, ...claims].forEach((item) => deletePhoto(item.data().photoPath));
 }

@@ -25,53 +25,96 @@ export type PostDraft = {
   lostAt: number;
   description: string;
   behavior: Behavior | null;
+  /** PUB-08: solo existe si alguien encontró a la mascota y busca a su familia. */
+  secretSign?: string;
 };
 
-const store = createStoredValue<PostDraft | null>('borrador', null);
+export const isFoundDraft = ({ secretSign }: Pick<PostDraft, 'secretSign'>) =>
+  secretSign !== undefined;
+
+type Store = ReturnType<typeof createStoredValue<PostDraft | null>>;
+const lostStore: Store = createStoredValue('borrador', null);
+/** Va aparte: buscar a la familia de una mascota no borra el reporte de la propia. */
+const foundStore: Store = createStoredValue('borrador-encontrada', null);
+const getStore = (draft: PostDraft) => (isFoundDraft(draft) ? foundStore : lostStore);
+
+const emptyDraft = () => ({
+  id: createPostId(),
+  petId: null,
+  photo: { path: null, uri: null },
+  uploadedPhoto: null,
+  name: '',
+  species: null,
+  breed: '',
+  color: '',
+  sex: null,
+  location: null,
+  place: '',
+  placeEdited: false,
+  lostAt: Date.now(),
+  description: '',
+  behavior: null,
+});
 
 /** PUB-04: con una ficha, el borrador empieza con sus datos. La seña secreta nunca se copia. */
 export function startDraft(uid: string, pet?: Pet): PostDraft {
   const draft: PostDraft = {
-    id: createPostId(),
-    petId: pet?.id ?? null,
-    photo: { path: pet?.photoPath ?? null, uri: null },
-    uploadedPhoto: null,
-    name: pet?.name ?? '',
-    species: pet?.species ?? null,
-    breed: pet?.breed ?? '',
-    color: pet?.color ?? '',
-    sex: pet?.sex ?? null,
-    location: null,
-    place: '',
-    placeEdited: false,
-    lostAt: Date.now(),
-    description: pet?.marks ?? '',
-    behavior: null,
+    ...emptyDraft(),
+    ...(pet && {
+      petId: pet.id,
+      photo: { path: pet.photoPath, uri: null },
+      name: pet.name,
+      species: pet.species,
+      breed: pet.breed,
+      color: pet.color,
+      sex: pet.sex,
+      description: pet.marks,
+    }),
   };
-  store.save(uid, draft);
+  lostStore.save(uid, draft);
   return draft;
 }
 
-export const clearDraft = (uid: string) => store.save(uid, null);
+/** PUB-08: mascota encontrada sin reporte. */
+export const startFoundDraft = (uid: string) =>
+  foundStore.save(uid, { ...emptyDraft(), secretSign: '' });
+
+export const clearDraft = (uid: string) => lostStore.save(uid, null);
+export const clearFoundDraft = (uid: string) => foundStore.save(uid, null);
 
 /** Vuelve a abrir un reporte que estaba por enviarse. */
-export const restoreDraft = (uid: string, draft: PostDraft) => store.save(uid, draft);
+export const restoreDraft = (uid: string, draft: PostDraft) => getStore(draft).save(uid, draft);
 
 /** Cambia el borrador abierto. */
-export function updateDraft(changes: Partial<PostDraft>) {
+function changeDraft(store: Store, changes: Partial<PostDraft>) {
   const { uid, value } = store.get();
   if (uid && value) store.save(uid, { ...value, ...changes });
 }
 
+export const updateDraft = (changes: Partial<PostDraft>) => changeDraft(lostStore, changes);
+export const updateFoundDraft = (changes: Partial<PostDraft>) => changeDraft(foundStore, changes);
+
+/** El formulario de una encontrada abre su borrador al entrar: vacío, no hay nada que perder. */
+export const isFoundStarted = (draft: PostDraft) =>
+  hasPhoto(draft) ||
+  Boolean(draft.species ?? draft.location) ||
+  [draft.color, draft.description, draft.secretSign].some((text) => text?.trim());
+
+/** Cambia o cierra el borrador abierto del mismo tipo que `draft`. */
+export const changeSameDraft = (draft: PostDraft, changes: Partial<PostDraft>) =>
+  changeDraft(getStore(draft), changes);
+export const clearSameDraft = (uid: string, draft: PostDraft) => getStore(draft).save(uid, null);
+
 /** Lugar que encontró el teléfono. No reemplaza lo que la persona haya escrito mientras tanto. */
 export function suggestPlace(place: string) {
-  if (!store.get().value?.placeEdited) updateDraft({ place });
+  if (!lostStore.get().value?.placeEdited) updateDraft({ place });
 }
 
 export const hasPhoto = ({ photo }: Pick<PostDraft, 'photo'>) => Boolean(photo.uri ?? photo.path);
 
 /** Paso donde quedó el borrador. */
 export function getNextStep(draft: PostDraft) {
+  if (isFoundDraft(draft)) return '/publicar/encontrada' as const;
   if (!hasPhoto(draft) || !draft.species) return '/publicar/datos' as const;
   return draft.location ? ('/publicar/detalles' as const) : ('/publicar/lugar' as const);
 }
@@ -93,11 +136,17 @@ export function toNewPost({ species, location, ...draft }: PostDraft): NewPost |
     lostAt: new Date(draft.lostAt),
     description: draft.description.trim(),
     behavior: draft.behavior,
+    secretSign: draft.secretSign?.trim() ?? null,
   };
 }
 
 /** `draft` es `null` si no hay un reporte empezado. */
 export function usePostDraft() {
-  const { loaded, value: draft } = store.use();
+  const { loaded, value: draft } = lostStore.use();
+  return { loaded, draft };
+}
+
+export function useFoundDraft() {
+  const { loaded, value: draft } = foundStore.use();
   return { loaded, draft };
 }

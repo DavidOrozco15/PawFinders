@@ -7,6 +7,7 @@ import {
   describeKind,
   filterPosts,
   findNearest,
+  findSimilar,
   getDistance,
   searchPosts,
   sortPosts,
@@ -112,5 +113,37 @@ describe('grupos de marcadores', () => {
   it('sabe cuándo acercar el mapa ya no sirve', () => {
     expect(areTogether([home, north(0.01)])).toBe(true);
     expect(areTogether([home, north(0.1)])).toBe(false);
+  });
+});
+
+describe('mascotas parecidas a una encontrada', () => {
+  const day = 24 * 60 * 60 * 1000;
+  const date = new Date(2026, 5, 15);
+  const found = { species: 'gato', color: 'Negra con blanco', location: home, date } as const;
+  const lost = (id: string, km: number, changes = {}) =>
+    post(id, km, { lostAt: new Date(date.getTime() - day), ...changes });
+
+  it('pone primero las del mismo color y después las más cercanas', () => {
+    const similar = findSimilar(
+      [
+        lost('naranja-cerca', 1),
+        lost('negro-lejos', 4, { color: 'Negro' }),
+        lost('blanca', 2, { color: 'Blanca' }),
+      ],
+      found,
+      'luis',
+    );
+    expect(ids(similar)).toEqual(['blanca', 'negro-lejos', 'naranja-cerca']);
+  });
+
+  it.each([
+    ['otra especie', lost('x', 1, { species: 'perro' })],
+    ['una encontrada', lost('x', 1, { status: 'encontrada' })],
+    ['a más de 5 km', lost('x', 5.1)],
+    ['de hace más de 30 días', lost('x', 1, { lostAt: new Date(date.getTime() - 31 * day) })],
+    ['una que se perdió después', lost('x', 1, { lostAt: new Date(date.getTime() + 2 * day) })],
+    ['una propia', lost('x', 1, { ownerId: 'luis' })],
+  ])('no muestra %s', (_, other) => {
+    expect(findSimilar([other], found, 'luis')).toEqual([]);
   });
 });

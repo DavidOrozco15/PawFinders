@@ -23,6 +23,28 @@ service cloud.firestore {
       return (time - duration.value(5, 'h')).date();
     }
 
+    // PRI-02: `null` o un teléfono de `from` para `to`, con su autorización guardada al mismo tiempo.
+    // `id` es el aviso o el reclamo donde se comparte.
+    function isContact(contact, id, from, to) {
+      return contact == null || (
+        contact.keys().hasOnly(['phone', 'shareId', 'sharedAt'])
+        && contact.phone.matches('[0-9]{10}')
+        && contact.sharedAt == request.time
+        && isAuthorized(
+          getAfter(/databases/$(database)/documents/users/$(from)/phoneShares/$(contact.shareId)).data,
+          id,
+          to
+        )
+      );
+    }
+
+    function isAuthorized(share, id, to) {
+      return share.noticeId == id
+        && share.withUid == to
+        && share.acceptedAt == request.time
+        && share.withdrawnAt == null;
+    }
+
     // PER-01: datos del perfil. El teléfono no va aquí.
     match /users/{uid} {
       allow read: if isOwner(uid);
@@ -78,7 +100,8 @@ service cloud.firestore {
       }
     }
 
-    // PUB-02: reporte de una mascota perdida. Lo lee cualquier cuenta con el correo confirmado.
+    // PUB-02 y PUB-08: reporte de una mascota perdida, o de una encontrada que busca a su familia.
+    // Lo lee cualquier cuenta con el correo confirmado.
     match /posts/{postId} {
       allow read: if request.auth.token.email_verified == true;
       allow create: if isOwner(request.resource.data.ownerId)
@@ -86,7 +109,7 @@ service cloud.firestore {
         && isCounted(request.resource.data.ownerId);
       // SEG-05: solo su dueño lo cambia o lo borra. Cerrado, ya no se edita ni se reabre.
       allow update: if isOwner(resource.data.ownerId)
-        && resource.data.status == 'perdida'
+        && resource.data.status in ['perdida', 'encontrada']
         && (isEdit(request.resource.data) || isClosing(request.resource.data));
       allow delete: if isOwner(resource.data.ownerId);
 
@@ -113,9 +136,19 @@ service cloud.firestore {
             'location', 'place', 'lostAt', 'description', 'behavior', 'createdAt'
           ])
           && (data.petId == null || (data.petId is string && data.petId.size() <= 40))
-          && data.status == 'perdida'
+          && (data.status == 'perdida' || isFound(data))
           && isContent(data, data.ownerId)
           && data.createdAt == request.time;
+      }
+
+      // PUB-08: una encontrada no tiene nombre ni ficha, y se publica junto con su seña secreta.
+      function isFound(data) {
+        return data.status == 'encontrada'
+          && data.petId == null
+          && data.name == ''
+          && existsAfter(
+            /databases/$(database)/documents/users/$(data.ownerId)/secretSigns/$(postId)
+          );
       }
 
       function changesOnly(data, keys) {
@@ -132,12 +165,15 @@ service cloud.firestore {
           && data.updatedAt == request.time;
       }
 
-      // PUB-07: la mascota ya está en casa. `returnedBy` es cómo volvió, si la persona lo dijo.
+      // PUB-07: la mascota ya está en casa. `returnedBy` es cómo volvió, si la persona lo dijo, o
+      // `familia` si estaba encontrada y su familia apareció.
       function isClosing(data) {
         return changesOnly(data, ['status', 'closedAt', 'returnedBy'])
           && data.status == 'en-casa'
           && data.closedAt == request.time
-          && data.returnedBy in ['aviso', 'sola', 'busqueda', null];
+          && (resource.data.status == 'encontrada'
+            ? data.returnedBy == 'familia'
+            : data.returnedBy in ['aviso', 'sola', 'busqueda', null]);
       }
 
       // SEG-08: cada publicación se guarda junto con su anotación en el límite diario.
@@ -166,6 +202,17 @@ service cloud.firestore {
           && !exists(post)
           && existsAfter(post);
       }
+    }
+
+    // PUB-08: seña secreta de una mascota encontrada. Solo la ve quien la guardó.
+    match /users/{uid}/secretSigns/{postId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['text', 'updatedAt'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 300
+        && request.resource.data.updatedAt == request.time;
     }
 
     // CON-03 a CON-05: aviso de quien tiene a la mascota. Hay uno por persona y publicación, y solo
@@ -204,32 +251,12 @@ service cloud.firestore {
           && isPublicText(data.place, 100)
           && isPublicText(data.note, 300)
           && data.createdAt == request.time
-          && isContact(data.finderContact, data.finderId, data.ownerId)
+          && isContact(data.finderContact, noticeId, data.finderId, data.ownerId)
           && data.finderSeenAt == null
           && data.ownerName == ''
           && data.ownerContact == null
           && data.openedAt == null
           && data.thankedAt == null;
-      }
-
-      // PRI-02: `null` o un teléfono con su autorización, guardada al mismo tiempo.
-      function isContact(contact, from, to) {
-        return contact == null || (
-          contact.keys().hasOnly(['phone', 'shareId', 'sharedAt'])
-          && contact.phone.matches('[0-9]{10}')
-          && contact.sharedAt == request.time
-          && isAuthorized(
-            getAfter(/databases/$(database)/documents/users/$(from)/phoneShares/$(contact.shareId)).data,
-            to
-          )
-        );
-      }
-
-      function isAuthorized(share, to) {
-        return share.noticeId == noticeId
-          && share.withUid == to
-          && share.acceptedAt == request.time
-          && share.withdrawnAt == null;
       }
 
       function changesOnly(data, keys) {
@@ -239,7 +266,7 @@ service cloud.firestore {
       // Agrega o retira su teléfono, o ve la respuesta.
       function isFinderChange(data) {
         return (changesOnly(data, ['finderContact'])
-            && isContact(data.finderContact, data.finderId, data.ownerId))
+            && isContact(data.finderContact, noticeId, data.finderId, data.ownerId))
           || (changesOnly(data, ['finderSeenAt']) && data.finderSeenAt == request.time);
       }
 
@@ -252,7 +279,7 @@ service cloud.firestore {
             && resource.data.thankedAt == null
             && data.thankedAt == request.time)
           || (changesOnly(data, ['ownerContact', 'ownerName'])
-            && isContact(data.ownerContact, data.ownerId, data.finderId)
+            && isContact(data.ownerContact, noticeId, data.ownerId, data.finderId)
             && isPublicText(data.ownerName, 60)
             && (data.ownerContact != null || data.ownerName == ''));
       }
@@ -353,7 +380,130 @@ service cloud.firestore {
       }
     }
 
-    // PRI-02: prueba de cada vez que alguien comparte su teléfono y de cuándo lo retira.
+    // CON-06: reclamo de quien dice ser la familia de una mascota encontrada. Hay uno por persona y
+    // publicación, y solo lo leen esa persona y quien cuida a la mascota.
+    match /claims/{claimId} {
+      allow read: if isOwner(resource.data.keeperId) || isOwner(resource.data.claimantId);
+      // Quien va a reclamar puede comprobar que aún no lo ha hecho.
+      allow get: if resource == null
+        && request.auth.token.email_verified == true
+        && claimId.matches('.*_' + request.auth.uid);
+      allow create: if isOwner(request.resource.data.claimantId)
+        && isNewClaim(request.resource.data)
+        && isCounted(request.resource.data);
+      allow update: if (isOwner(resource.data.keeperId) && isKeeperChange(request.resource.data))
+        || (isOwner(resource.data.claimantId)
+          && changesOnly(request.resource.data, ['claimantSeenAt'])
+          && request.resource.data.claimantSeenAt == request.time);
+      // Un reclamo rechazado no se retira: así nadie prueba una seña tras otra.
+      allow delete: if isOwner(resource.data.keeperId)
+        || (isOwner(resource.data.claimantId) && resource.data.answer != 'rechazado');
+
+      function isNewClaim(data) {
+        let post = get(/databases/$(database)/documents/posts/$(data.postId)).data;
+        return data.keys().hasOnly([
+            'postId', 'keeperId', 'claimantId', 'claimantName', 'sign', 'photoPath', 'createdAt',
+            'openedAt', 'answer', 'answeredAt', 'claimantSeenAt', 'keeperName', 'keeperContact'
+          ])
+          && claimId == data.postId + '_' + data.claimantId
+          && post.status == 'encontrada'
+          && data.keeperId == post.ownerId
+          && data.keeperId != data.claimantId
+          && isPublicText(data.claimantName, 60)
+          // PRI-02: el teléfono va aparte, porque aquí se vería antes de aceptar.
+          && isPublicText(data.sign, 300)
+          && data.sign.size() > 0
+          && isPhoto(
+            data.photoPath,
+            'claims/' + data.keeperId + '/' + data.claimantId + '/' + data.postId
+          )
+          && data.createdAt == request.time
+          && data.openedAt == null
+          && data.answer == null
+          && data.answeredAt == null
+          && data.claimantSeenAt == null
+          && data.keeperName == ''
+          && data.keeperContact == null;
+      }
+
+      function changesOnly(data, keys) {
+        return data.diff(resource.data).affectedKeys().hasOnly(keys);
+      }
+
+      // Abre el reclamo, lo responde, o comparte y retira su teléfono si lo aceptó. Al cambiar la
+      // respuesta, su teléfono deja de verse.
+      function isKeeperChange(data) {
+        return (changesOnly(data, ['openedAt'])
+            && resource.data.openedAt == null
+            && data.openedAt == request.time)
+          || (changesOnly(data, ['answer', 'answeredAt', 'keeperName', 'keeperContact'])
+            && data.answer in ['aceptado', 'rechazado']
+            && data.answer != resource.data.answer
+            && data.answeredAt == request.time
+            && data.keeperName == ''
+            && data.keeperContact == null)
+          || (changesOnly(data, ['keeperName', 'keeperContact'])
+            && isPublicText(data.keeperName, 60)
+            && (data.keeperContact == null
+              ? data.keeperName == ''
+              : resource.data.answer == 'aceptado'
+                && isContact(data.keeperContact, claimId, data.keeperId, data.claimantId)));
+      }
+
+      // SEG-08: cada reclamo se guarda junto con su anotación en el límite diario.
+      function isCounted(data) {
+        let limit = getAfter(
+          /databases/$(database)/documents/users/$(data.claimantId)/limits/claims
+        ).data;
+        return limit.postId == data.postId && limit.last == request.time;
+      }
+
+      // PRI-02: teléfono de quien reclama. Quien cuida a la mascota lo ve solo si acepta el reclamo.
+      match /private/contact {
+        allow read: if isOwner(getClaim().claimantId)
+          || (isOwner(getClaim().keeperId) && getClaim().answer == 'aceptado');
+        allow create, update: if isOwner(getClaimAfter().claimantId)
+          && request.resource.data != null
+          && isContact(
+            request.resource.data, claimId, getClaimAfter().claimantId, getClaimAfter().keeperId
+          );
+        allow delete: if isOwner(getClaim().claimantId) || isOwner(getClaim().keeperId);
+
+        function getClaim() {
+          return get(/databases/$(database)/documents/claims/$(claimId)).data;
+        }
+
+        // Al enviar el reclamo, los dos documentos se crean juntos.
+        function getClaimAfter() {
+          return getAfter(/databases/$(database)/documents/claims/$(claimId)).data;
+        }
+      }
+    }
+
+    // SEG-08: reclamos enviados el día del último, 5 como máximo. Retirar uno no devuelve el cupo.
+    match /users/{uid}/limits/claims {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && isLimit(request.resource.data)
+        && request.resource.data.count == 1;
+      allow update: if isOwner(uid)
+        && isLimit(request.resource.data)
+        && request.resource.data.count
+          == (day(resource.data.last) == day(request.time) ? resource.data.count + 1 : 1);
+
+      function isLimit(data) {
+        let claim = /databases/$(database)/documents/claims/$(data.postId + '_' + uid);
+        return data.keys().hasOnly(['postId', 'last', 'count'])
+          && data.last == request.time
+          && data.count is int
+          && data.count <= 5
+          && !exists(claim)
+          && existsAfter(claim);
+      }
+    }
+
+    // PRI-02: prueba de cada vez que alguien comparte su teléfono y de cuándo lo retira. `noticeId`
+    // es el aviso o el reclamo.
     match /users/{uid}/phoneShares/{shareId} {
       allow read: if isOwner(uid);
       allow create: if isOwner(uid) && isShare(request.resource.data);

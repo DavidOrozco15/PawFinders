@@ -143,8 +143,8 @@ describe('mapa', () => {
     for (const context of unconfirmed()) await assertFails(active(context));
   });
 
-  it('todavía nadie publica una mascota como encontrada', async () => {
-    await assertFails(publish('uno', { status: 'encontrada' }));
+  it('nadie publica una encontrada sin su seña secreta', async () => {
+    await assertFails(publish('uno', { status: 'encontrada', petId: null, name: '' }));
   });
 });
 

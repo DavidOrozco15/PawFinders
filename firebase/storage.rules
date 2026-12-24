@@ -37,6 +37,12 @@ service firebase.storage {
       allow create: if isOwner(finderId) && isNewPhoto();
     }
 
+    // CON-06: la foto de un reclamo solo la ven quien lo envió y quien cuida a la mascota.
+    match /claims/{keeperId}/{claimantId}/{postId}/{photo} {
+      allow get, delete: if isOwner(keeperId) || isOwner(claimantId);
+      allow create: if isOwner(claimantId) && isNewPhoto();
+    }
+
     // Todo empieza cerrado. Cada módulo abre solo lo que necesita y agrega su prueba.
     match /{path=**} {
       allow read, write: if false;
